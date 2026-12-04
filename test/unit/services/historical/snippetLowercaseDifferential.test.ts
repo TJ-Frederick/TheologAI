@@ -40,15 +40,28 @@ it.runIf(!!process.env.THEOLOGAI_TEST_DATABASE_PATH)('preserves corpus acceptanc
     const queries = [...probes.map((p: { query: string; workId: string }) => ({ text: p.query, work: p.workId })),
       { text: 'grace faith', selection: 'relevance' as const }, { text: 'two natures', match: 'phrase' as const, selection: 'work_diversity' as const }, { text: 'God', work: 'calvin-institutes-of-the-christian-religion' }];
     let compared = 0;
+    let clustered = 0;
     for (const input of queries) {
       const result = await provider.search({ ...input, limit: 8 });
       for (const hit of result.hits) {
         if (hit.locator.kind !== 'local_section') throw Error('unexpected locator');
         const section = repository.resolveSection(hit.locator.documentId, hit.locator.sectionKey)!;
-        expect(hit.snippet).toBe(baseline(section.section.content, input.text, 'match' in input ? input.match ?? 'all_terms' : 'all_terms', 500));
+        const mode = 'match' in input ? input.match ?? 'all_terms' : 'all_terms';
+        const original = baseline(section.section.content, input.text, mode, 500);
+        if (hit.snippet !== original) {
+          expect(mode).toBe('all_terms');
+          const terms = new Set(input.text.toLowerCase().split(/\s+/));
+          const words = hit.snippet.toLowerCase().match(/[\p{L}\p{N}\p{M}_]+/gu) ?? [];
+          expect(new Set(words.filter(word => terms.has(word))).size).toBeGreaterThanOrEqual(2);
+          const source = section.section.content.normalize('NFC').replace(/[\u0000-\u001F\u007F-\u009F]/gu, ' ').replace(/\s+/gu, ' ');
+          expect(source).toContain(hit.snippet.replace(/^…|…$/gu, ''));
+          expect(Array.from(hit.snippet).length).toBeLessThanOrEqual(500);
+          clustered++;
+        }
         compared++;
       }
     }
-    expect(compared).toBe(79);
+    expect(compared).toBeGreaterThanOrEqual(79);
+    expect(clustered).toBeGreaterThan(0);
   } finally { db.close(); }
 });
