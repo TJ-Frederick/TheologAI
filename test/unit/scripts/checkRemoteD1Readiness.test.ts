@@ -89,8 +89,9 @@ function remoteAuthorityExecutor(): {
   for (const row of transform9.documents) insert('INSERT INTO documents VALUES (?, ?, ?, ?, ?)', [row.documentId, row.title, row.type, row.date, row.metadata]);
   for (const row of transform9.profiles) insert('INSERT INTO historical_document_delivery_profiles VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [row.documentId, row.workId, row.editionId, row.immutableCorpusIdentity, row.sectionPackageIdentity, row.deliveryMode, row.sectionCount, row.landingMaxBytes, row.browsePageSize, row.cursorVersion, row.provenanceJson, row.rightsJson]);
   for (const row of transform9.sections) insert('INSERT INTO historical_edition_sections VALUES (?, ?, ?, ?, ?, ?)', [row.editionId, row.sectionKey, row.sourceOrdinal, row.displayLabel, row.heading, row.content]);
+  const sectionsByKey = new Map(transform9.sections.map(section => [section.editionId + '/' + section.sectionKey, section]));
   for (const row of transform9.projections) {
-    const section = transform9.sections.find(candidate => candidate.editionId === row.editionId && candidate.sectionKey === row.sectionKey)!;
+    const section = sectionsByKey.get(row.editionId + '/' + row.sectionKey)!;
     insert('INSERT INTO historical_section_identities VALUES (?, ?, ?, ?)', [row.documentId, row.sectionKey, row.sourceOrdinal, row.documentSectionId]);
     insert('INSERT INTO document_sections VALUES (?, ?, ?, ?, ?, ?)', [row.documentSectionId, row.documentId, row.sectionKey, section.heading, section.content, '[]']);
     insert('INSERT INTO historical_edition_sections_fts VALUES (?, ?, ?, ?)', [row.editionId, row.sectionKey, section.heading, section.content]);
@@ -348,7 +349,7 @@ describe('remote D1 readiness query', () => {
     }
     expect(failedCalls).toHaveLength(2);
     expect(failedCalls[1].join('\n')).toContain('WHERE passed IS NOT 1 ORDER BY check_name');
-  });
+  }, 60_000); // Includes the full local corpus replay under CI coverage instrumentation.
 
   it('rejects unsafe manifest identifiers', () => {
     expect(() => buildD1ReadinessSql({ 'documents; DROP TABLE documents': 17 }))
