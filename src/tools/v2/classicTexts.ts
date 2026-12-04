@@ -15,6 +15,7 @@ import {
 import { handleToolError, ValidationError } from '../../kernel/errors.js';
 import { classicTextsOutputSchema } from '../../mcp/schemas/classicTexts.js';
 import {
+  MIXED_CLASSIC_TEXT_EVIDENCE_POLICY,
   presentClassicTextCatalog,
   presentClassicTextDirectory,
   presentClassicTextSearch,
@@ -36,17 +37,20 @@ import { formatSectionedDocumentDirectory, formatSectionedDocumentLanding } from
 export function createClassicTextsHandler(historicalService: HistoricalDocumentService): ToolHandler {
   return {
     name: 'classic_text_lookup',
-      description: 'Search and browse the locally indexed historical-document collection. Every public section locator uses its canonical source-first section key and source ordinal. Reviewed sectioned-only editions return a bounded landing or 32-entry metadata directory; only exact-section resources deliver bodies. Remote CCEL document bodies are not retrieved or republished.',
+      description: 'Search and browse the locally indexed historical-document collection. Every public section locator uses its canonical source-first section key and source ordinal. Reviewed sectioned-only editions return a bounded landing or 32-entry metadata directory; canonical passages provide bounded excerpts and exact-section resources provide the complete source. Remote CCEL document bodies are not retrieved or republished.',
     inputSchema: {
       type: 'object',
       description: 'Flat mode fields are intentionally shown together for client discoverability; choose exactly one mode, with cross-field validity enforced strictly by the handler.',
       minProperties: 1,
       properties: {
+        ref: { type: 'string', minLength: 1, maxLength: 160, description: 'Exact edition passage. Examples: work calvin-institutes, ref 3.21.5; work summa-theologiae, ref I.q2.a3.objection1. Use relatedRefs to read the answer or corresponding reply.' },
+        contextWindow: { type: 'integer', minimum: 0, maximum: 1, description: 'Include one preceding and following passage when set to 1.' },
+        scripture: { type: 'string', minLength: 1, maxLength: 100, description: 'Find printed verse citations, ordered by reviewed composition date with undated works last. Use alone.' },
         work: { type: 'string', minLength: 1, maxLength: 256, description: 'Named local document slug or title (e.g., "nicene-creed").' },
-        query: { type: 'string', minLength: 1, maxLength: 500, description: 'Literal all-term search across the local historical-document collection. Use alone; returned snippets are discovery-only.' },
+        query: { type: 'string', minLength: 1, maxLength: 500, description: 'Stemmed all-term search across local historical documents. Use the returned cursor to continue the same query; returned snippets are discovery-only.' },
         listWorks: { type: 'boolean', const: true, description: 'List locally indexed historical documents. Use alone and set true.' },
         browseSections: { type: 'boolean', const: true, description: 'List a compact exact-section resource index for a local work. Use with a work identifier and no section or query.' },
-        cursor: { type: 'string', minLength: 1, maxLength: 2048, pattern: '^[A-Za-z0-9_-]+$', description: 'Opaque continuation cursor for a sectioned-only directory page. Use only with work and browseSections=true; preserve it unchanged.' },
+        cursor: { type: 'string', minLength: 1, maxLength: 2048, pattern: '^[A-Za-z0-9_-]+$', description: 'Opaque continuation for the same search query or section directory. Preserve the returned cursor unchanged.' },
       },
       additionalProperties: false,
     },
@@ -59,6 +63,23 @@ export function createClassicTextsHandler(historicalService: HistoricalDocumentS
     handler: async (params) => {
       try {
         validateMode(params);
+        if (typeof params.ref === 'string') {
+          const passage = await historicalService.readPassage(params.work as string, params.ref, Number(params.contextWindow ?? 0));
+          return {
+            structuredContent: { schemaVersion: '2', kind: 'classic_text_lookup', mode: 'passage', evidencePolicy: { ...MIXED_CLASSIC_TEXT_EVIDENCE_POLICY, selectedContentAccess: 'passage_and_mcp_resource_read' }, passage },
+            content: [{ type: 'text', text: passage.passages.map(row => [row.work + ' ' + row.ref + ' (' + row.role + ')', row.text.split('\n').map(line => '    ' + line).join('\n'),
+                ...(Array.from(row.text).length < row.characters ? ['Excerpt. Open the source for the complete passage.'] : []), row.sourceUri].join('\n\n')).join('\n\n') },
+              ...passage.passages.map(row => ({ type: 'resource_link' as const, name: row.work + ' ' + row.ref, uri: 'theologai://passages/' + row.work + '/' + row.ref, mimeType: 'application/json' }))],
+          };
+        }
+        if (typeof params.scripture === 'string') {
+          const catena = await historicalService.scriptureCitations(params.scripture);
+          const lines = catena.hits.map(hit => hit.work + ' ' + hit.ref + ' — ' + hit.printed + ' — theologai://passages/' + hit.work + '/' + hit.ref);
+          return { structuredContent: { schemaVersion: '2', kind: 'classic_text_lookup', mode: 'catena', evidencePolicy: MIXED_CLASSIC_TEXT_EVIDENCE_POLICY, catena },
+            content: [{ type: 'text', text: ['Explicit printed citations for ' + catena.reference, ...lines,
+              ...(!lines.length ? ['No indexed printed citation found.'] : []), ...(catena.more ? ['Additional citations exist.'] : [])].join('\n') },
+              ...catena.hits.slice(0, 10).map(hit => ({ type: 'resource_link' as const, name: hit.work + ' ' + hit.ref, uri: 'theologai://passages/' + hit.work + '/' + hit.ref, mimeType: 'application/json' }))] };
+        }
         // List works
         if (params.listWorks) {
           const profiles = await historicalService.listDocumentsWithProfiles();
@@ -149,10 +170,13 @@ export function createClassicTextsHandler(historicalService: HistoricalDocumentS
         if (params.query) {
           // Search local docs first
           const query = params.query as string;
-          const localResults = await historicalService.searchResolvedSections(query, CLASSIC_TEXT_LIMITS.searchLookahead);
+          const offset = params.cursor === undefined ? 0 : await readSearchOffset(query, params.cursor);
+          const localResults = await historicalService.searchResolvedSections(query, CLASSIC_TEXT_LIMITS.searchLookahead, offset);
+          const nextCursor = localResults.length > CLASSIC_TEXT_LIMITS.searchHits
+            ? await searchCursor(query, offset + CLASSIC_TEXT_LIMITS.searchHits) : undefined;
           const profiles = new Map(await Promise.all([...new Set(localResults.map(result => result.document.id))]
             .map(async id => [id, await historicalService.getDeliveryProfile(id)] as const)));
-          const presented = presentClassicTextSearch(query, localResults, profiles);
+          const presented = presentClassicTextSearch(query, localResults, profiles, nextCursor);
           if (localResults.length > 0) {
             return {
               content: [
@@ -222,9 +246,26 @@ function resourceLink(locator: Locator, title: string, description: string): Res
   } as ResourceLink & { size?: number };
 }
 
+// The corpus is immutable during a release. Bind each offset to the query and
+// search revision so a cursor cannot silently resume a different result set.
+async function searchCursor(query: string, offset: number): Promise<string> {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(query));
+  const hash = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+  return 's14_' + offset + '_' + hash;
+}
+
+async function readSearchOffset(query: string, cursor: unknown): Promise<number> {
+  const match = typeof cursor === 'string' && /^s14_([1-9]\d{0,6})_[a-f0-9]{64}$/.exec(cursor);
+  const offset = match ? Number(match[1]) : 0;
+  if (!offset || offset % CLASSIC_TEXT_LIMITS.searchHits || cursor !== await searchCursor(query, offset)) {
+    throw new ValidationError('cursor', 'Search cursor is invalid for this query.');
+  }
+  return offset;
+}
+
 function validateMode(params: Record<string, unknown>): void {
   const keys = Object.keys(params);
-  const allowed = new Set(['work', 'query', 'listWorks', 'browseSections', 'cursor']);
+  const allowed = new Set(['work', 'query', 'listWorks', 'browseSections', 'cursor', 'ref', 'contextWindow', 'scripture']);
   const unknown = keys.find(key => !allowed.has(key));
   if (unknown) {
     throw new ValidationError(unknown, `Unknown argument "${unknown}". Choose one of the advertised classic-text modes.`);
@@ -235,7 +276,20 @@ function validateMode(params: Record<string, unknown>): void {
     throw new ValidationError('mode', 'Choose a classic-text lookup mode.');
   }
 
-  if (has('cursor') && (!has('work') || params.browseSections !== true)) {
+  if (has('scripture')) {
+    if (keys.length !== 1 || typeof params.scripture !== 'string' || params.scripture.length > 100) throw new ValidationError('scripture', 'Supply one verse reference alone.');
+    return;
+  }
+  if (has('ref') || has('contextWindow')) {
+    if (typeof params.work !== 'string' || !/^[a-z0-9-]{1,160}$/.test(params.work)
+      || typeof params.ref !== 'string' || !/^[a-zA-Z0-9._:-]{1,160}$/.test(params.ref)
+      || keys.some(key => !['work', 'ref', 'contextWindow'].includes(key))
+      || (has('contextWindow') && params.contextWindow !== 0 && params.contextWindow !== 1)) {
+      throw new ValidationError('ref', 'Supply an exact work slug and passage reference, with optional contextWindow 0 or 1.');
+    }
+    return;
+  }
+  if (has('cursor') && !has('query') && (!has('work') || params.browseSections !== true)) {
     throw new ValidationError('cursor', 'cursor requires work and browseSections=true.');
   }
 
@@ -250,7 +304,7 @@ function validateMode(params: Record<string, unknown>): void {
     if (typeof params.query !== 'string' || params.query.trim().length < 1 || params.query.length > 500) {
       throw new ValidationError('query', 'query must be a non-empty string of no more than 500 characters.');
     }
-    if (keys.length !== 1) {
+    if (keys.some(key => key !== 'query' && key !== 'cursor')) {
       throw new ValidationError('mode', 'query is the local-search mode and cannot be combined with work, listWorks, or browseSections.');
     }
     return;

@@ -20,6 +20,8 @@ export const D1_SEED_BASE_TABLES = [
   'historical_sectioned_publications',
   'historical_document_delivery_profiles',
   'historical_section_identities',
+  'historical_passages',
+  'historical_scripture_citations',
   'historical_section_aliases',
   'strongs',
   'stepbible_lexicons',

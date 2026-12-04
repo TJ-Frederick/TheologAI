@@ -150,6 +150,7 @@ const PROMPT_ARGUMENTS = {
   'compare-translations': { required: ['reference'], allowed: ['reference', 'translations', 'depth'] },
   'confession-study': { required: ['topic'], allowed: ['topic', 'traditions'] },
   'primary-source-research': { required: ['topic'], allowed: ['topic', 'work', 'authors', 'startYear', 'endYear', 'maxSections'] },
+  'verify-historical-claim': { required: ['claim'], allowed: ['claim', 'work'] },
   donate: { required: [], allowed: [] },
 } as const;
 

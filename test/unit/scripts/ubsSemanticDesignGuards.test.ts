@@ -28,16 +28,17 @@ describe('UBS semantic local materialization guards', () => {
       '0008_historical_hierarchy_publications.sql',
       '0009_candidate_c_sectioned_publications.sql',
       '0010_active_aquinas_hierarchy_publication.sql',
+      '0011_historical_passage_index.sql',
     ]);
   });
 
-  it('retains transform-7 semantic storage under the transform-13 historical successor', () => {
+  it('retains transform-7 semantic storage under the transform-14 historical successor', () => {
     const manifest = JSON.parse(readFileSync(new URL('data/data-manifest.json', repo), 'utf8')) as {
       schemaVersion: string;
       materializations: { d1: { transformVersion: number; migrations: Array<{ path: string }> } };
     };
-    expect(manifest.schemaVersion).toBe('0010_active_aquinas_hierarchy_publication');
-    expect(manifest.materializations.d1.transformVersion).toBe(13);
+    expect(manifest.schemaVersion).toBe('0011_historical_passage_index');
+    expect(manifest.materializations.d1.transformVersion).toBe(14);
     expect(manifest.materializations.d1.migrations.map(item => item.path)).toContain('migrations/0004_ubs_hebrew_semantics.sql');
     expect(manifest.materializations.d1.migrations.map(item => item.path)).toContain('migrations/0005_historical_section_identity_delivery.sql');
     expect(manifest.materializations.d1.migrations.map(item => item.path)).toContain('migrations/0006_historical_source_packs.sql');

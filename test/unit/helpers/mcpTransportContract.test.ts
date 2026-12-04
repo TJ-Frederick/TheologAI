@@ -30,10 +30,11 @@ function snapshot(version: '6' | '7', logging = false): McpTransportSnapshot {
       capabilities: { tools: {}, resources: {}, prompts: {}, ...(logging ? { logging: {} } : {}) },
     },
     tools,
-    prompts: ['word-study', 'passage-exegesis', 'compare-translations', 'confession-study', 'primary-source-research', 'donate']
+    prompts: ['word-study', 'passage-exegesis', 'compare-translations', 'confession-study', 'primary-source-research', 'verify-historical-claim', 'donate']
       .map(name => ({ name, description: `${name} prompt` })),
     resourceTemplates: [
       { uriTemplate: 'theologai://documents/{slug}', name: 'Historical Document' },
+      { uriTemplate: 'theologai://passages/{work}/{ref}', name: 'Historical Passage' },
       { uriTemplate: 'theologai://strongs/{number}', name: "Strong's Dictionary Entry" },
     ],
     staticResources: [

@@ -52,11 +52,12 @@ const PROMPT_ORDER = [
   'compare-translations',
   'confession-study',
   'primary-source-research',
+  'verify-historical-claim',
   'donate',
 ] as const;
 
 const RESOURCE_TEMPLATE_ORDER = [
-  'theologai://documents/{slug}',
+  'theologai://documents/{slug}', 'theologai://passages/{work}/{ref}',
   'theologai://strongs/{number}',
 ] as const;
 
@@ -70,16 +71,16 @@ const STATIC_RESOURCE_ORDER = [
 export const EXPECTED_MCP_CONTRACT_FINGERPRINTS: Record<'6' | '7', McpContractFingerprints> = {
   "6": {
     "capabilities": "",
-    "tools": "717cf69f4033ba747b4b5b3107c2af327f78cd9e40a47093f56f535662e29e19",
-    "prompts": "1c47b7b40e158558f1892bef336e87c8ad9f5681faaeca02b0d6d35b1770143b",
-    "resourceTemplates": "00f1610e183225227f78b36e6fb04fd72244e5dd042cb7205778703bf0d4accc",
+    "tools": "6139ce1a7827e7a3a45ffda25ff0c908547f7808f34dfa24ac9c0e31f8d424b8",
+    "prompts": "43e5a145cdfecd635896e8806f4d67c4f22d2810ebb8c4df34e7111cf6dbc233",
+    "resourceTemplates": "723c33ab672532ca88f07b3d95fea24275e0b0942bb8b650e3a4293cbda72906",
     "staticResources": "1a07ddfb5b7954de0f37d1bec03c0886e6235f63ef5611a557a8cde4424e201b"
   },
   "7": {
     "capabilities": "",
-    "tools": "fc3facc1196c30187048122ba4b1cf49d2399d4ec13808e73351803504be1199",
-    "prompts": "5cdaaed864d234e0ac04fd66c7cb1bb44d3d7bb8ee601abcc4726e62c4406d63",
-    "resourceTemplates": "00f1610e183225227f78b36e6fb04fd72244e5dd042cb7205778703bf0d4accc",
+    "tools": "e207a66b0c61fe3c45eae9823666feb9cb8921ca1d2e966d289e77a46632a4de",
+    "prompts": "16312deaededadb9cf7df3e68124a0c1ec739e0d5a9d10a823b904468d7cba3a",
+    "resourceTemplates": "723c33ab672532ca88f07b3d95fea24275e0b0942bb8b650e3a4293cbda72906",
     "staticResources": "1a07ddfb5b7954de0f37d1bec03c0886e6235f63ef5611a557a8cde4424e201b"
   }
 };

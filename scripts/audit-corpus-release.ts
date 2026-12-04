@@ -392,7 +392,7 @@ export async function auditCorpusRelease(options: {
 
                     async function fullChecks() {
                         const catalog = await probe('catalog', () => client.readResource({ uri: 'theologai://primary-sources/catalog' }));
-                        check(JSON.parse(catalog.contents[0].text).workCount === 36, 'catalog_count_mismatch');
+                        check(JSON.parse(catalog.contents[0].text).workCount === (db.prepare('SELECT count(*) AS works FROM documents').get() as { works: number }).works, 'catalog_count_mismatch');
                         await probe('classic-catalog', () => client.callTool({ name: 'classic_text_lookup', arguments: { listWorks: true } }));
                         await probe('primary-research-prompt', () => client.getPrompt({ name: 'primary-source-research', arguments: { topic: 'eucharist', authors: 'Erasmus of Rotterdam,Martin Luther', startYear: '500', endYear: '1500', maxSections: '2' } }));
                         await probe('confession-prompt', () => client.getPrompt({ name: 'confession-study', arguments: { topic: 'justification' } }));

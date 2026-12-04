@@ -300,7 +300,7 @@ export interface IHistoricalDocumentRepository {
   hasHistoricalSectionBoundary(documentId: string, boundary: HistoricalSectionBrowseBoundary): RepositoryResult<boolean>;
   search(query: string, limit?: number): RepositoryResult<DocumentSection[]>;
   /** FTS discovery rows with the canonical Transform-8 identity attached. */
-  searchResolvedSections(query: string, limit?: number): RepositoryResult<ResolvedHistoricalSection[]>;
+  searchResolvedSections(query: string, limit?: number, offset?: number): RepositoryResult<ResolvedHistoricalSection[]>;
   searchPrimarySources(options: PrimarySourceLocalSearchOptions): RepositoryResult<PrimarySourceLocalSearchRow[]>;
   findDocumentByName(name: string): RepositoryResult<DocumentInfo | undefined>;
 }

@@ -1,0 +1,16 @@
+// Always use the edition body which owns the span. A request reads at most
+// three excerpts, even when a legacy source unit is an entire book.
+export const PASSAGE_WINDOW = `SELECT p.work, p.ref, p.role, p.group_ref AS groupRef, p.ordinal,
+  p.source_uri AS sourceUri, p.characters,
+  substr(COALESCE(d.content,b.content),p.start_character,min(p.characters,8192)) AS text
+  FROM historical_passages anchor JOIN historical_passages p
+    ON p.work=anchor.work AND p.ordinal BETWEEN anchor.ordinal-? AND anchor.ordinal+?
+  LEFT JOIN document_sections d ON d.id=p.section_id
+  LEFT JOIN historical_edition_hierarchy_bodies b ON b.hierarchy_id=p.hierarchy_id AND b.body_key=p.body_key
+  WHERE anchor.work=? AND anchor.ref=? ORDER BY p.ordinal`;
+
+export const EXPLICIT_CITATIONS = `SELECT DISTINCT p.work,p.ref,p.source_uri AS sourceUri,c.printed,
+  p.composition_start AS compositionStart,p.composition_end AS compositionEnd
+  FROM historical_scripture_citations c JOIN historical_passages p ON p.id=c.passage_id
+  WHERE c.book=? AND c.chapter=? AND c.first_verse<=? AND c.last_verse>=?
+  ORDER BY compositionStart IS NULL, compositionStart, compositionEnd, p.work, p.ref, c.printed LIMIT 51`;

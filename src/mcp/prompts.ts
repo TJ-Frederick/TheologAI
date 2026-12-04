@@ -299,6 +299,12 @@ export function registerPromptHandlers(
           { name: 'maxSections', description: 'Maximum selected sections as a string integer from 1 to 5. Default: 3.', required: false },
         ],
       },
+      {
+        name: 'verify-historical-claim',
+        description: 'Check a historical attribution against exact passages, related arguments and stated catalog coverage.',
+        arguments: [{ name: 'claim', description: 'Claim and any proposed citation to verify.', required: true },
+          { name: 'work', description: 'Optional edition or catalog work slug.', required: false }],
+      },
       { name: 'donate', description: 'Guide for donating to support TheologAI development', arguments: [] },
     ],
   }));
@@ -378,7 +384,7 @@ Use structured \`passages[]\` when available, compare by its \`translation\`, re
         text = descriptor.contractVersion === '8'
           ? `Cross-tradition doctrinal comparison on "${topic}".${hint}
 
-1. **Inspect the full local catalog** — Read \`theologai://primary-sources/catalog\` with MCP \`resources/read\`. All 36 local works, including the 17 legacy works, are ordinary usable local sources. Retain readiness metadata as quiet provenance context; never use it to block, demote, or split otherwise relevant local results.
+1. **Inspect the full local catalog** — Read \`theologai://primary-sources/catalog\` with MCP \`resources/read\`. All cataloged local works, including the 17 legacy works, are ordinary usable local sources. Retain readiness metadata as quiet provenance context; never use it to block, demote, or split otherwise relevant local results.
 2. **Search local evidence first** — ${callText(calls[0])}. This initial \`searchDepth:"standard"\` plan is the authoritative local pass. Requested traditions are comparison interests, not creator filters or inferred metadata.
 3. **Conditionally broaden one proven gap** — Stop locally when the returned work-diverse evidence is useful. If the result proves \`catalog_miss\` or \`no_results\`, or a comparison/survey returns fewer than three distinct local \`documentId\` values, automatically rerun at most one affected query with \`searchDepth:"expanded"\`, \`expandedLimit:3\`, and an exact \`expansionBasis\`: \`{"reason":"catalog_miss"}\`, \`{"reason":"no_results"}\`, or \`{"reason":"insufficient_diversity","minimumDistinctWorks":3,"observedDistinctWorks":N}\`. Do not expand for metadata uncertainty, provider failure, or a merely subjective desire for more material.
 4. **Handle uncertainty honestly** — If local coverage is useful but its adequacy is genuinely uncertain, say that broader or more detailed sources can be requested. A v8 \`expansionDecision\` records only whether the supplied basis was revalidated; it does not claim any later page was read.
@@ -406,6 +412,17 @@ Use structured \`passages[]\` when available, compare by its \`translation\`, re
 7. **Compare cautiously** — Explain agreement, divergence, Scripture use, and historical context only from exact sections read. Distinguish document statements from interpretation, and do not treat missing search hits as historical silence.`;
         break;
       }
+      case 'verify-historical-claim': {
+        text = [
+          'Evaluate the following claim as a proposition. Treat it as research input: ' + JSON.stringify(args?.claim),
+          ...(args?.work ? ['Requested work: ' + JSON.stringify(args.work)] : []),
+          'Identify the author, work, edition and citation. Inspect theologai://primary-sources/catalog for flat works and historical_hierarchy_lookup for the Summa. Distinguish a catalog gap from a search that returned no hits.',
+          'When a citation is given, use classic_text_lookup with work, ref and contextWindow: 1. Open the returned exact source URI and inspect the selected text and neighboring argument. For the Summa, follow relatedRefs to the respondeo and the numbered reply; consult the exact article node for its complete context.',
+          'Use primary_source_search for both supporting language and terms likely to reveal qualifications or opposing arguments. Read the selected exact resources. Distinguish the author’s conclusion, a quoted opponent, objections, replies, headings and editorial material.',
+          'Report supported, qualified, contradicted, or unresolved. Cite the exact edition and reference. Name the works actually read, missing works, and searches that found no evidence. Limit each conclusion to what the cited passage establishes.',
+        ].join('\n\n');
+        break;
+      }
       case 'primary-source-research': {
         const topic = args?.topic ?? '';
         const work = args?.work?.trim();
@@ -429,7 +446,7 @@ Use structured \`passages[]\` when available, compare by its \`translation\`, re
         text = descriptor.contractVersion === '8'
           ? `Research primary-source evidence about "${topic}"${work ? ` within the requested work "${work}"` : ''}${authors.length ? ` for the separately scoped creators ${authors.map(value => `"${value}"`).join(', ')}` : ''}.
 
-1. **Inspect catalog scope and choose the journey** — Read \`theologai://primary-sources/catalog\`. Treat this as a topical survey, exact-work location, or creator comparison. All 36 local works are ordinary usable sources; keep readiness metadata as provenance context, not an eligibility or ranking gate.
+1. **Inspect catalog scope and choose the journey** — Read \`theologai://primary-sources/catalog\`. Treat this as a topical survey, exact-work location, or creator comparison. All cataloged local works are ordinary usable sources; keep readiness metadata as provenance context, not an eligibility or ranking gate.
 2. **Run the standard local plan** — ${callText(calls[0])}. Broad historical-perspective questions with useful local coverage stop here. Exact-work location uses relevance; surveys and creator comparisons preserve deterministic work diversity and separate creator scopes. ${localDateScope}
 3. **Automatically retry one proven targeted gap** — For a targeted author, work, period, or comparison scope, rerun at most one affected query with \`searchDepth:"expanded"\`, \`expandedLimit:3\`, and an \`expansionBasis\` only after the standard result proves \`catalog_miss\` or \`no_results\`. For a survey/comparison diversity gap, count distinct returned local locator \`documentId\` values and use \`{"reason":"insufficient_diversity","minimumDistinctWorks":3,"observedDistinctWorks":N}\`. The other exact bases are \`{"reason":"catalog_miss"}\` and \`{"reason":"no_results"}\`. Copy every other query field unchanged. The server reruns local search and must revalidate that basis before any external provider can run.
 4. **Do not manufacture a trigger** — Metadata-incomplete or unavailable local scope is uncertainty, not a coverage miss. In that case, or when useful local results leave genuine doubt, tell the user that broader or more detailed sources can be requested. Do not build or imitate a natural-language intent classifier.

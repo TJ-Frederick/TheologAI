@@ -17,14 +17,15 @@ import {
   runProductionAudit,
   validateFixture,
 } from '../../../scripts/audit-historical-core-preview.js';
-import { classicTextsOutputSchema } from '../../../src/mcp/schemas/classicTexts.js';
 import { primarySourceSearchV6OutputSchema, primarySourceSearchV7OutputSchema } from '../../../src/mcp/schemas/primarySourceSearchV4.js';
 import { registerToolHandlers } from '../../../src/mcp/tools.js';
-import { createClassicTextsHandler } from '../../../src/tools/v2/classicTexts.js';
 import { createPrimarySourceSearchHandler } from '../../../src/tools/v2/primarySourceSearch.js';
 import { createPrimarySourceSearchDescriptor } from '../../../src/mcp/primarySourceSearchDescriptor.js';
 
 const root = new URL('../../../', import.meta.url);
+const { inputSchema: frozenClassicInput, outputSchema: classicTextsOutputSchema } = JSON.parse(
+  readFileSync(new URL('test/fixtures/historical-core-classic-contract.json', root), 'utf8'),
+);
 const fixtureUrl = new URL('test/fixtures/historical-core-preview-audit.json', root);
 const runnerUrl = new URL('scripts/audit-historical-core-preview.ts', root);
 
@@ -619,7 +620,7 @@ function fakeTools(profile: AuditProfile): RecordValue[] {
 }
 
 function classicInput(): RecordValue {
-  return structuredClone(createClassicTextsHandler({} as never).inputSchema) as RecordValue;
+  return structuredClone(frozenClassicInput) as RecordValue;
 }
 
 function primaryInput(profile: AuditProfile): RecordValue {

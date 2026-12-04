@@ -7,7 +7,9 @@ import type {
   HistoricalDocumentDeliveryProfile, HistoricalSectionBrowseBoundary, ResolvedHistoricalSection,
   HistoricalSectionSummary,
 } from '../../kernel/repositories.js';
-import { NotFoundError } from '../../kernel/errors.js';
+import type { HistoricalPassage, HistoricalCitation } from '../../kernel/historicalPassage.js';
+import { parseReference } from '../../kernel/reference.js';
+import { ValidationError, NotFoundError } from '../../kernel/errors.js';
 
 interface HistoricalCatalogEntry {
   document: DocumentInfo;
@@ -20,11 +22,34 @@ interface StoredHistoricalCatalogEntry {
 }
 
 type HistoricalCatalogRepository = IHistoricalDocumentRepository & {
+  passageWindow?(work: string, ref: string, radius: number): HistoricalPassage[] | Promise<HistoricalPassage[]>;
+  explicitCitations?(book: number, chapter: number, first: number, last: number): HistoricalCitation[] | Promise<HistoricalCitation[]>;
   listDocumentsWithProfiles?(): StoredHistoricalCatalogEntry[] | Promise<StoredHistoricalCatalogEntry[]>;
 };
 
 export class HistoricalDocumentService {
   constructor(private repo: HistoricalCatalogRepository) {}
+
+  async readPassage(work: string, ref: string, radius: number) {
+    const rows = await this.repo.passageWindow?.(work, ref, radius);
+    const selected = rows?.find(row => row.ref === ref);
+    if (!rows || !selected) throw new NotFoundError('passage', 'No exact passage for this work and reference.');
+    const relatedRefs: string[] = [];
+    if (selected.role === 'objection' || selected.role === 'reply') {
+      const number = /\d+$/.exec(ref)?.[0];
+      relatedRefs.push(selected.groupRef + '.respondeo');
+      if (number) relatedRefs.push(selected.groupRef + (selected.role === 'reply' ? '.objection' : '.reply') + number);
+    }
+    return { work, ref, passages: rows, relatedRefs };
+  }
+
+  async scriptureCitations(reference: string) {
+    const { book, chapter, startVerse, endVerse } = parseReference(reference);
+    if (!startVerse) throw new ValidationError('scripture', 'Supply a verse or a same-chapter verse range.');
+    if (!this.repo.explicitCitations) throw new Error('Historical citation index unavailable');
+    const rows = await this.repo.explicitCitations(book.number, chapter, startVerse, endVerse ?? startVerse);
+    return { reference, hits: rows.slice(0, 50), more: rows.length > 50 };
+  }
 
   /** List all available documents */
   async listDocuments(): Promise<DocumentInfo[]> {
@@ -104,8 +129,8 @@ export class HistoricalDocumentService {
     return await this.repo.search(query, limit);
   }
 
-  async searchResolvedSections(query: string, limit?: number): Promise<ResolvedHistoricalSection[]> {
-    return await this.repo.searchResolvedSections(query, limit);
+  async searchResolvedSections(query: string, limit?: number, offset = 0): Promise<ResolvedHistoricalSection[]> {
+    return await this.repo.searchResolvedSections(query, limit, offset);
   }
 
   /** Find document by name with fuzzy matching */

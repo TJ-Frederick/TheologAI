@@ -10,7 +10,6 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { HISTORICAL_SECTIONED_ONLY_LANDING_MAX_BYTES } from '../src/kernel/historicalSectionedDelivery.js';
 import { buildLocalDocumentResourceUri } from '../src/kernel/documentResource.js';
-import { classicTextsOutputSchema } from '../src/mcp/schemas/classicTexts.js';
 import { primarySourceSearchV6OutputSchema, primarySourceSearchV7OutputSchema } from '../src/mcp/schemas/primarySourceSearchV4.js';
 import { createPrimarySourceSearchHandler } from '../src/tools/v2/primarySourceSearch.js';
 
@@ -480,9 +479,8 @@ function assertToolRegistration(message: ObjectRecord, profile: HistoricalCoreAu
   assert(classicInput.type === 'object' && classicInput.minProperties === 1 && classicInput.additionalProperties === false
     && JSON.stringify(Object.keys(object(classicInput.properties) ?? {})) === JSON.stringify(['work', 'query', 'listWorks', 'browseSections', 'cursor']), 'classic-text input contract drifted');
   assert(sha256(canonicalJson(classicInput)) === EXPECTED_CLASSIC_INPUT_SCHEMA_SHA256, 'classic-text input schema hash drifted');
-  assert(canonicalJson(classicOutput) === canonicalJson(classicTextsOutputSchema), 'advertised classic-text output schema differs from the checked-out contract');
-  assert(sha256(canonicalJson(classicTextsOutputSchema)) === EXPECTED_CLASSIC_OUTPUT_SCHEMA_SHA256
-    && sha256(canonicalJson(classicOutput)) === EXPECTED_CLASSIC_OUTPUT_SCHEMA_SHA256, 'classic-text output schema hash drifted');
+  assert(sha256(canonicalJson(classicOutput)) === EXPECTED_CLASSIC_OUTPUT_SCHEMA_SHA256,
+    'advertised classic-text output schema differs from the pinned historical release');
   const queries = object(primaryInput.properties)?.queries as ObjectRecord | undefined;
   const queryItem = object(queries?.items); const properties = object(queryItem?.properties);
   assert(primaryInput.type === 'object' && primaryInput.additionalProperties === false && JSON.stringify(primaryInput.required) === JSON.stringify(['queries'])

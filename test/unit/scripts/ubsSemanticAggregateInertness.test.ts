@@ -24,8 +24,8 @@ describe('bounded UBS semantic aggregate bundle activation contract', () => {
       materializations: { d1: { transformVersion: number } };
     };
     expect(manifest).toMatchObject({
-      schemaVersion: '0010_active_aquinas_hierarchy_publication',
-      materializations: { d1: { transformVersion: 13 } },
+      schemaVersion: '0011_historical_passage_index',
+      materializations: { d1: { transformVersion: 14 } },
     });
     const adapter = readFileSync(new URL('src/adapters/d1/D1UbsSemanticEvidenceBundleRepository.ts', repo), 'utf8');
     expect(adapter).toContain('exactly five statements');

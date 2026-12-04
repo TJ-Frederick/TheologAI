@@ -28,6 +28,9 @@ import { CLASSIC_TEXT_LIMITS } from '../../kernel/classicTextContract.js';
 
 export type { DocumentInfo, DocumentSection } from '../../kernel/repositories.js';
 
+import type { HistoricalPassage, HistoricalCitation } from '../../kernel/historicalPassage.js';
+import { PASSAGE_WINDOW, EXPLICIT_CITATIONS } from '../shared/historicalPassages.js';
+
 const DOCUMENT_CATALOG_SQL = `SELECT d.id AS id, d.title, d.type, d.date, d.metadata,
   p.document_id AS document_id, p.work_id, p.edition_id, p.immutable_corpus_identity,
   p.section_package_identity, p.delivery_mode, p.section_count, p.landing_max_bytes,
@@ -102,11 +105,19 @@ export class HistoricalDocumentRepository implements IHistoricalDocumentReposito
       JOIN document_sections ds ON ds.id = sections_fts.rowid
       JOIN historical_section_identities i ON i.document_section_id = ds.id AND i.document_id = ds.document_id
       JOIN documents d ON d.id = ds.document_id
-      WHERE sections_fts MATCH ? ORDER BY rank, ds.id LIMIT ?`);
+      WHERE sections_fts MATCH ? ORDER BY rank, ds.id LIMIT ? OFFSET ?`);
     this.stmtPrimarySourceSearch = this.db.prepare(LOCAL_PRIMARY_SOURCE_SEARCH_SQL);
   }
 
   /** List all available documents */
+  passageWindow(work: string, ref: string, radius: number) {
+    return this.db.prepare<[number, number, string, string], HistoricalPassage>(PASSAGE_WINDOW).all(radius, radius, work, ref);
+  }
+
+  explicitCitations(book: number, chapter: number, first: number, last: number) {
+    return this.db.prepare<[number, number, number, number], HistoricalCitation>(EXPLICIT_CITATIONS).all(book, chapter, last, first);
+  }
+
   listDocuments(): DocumentInfo[] {
     const rows = this.stmtAllDocs.all() as Array<{
       id: string; title: string; type: string; date: string | null; metadata: string;
@@ -209,10 +220,10 @@ export class HistoricalDocumentRepository implements IHistoricalDocumentReposito
     }
   }
 
-  searchResolvedSections(query: string, limit: number = 20): ResolvedHistoricalSection[] {
+  searchResolvedSections(query: string, limit: number = 20, offset = 0): ResolvedHistoricalSection[] {
     const ftsQuery = composeLocalPrimarySourceFtsQuery(query, 'all_terms');
     try {
-      const rows = this.stmtResolvedFtsSearch.all(ftsQuery, limit) as ResolvedSectionDatabaseRow[];
+      const rows = this.stmtResolvedFtsSearch.all(ftsQuery, limit, offset) as ResolvedSectionDatabaseRow[];
       return rows.map(row => mapResolvedSection(row, row.section_key, 'canonical'));
     } catch (error) {
       if (isFtsSyntaxError(error)) return [];

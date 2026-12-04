@@ -5,8 +5,8 @@
 TheologAI is an MCP server for Bible study and theological research. It runs
 locally over stdio or Streamable HTTP and on Cloudflare Workers with D1.
 
-The checked-out local registry contains twelve tools, six guided prompts, eight
-English Bible translations, six commentary sources, 36 locally indexed
+The checked-out local registry contains twelve tools, seven guided prompts, eight
+English Bible translations, six commentary sources, 39 locally indexed
 historical works, Strong's dictionaries, and Greek/Hebrew morphology.
 
 <!-- theologai-public-contract tools=12 structured=bible_cross_references,bible_lookup,bible_verse_morphology,classic_text_lookup,commentary_lookup,donation_config,historical_hierarchy_lookup,original_language_lookup,original_language_study,parallel_passages,primary_source_search,verify_donation -->
@@ -272,7 +272,7 @@ stderr or privacy-safe telemetry instead.
 | `bible_cross_references` | Query locally indexed OpenBible.info cross references with raw vote ranking, explicit discovery-only semantics, threshold-scoped result windows, and pinned snapshot provenance. |
 | `parallel_passages` | Return complete UBS source-attested parallel groups by default; legacy curated edges and OpenBible.info cross references require explicit selectors and remain separate. |
 | `commentary_lookup` | Retrieve Matthew Henry, JFB, Adam Clarke, John Gill, Keil-Delitzsch (OT), or Tyndale notes. |
-| `classic_text_lookup` | Search and browse 36 historical works with canonical source-first section keys. Nineteen reviewed source-pack editions use bounded sectioned delivery. Retrieve body text through exact sections. |
+| `classic_text_lookup` | Search and browse 39 historical works with canonical source-first section keys. Twenty-two reviewed source-pack editions use bounded sectioned delivery. Retrieve body text through exact sections. |
 | `historical_hierarchy_lookup` | Browse Aquinas’s four authored Summa parts through Tertia Q90; exact nodes return direct text and the traditional Supplement is excluded. |
 | `primary_source_search` | Execute bounded primary-source query plans. Production v6/local-only is deployed; preview runs the audited v7/discovery-only contract with CCEL execution disabled before adapter, coordinator, or fetch. The Transform-9 preview corpus release does not change that CCEL policy. Local locators use canonical section keys plus source ordinals; snippets remain discovery-only and research workflows maintain explicit searched/read/deferred/not-searched coverage ledgers. |
 | `original_language_lookup` | Look up or search Strong's entries, with opt-in rights-reviewed STEPBible metadata, exact corrected-corpus usage, and bounded occurrence pages for exact identities. The Online-Bible-derived TBESH Hebrew `Meaning` field is withheld. |
@@ -383,6 +383,10 @@ hardening. The contract is local-only: remote document bodies are disabled.
 Its per-result evidence policy distinguishes legacy incomplete provenance,
 reviewed normalized source packs, and mixed inventories.
 
+For an edition-specific passage, call `classic_text_lookup` with `{"work":"calvin-institutes","ref":"3.21.5","contextWindow":1}`. Outlines have separate locators. The Beveridge edition's III.22 lacks a reliable second section marker and remains available by chapter. In the English Dominican Summa pilot, `I.q2.a3.objection1` links to `I.q2.a3.respondeo` and `I.q2.a3.reply1`. Passages carry stable `theologai://passages/{work}/{ref}` addresses and their parent source URI. A reading window delivers the first 8,192 characters of each requested passage and reports the full character count.
+
+To find explicit printed Scripture citations, pass `{"scripture":"Romans 10:5"}`. The first 50 matches are ordered by the beginning of the catalog’s composition range, with undated works last. Results can include editorial material. Each hit identifies the source, exact printed citation, and passage reference. The index covers recognized citations to the 66-book registry and does not infer allusions.
+
 ### Resources
 
 | URI | Description |
@@ -390,7 +394,7 @@ reviewed normalized source packs, and mixed inventories.
 | `theologai://translations` | Available Bible translations. |
 | `theologai://commentaries` | Available commentary sources. |
 | `theologai://primary-sources/catalog` | v2 JSON metadata inventory for the hosted primary-source collection; no document bodies, provenance URLs, source hashes, or rights instruments. Each work carries a fail-closed edition-readiness disclosure. |
-| `theologai://documents/{slug}` | One of 36 locally indexed flat works: 17 legacy creeds/confessions/catechisms and 19 reviewed source-pack editions; hierarchy resources are separate. |
+| `theologai://documents/{slug}` | One of 39 locally indexed flat works: 17 legacy creeds/confessions/catechisms and 22 reviewed source-pack editions; hierarchy resources are separate. |
 | `theologai://strongs/{number}` | A Strong's dictionary entry such as `G26` or `H430`. |
 
 ### Guided prompts
@@ -402,6 +406,7 @@ reviewed normalized source packs, and mixed inventories.
 | `compare-translations` | Compare translation choices against morphology and lexical data. |
 | `confession-study` | Inspect the hosted catalog, build a work-diverse doctrinal survey, then read selected exact sections. |
 | `primary-source-research` | Inspect the catalog; use work diversity for topic/creator surveys or relevance within one work; then read at most five unique exact sections as evidence. |
+| `verify-historical-claim` | Check a claim against exact local passages, authorial voice, qualifying evidence, and catalog coverage. |
 | `donate` | Explain voluntary donation options. |
 
 Word study, passage exegesis, and translation comparison accept an optional
@@ -441,7 +446,12 @@ transcription uncertainty.
 
 ### Historical documents and external discovery
 
-The local catalog contains 17 legacy works and 19 reviewed source-pack editions.
+The local catalog contains 17 legacy works and 22 reviewed source-pack editions. Aquinas is available alongside those works in the passage reader.
+
+Use `classic_text_lookup` with `{"work":"calvin-institutes","ref":"3.21.5","contextWindow":1}` to read Calvin’s fifth body section and its neighbors. The separate `3.21.outline` contains chapter summaries. In the Summa pilot, `I.q2.a3.objection1` links to the respondeo and reply 1. Each passage retains a link to its source. A search with `query` returns a cursor when another page is available.
+
+Use `{"scripture":"Romans 10:5"}` to look up explicit printed citations by composition year. Open a returned passage to distinguish a sermon text from a passing reference. An author can discuss a verse without printing a recognizable reference. The index covers same-chapter citations in the local text and returns up to 50 distinct matches per request.
+
 Norton contributes 1,250 unchanged source segments. Aquinas uses a separate
 hierarchy of four authored parts through Tertia Q90, with 3,184 direct bodies and
 3,185 nodes. The traditional Supplement is excluded. The source manifests and

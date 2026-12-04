@@ -138,7 +138,7 @@ describe('published project contract', () => {
     ]);
 
     expect(tools).toHaveLength(12);
-    expect(prompts).toHaveLength(6);
+    expect(prompts).toHaveLength(7);
     for (const { name } of [...tools, ...prompts]) {
       expect(readme).toContain(`| \`${name}\` |`);
     }

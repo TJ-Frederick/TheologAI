@@ -24,6 +24,9 @@ import {
 import { mapDocumentDatabaseRow, mapDocumentSectionDatabaseRow } from '../shared/historicalDocumentMetadata.js';
 import { CLASSIC_TEXT_LIMITS } from '../../kernel/classicTextContract.js';
 
+import type { HistoricalPassage, HistoricalCitation } from '../../kernel/historicalPassage.js';
+import { PASSAGE_WINDOW, EXPLICIT_CITATIONS } from '../shared/historicalPassages.js';
+
 const DOCUMENT_CATALOG_SQL = `SELECT d.id AS id, d.title, d.type, d.date, d.metadata,
   p.document_id AS document_id, p.work_id, p.edition_id, p.immutable_corpus_identity,
   p.section_package_identity, p.delivery_mode, p.section_count, p.landing_max_bytes,
@@ -34,6 +37,14 @@ const DOCUMENT_CATALOG_SQL = `SELECT d.id AS id, d.title, d.type, d.date, d.meta
 
 export class D1HistoricalDocumentRepository implements IHistoricalDocumentRepository {
   constructor(private db: D1Database) {}
+
+  async passageWindow(work: string, ref: string, radius: number) {
+    return (await this.db.prepare(PASSAGE_WINDOW).bind(radius, radius, work, ref).all<HistoricalPassage>()).results;
+  }
+
+  async explicitCitations(book: number, chapter: number, first: number, last: number) {
+    return (await this.db.prepare(EXPLICIT_CITATIONS).bind(book, chapter, last, first).all<HistoricalCitation>()).results;
+  }
 
   async listDocuments(): Promise<DocumentInfo[]> {
     const { results: rows } = await this.db.prepare(
@@ -164,7 +175,7 @@ export class D1HistoricalDocumentRepository implements IHistoricalDocumentReposi
     }
   }
 
-  async searchResolvedSections(query: string, limit: number = 20): Promise<ResolvedHistoricalSection[]> {
+  async searchResolvedSections(query: string, limit: number = 20, offset = 0): Promise<ResolvedHistoricalSection[]> {
     const ftsQuery = composeLocalPrimarySourceFtsQuery(query, 'all_terms');
     try {
       const { results } = await this.db.prepare(`SELECT ds.id, ds.document_id, ds.section_number, ds.title, ds.content, ds.topics,
@@ -174,7 +185,7 @@ export class D1HistoricalDocumentRepository implements IHistoricalDocumentReposi
         JOIN document_sections ds ON ds.id = sections_fts.rowid
         JOIN historical_section_identities i ON i.document_section_id = ds.id AND i.document_id = ds.document_id
         JOIN documents d ON d.id = ds.document_id
-        WHERE sections_fts MATCH ? ORDER BY rank, ds.id LIMIT ?`).bind(ftsQuery, limit)
+        WHERE sections_fts MATCH ? ORDER BY rank, ds.id LIMIT ? OFFSET ?`).bind(ftsQuery, limit, offset)
         .all<ResolvedSectionDatabaseRow>();
       return results.map(row => mapResolvedSection(row, row.section_key, 'canonical'));
     } catch (error) {

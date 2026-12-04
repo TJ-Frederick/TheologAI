@@ -1,11 +1,11 @@
 {
   "manifestVersion": 2,
-  "schemaVersion": "0010_active_aquinas_hierarchy_publication",
+  "schemaVersion": "0011_historical_passage_index",
   "algorithm": "sha256",
   "materializations": {
     "d1": {
       "identityVersion": 1,
-      "transformVersion": 13,
+      "transformVersion": 14,
       "migrations": [
         {
           "path": "migrations/0001_initial_schema.sql",
@@ -46,6 +46,10 @@
         {
           "path": "migrations/0010_active_aquinas_hierarchy_publication.sql",
           "sha256": "601e95f14046c091fe14cc6d4b8df0f973959f4f7e3dd82474898cd2afbbfd8e"
+        },
+        {
+          "path": "migrations/0011_historical_passage_index.sql",
+          "sha256": "75723fa1f925e05620b0fe8595e7cbbd31331f8b0729810e764803bf889a9ee6"
         }
       ],
       "inputs": [
@@ -128,9 +132,6 @@
         "data/cross-references/cross_references.txt",
         "data/historical-document-catalog-provenance.json",
         "data/historical-document-catalog.json",
-        "data/historical-section-compatibility-attestation.json",
-        "data/historical-section-compatibility-evidence.json",
-        "data/historical-section-key-plan.json",
         "data/historical-documents/39-articles.json",
         "data/historical-documents/apostles-creed.json",
         "data/historical-documents/athanasian-creed.json",
@@ -148,6 +149,9 @@
         "data/historical-documents/westminster-confession.json",
         "data/historical-documents/westminster-larger-catechism.json",
         "data/historical-documents/westminster-shorter-catechism.json",
+        "data/historical-section-compatibility-attestation.json",
+        "data/historical-section-compatibility-evidence.json",
+        "data/historical-section-key-plan.json",
         "data/historical-source-packs/core-eight/editions/anselm-proslogion-deane-1903.json",
         "data/historical-source-packs/core-eight/editions/athanasius-on-incarnation-robertson-npnf2-v4.json",
         "data/historical-source-packs/core-eight/editions/augustine-confessions-pusey-1838.json",
@@ -174,6 +178,11 @@
         "data/historical-source-packs/historical-spine-later/manifest.sha256",
         "data/historical-source-packs/norton-1561/manifest.json",
         "data/historical-source-packs/norton-1561/manifest.sha256",
+        "data/historical-source-packs/research-editions/editions/augustine-grace-free-will-npnf-1887.json",
+        "data/historical-source-packs/research-editions/editions/calvin-romans-owen-1849.json",
+        "data/historical-source-packs/research-editions/editions/luther-christian-liberty-gutenberg-1911.json",
+        "data/historical-source-packs/research-editions/manifest.json",
+        "data/historical-source-packs/research-editions/manifest.sha256",
         "data/historical-sources/eebo-tcp/A17662/norton-1561.edition.json",
         "data/historical-sources/project-gutenberg/aquinas-english-dominican/LOCAL_ACQUISITION_RECEIPT.json",
         "data/historical-sources/project-gutenberg/aquinas-english-dominican/SOURCE_LOCK.json",
@@ -741,6 +750,26 @@
       "sha256": "7ac6e78b16238d49c585d23807663c44fab6e6d64088e748ce9e86a9b7f4a839"
     },
     {
+      "path": "data/historical-source-packs/research-editions/editions/augustine-grace-free-will-npnf-1887.json",
+      "sha256": "6e4a8c6f44b1c18420d2714688f5ffbef5a16273b0d08bfdbcf325c75995759f"
+    },
+    {
+      "path": "data/historical-source-packs/research-editions/editions/calvin-romans-owen-1849.json",
+      "sha256": "f599de70c6fb03ad4c0197318339fb79a929ceb657140b69106fa1bdf113e1a1"
+    },
+    {
+      "path": "data/historical-source-packs/research-editions/editions/luther-christian-liberty-gutenberg-1911.json",
+      "sha256": "56cf7f1f214130df351629e52145c35a9cfa82599c904c0eda4263b0b0f4ca13"
+    },
+    {
+      "path": "data/historical-source-packs/research-editions/manifest.json",
+      "sha256": "b6349217fc6d6b35b104a9f7520a5dc760e4421c352eda6df20d95f87c41183f"
+    },
+    {
+      "path": "data/historical-source-packs/research-editions/manifest.sha256",
+      "sha256": "6dea92db194d956cfb703d02f82695908cc7284d8d542a45d0b38462866ed1d7"
+    },
+    {
       "path": "data/historical-sources/eebo-tcp/A17662/A17662.xml",
       "sha256": "90124aa3bf17f7dcb5cab40719ed362c91c0018194b7397884b58f6b10daf5a4"
     },
@@ -835,24 +864,24 @@
     "strongs_usage_stats": 13836,
     "morphology": 447748,
     "stepbible_lexicons": 19570,
-    "documents": 36,
-    "document_sections": 5361,
-    "historical_document_delivery_profiles": 36,
-    "historical_section_identities": 5361,
+    "documents": 39,
+    "document_sections": 5901,
+    "historical_document_delivery_profiles": 39,
+    "historical_section_identities": 5901,
     "historical_section_aliases": 2821,
-    "historical_source_packs": 5,
-    "historical_works": 20,
-    "historical_editions": 20,
-    "historical_source_artifacts": 48,
-    "historical_edition_sections": 2307,
-    "historical_edition_sections_fts": 2307,
+    "historical_source_packs": 6,
+    "historical_works": 23,
+    "historical_editions": 23,
+    "historical_source_artifacts": 51,
+    "historical_edition_sections": 2847,
+    "historical_edition_sections_fts": 2847,
     "historical_edition_hierarchies": 1,
     "historical_edition_hierarchy_bodies": 3184,
     "historical_edition_hierarchy_nodes": 3185,
     "historical_edition_hierarchy_bodies_fts": 3184,
     "historical_hierarchy_publications": 1,
     "historical_sectioned_publications": 0,
-    "sections_fts": 5361,
+    "sections_fts": 5901,
     "historical_corpus_seal": 1,
     "morph_codes": 20,
     "ubs_parallel_sources": 1,
@@ -867,6 +896,8 @@
     "ubs_semantic_senses": 15123,
     "ubs_semantic_sense_domains": 15361,
     "ubs_semantic_reference_evidence": 249901,
-    "ubs_semantic_normalized_coordinates": 250393
+    "ubs_semantic_normalized_coordinates": 250393,
+    "historical_passages": 10124,
+    "historical_scripture_citations": 10050
   }
 }

@@ -73,7 +73,7 @@ const evidencePolicy = {
     editionProvenance: { type: 'string', enum: ['incomplete', 'mixed_legacy_and_reviewed_source_packs', 'reviewed_source_packs'] },
     rightsStatus: { type: 'string', enum: ['not_established', 'mixed_not_established_and_no_known_conflict', 'no_known_conflict_normalized_text_only'] },
     searchSnippets: { const: 'discovery_only' },
-    selectedContentAccess: { const: 'mcp_resource_read' },
+    selectedContentAccess: { enum: ['mcp_resource_read', 'passage_and_mcp_resource_read'] },
   },
   required: [
     'providerScope', 'remoteDocumentBodies', 'editionProvenance', 'rightsStatus',
@@ -85,7 +85,7 @@ const evidencePolicy = {
 const commonProperties = {
   schemaVersion: { const: '2' },
   kind: { const: 'classic_text_lookup' },
-  mode: { type: 'string', enum: ['list_works', 'browse_sections', 'work', 'landing', 'search'] },
+  mode: { type: 'string', enum: ['list_works', 'browse_sections', 'work', 'landing', 'search', 'passage', 'catena'] },
   evidencePolicy,
 } as const;
 
@@ -203,6 +203,7 @@ const search = {
   type: 'object',
   properties: {
     query: { type: 'string', minLength: 1, maxLength: 500 },
+    nextCursor: { type: 'string', maxLength: 100 },
     status: { type: 'string', enum: ['ok', 'no_results'] },
     hits: { type: 'array', maxItems: CLASSIC_TEXT_LIMITS.searchHits, items: searchHit },
     resultWindow: resultWindow(CLASSIC_TEXT_LIMITS.searchHits),
@@ -229,6 +230,33 @@ const landing = {
   additionalProperties: false,
 } as const;
 
+const shortString = { type: 'string', minLength: 1, maxLength: 384 } as const;
+const nullableYear = { type: ['integer', 'null'] } as const;
+const passage = {
+  type: 'object', additionalProperties: false, required: ['work', 'ref', 'passages', 'relatedRefs'],
+  properties: {
+    work: shortString, ref: shortString, relatedRefs: { type: 'array', maxItems: 2, items: shortString },
+    passages: { type: 'array', minItems: 1, maxItems: 3, items: {
+      type: 'object', additionalProperties: false,
+      required: ['work', 'ref', 'role', 'groupRef', 'ordinal', 'characters', 'sourceUri', 'text'],
+      properties: { work: shortString, ref: shortString, role: shortString, groupRef: shortString,
+        ordinal: { type: 'integer', minimum: 1 }, characters: { type: 'integer', minimum: 1 },
+        sourceUri: shortString, text: { type: 'string', maxLength: 8192 } },
+    } },
+  },
+} as const;
+const catena = {
+  type: 'object', additionalProperties: false, required: ['reference','hits','more'],
+  properties: { reference: shortString, more: { type: 'boolean' },
+    hits: { type: 'array', maxItems: 50, items: {
+      type: 'object', additionalProperties: false,
+      required: ['work','ref','sourceUri','printed','compositionStart','compositionEnd'],
+      properties: { work: shortString, ref: shortString, sourceUri: shortString, printed: { type: 'string' },
+        compositionStart: nullableYear, compositionEnd: nullableYear },
+    } },
+  },
+} as const;
+
 export const classicTextsOutputSchema = {
   type: 'object',
   properties: {
@@ -238,6 +266,8 @@ export const classicTextsOutputSchema = {
     document: work,
     landing,
     search,
+    passage,
+    catena,
   },
   required: ['schemaVersion', 'kind', 'mode', 'evidencePolicy'],
   oneOf: [
@@ -246,6 +276,8 @@ export const classicTextsOutputSchema = {
     branch('work', 'document', work),
     branch('landing', 'landing', landing),
     branch('search', 'search', search),
+    { properties: { mode: { const: 'passage' } }, required: ['passage'], maxProperties: 5 },
+    { properties: { mode: { const: 'catena' } }, required: ['catena'], maxProperties: 5 },
   ],
   additionalProperties: false,
 } as NonNullable<Tool['outputSchema']>;
