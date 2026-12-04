@@ -10,6 +10,7 @@ it('preserves the printed witness and distinguishes a verse list from a second c
   const hits = [...explicitScriptureCitations('😀 ' + printed + '. See Matt. vi. 24–25; John 3:16, 4:2.')];
   expect(hits.slice(0, 4).map(hit => [hit.printed, hit.position, hit.first])).toEqual(
     [5, 6, 7, 8].map(verse => [printed, 2, verse]));
+  expect(hits.at(-1)?.printed).toBe('John 3:16');
   expect(hits.slice(4).map(hit => [hit.chapter, hit.first, hit.last])).toEqual([[6, 24, 25], [3, 16, 16]]);
   expect([...explicitScriptureCitations('Rom. iiii. 3; Romans 5:99')]).toEqual([]);
 });

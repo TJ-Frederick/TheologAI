@@ -34,12 +34,16 @@ export function* explicitScriptureCitations(content: string) {
     const parts = match[3]!.split(/,\s*/);
     // A trailing colon begins another chapter. Its number is not a verse of
     // the first chapter (John 3:16, 4:2). Leave cross-chapter spans unindexed.
-    if (/^\s*:/.test(content.slice(match.index! + match[0].length))) parts.pop();
+    let printed = match[0];
+    if (/^\s*:/.test(content.slice(match.index! + printed.length))) {
+      parts.pop();
+      printed = printed.slice(0, printed.lastIndexOf(','));
+    }
     for (const verses of new Set(parts)) {
       try {
         const parsed = parseReference(book + ' ' + chapter + ':' + verses.replace(/[–—]/g, '-').replace(/\s/g, ''));
         yield { book: parsed.book.number, chapter, first: parsed.startVerse!, last: parsed.endVerse ?? parsed.startVerse!,
-          printed: match[0], position };
+          printed, position };
       } catch { /* Ambiguous or out-of-bounds references stay unindexed. */ }
     }
   }

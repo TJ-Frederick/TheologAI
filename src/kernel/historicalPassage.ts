@@ -19,4 +19,3 @@ export interface HistoricalCitation {
   compositionStart: number | null;
   compositionEnd: number | null;
 }
-

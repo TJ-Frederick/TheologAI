@@ -1,9 +1,10 @@
 // Offline replay. Pass a directory containing the three inputs named in the source manifest.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { parse } from 'parse5';
+import { publishDirectoryAtomically } from './atomic-publication.ts';
 import { compileEditionPackage } from '../src/kernel/editionProvenanceFoundation.ts';
 
 const input = process.argv[2];
@@ -78,7 +79,7 @@ function sections(spec, bytes) {
   return results;
 }
 const members = [];
-mkdirSync(join(destination,'editions'),{recursive:true});
+const files = new Map();
 for (const spec of specs) {
   const raw = readFileSync(join(input,spec.filename));
   if (digest(raw) !== spec.sha256) throw new Error('Source hash mismatch: ' + spec.filename);
@@ -99,7 +100,7 @@ for (const spec of specs) {
     work:{workId:spec.work,title:spec.title,creatorMetadataStatus:'reviewed',creators:[{name:spec.author,role:'author'}]},
     edition,sections:sections(spec,raw)});
   const sourcePath = 'editions/'+spec.edition+'.json';
-  writeFileSync(join(destination,sourcePath),json(compiled.package));
+  files.set(sourcePath, json(compiled.package));
   const [startYear,endYear] = spec.years;
   members.push({id:spec.edition,sourcePath,packageSha256:compiled.sha256,
     normalizedTextRights:{status:'no_known_conflict',scope:'normalized_public_domain_text_only',basis:spec.rights,reviewedAt},
@@ -109,5 +110,13 @@ for (const spec of specs) {
 }
 const manifest = json({schemaVersion:'historical-source-pack-manifest.v1',packId:'theologai-research-editions',revision:1,
   rightsScope:'normalized_public_domain_text_only',members});
-writeFileSync(join(destination,'manifest.json'),manifest);
-writeFileSync(join(destination,'manifest.sha256'),digest(manifest)+'  manifest.json\n');
+files.set('manifest.json', manifest);
+files.set('manifest.sha256', digest(manifest) + '  manifest.json\n');
+const staging = mkdtempSync(join(dirname(destination), '.research-editions-'));
+try {
+  mkdirSync(join(staging, 'editions'));
+  for (const [path, content] of files) writeFileSync(join(staging, path), content);
+  publishDirectoryAtomically(staging, destination);
+} finally {
+  rmSync(staging, { recursive: true, force: true });
+}

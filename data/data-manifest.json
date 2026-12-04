@@ -830,6 +830,10 @@
       "sha256": "b9d25c13ec6e59312ff8ecbf8d630a1875b8b253baac0d816cc9b9daf9618215"
     },
     {
+      "path": "data/historical-sources/research-editions.json",
+      "sha256": "3843dbffdd398b16ed60343fceb83fa6f679e03a222eeb4ba5266f0bf74d7145"
+    },
+    {
       "path": "data/parallel-passages/ubs-paratext/LICENSE.md",
       "sha256": "924513d06ecd19f5abb3d5a41973452983bf2b471347253d07d7cc529a466c8c"
     },
