@@ -1,7 +1,7 @@
-export const hostedCorpusProfile = 'norton-aquinas-focused.v1';
+export const hostedCorpusProfile = 'historical-research-focused.v1';
 export const hostedCorpusCheckIds = Object.freeze([
-  'norton-lookup', 'norton-body', 'norton-search', 'norton-search-body',
-  'aquinas-node', 'aquinas-node-body', 'aquinas-search', 'aquinas-search-body',
+  'westminster-paragraph', 'trent-canon', 'formula-page', 'formula-body',
+  'bondage-page', 'bondage-body', 'vocabulary-search', 'vocabulary-body',
   'search:wesley-standard-sermons', 'primary-search-body:wesley-standard-sermons',
   'global-classic-search:hooker-laws-of-ecclesiastical-polity-book-1',
   'global-search-body:hooker-laws-of-ecclesiastical-polity-book-1',

@@ -3,8 +3,8 @@
   "productionRunNumber": 150,
   "targets": {
     "preview": {
-      "databaseName": "theologai-preview-20260728-transform11-a",
-      "databaseId": "62b871a6-5b4d-4d9b-8f52-301f6c878f48"
+      "databaseName": "theologai-preview-20261204-historical-228-a",
+      "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824"
     },
     "production": {
       "databaseName": "theologai-preview-20260811-schema0009-a",
