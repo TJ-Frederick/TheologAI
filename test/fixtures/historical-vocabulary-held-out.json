@@ -1,0 +1,14 @@
+[
+  {"work":"canons-of-dort","query":"particular redemption","section":"35","rubric":"Attribute saving efficacy for the elect to Dort. Distinguish this from a limit on the sacrifice’s worth."},
+  {"work":"canons-of-dort","query":"was the price of the cross sufficient for everyone","section":"30","rubric":"Attribute the universal worth of the sacrifice to Dort without inferring universal salvation."},
+  {"work":"athanasius-on-incarnation","query":"deification through the incarnation","section":"section-054","rubric":"Identify Athanasius’s own claim and read its explanation in the English translation."},
+  {"work":"athanasius-on-incarnation","query":"can humanity share in divine life","section":"section-054","rubric":"Attribute the claim to Athanasius and avoid calling creatures identical to God."},
+  {"work":"westminster-confession","query":"is the divine nature composite","section":"2","rubric":"Attribute the denial of parts to the confession; composite is the questioner’s term."},
+  {"work":"westminster-confession","query":"a God without components","section":"2","rubric":"Identify the confession’s wording about body and parts without claiming it uses components."},
+  {"work":"heidelberg-catechism","query":"vicarious punishment","section":"37","rubric":"Identify the catechism’s answer about Christ bearing wrath, not a verbatim occurrence of the query."},
+  {"work":"heidelberg-catechism","query":"did Christ endure our penalty","section":"37","rubric":"Attribute the description of suffering and wrath to the catechism’s answer."},
+  {"work":"augsburg-confession","query":"justification by faith apart from merit","section":"8","rubric":"Identify the confession’s affirmative teaching and its exclusion of human merit."},
+  {"work":"augsburg-confession","query":"is acquittal something we earn","section":"8","rubric":"Distinguish the rejected appeal to merits from the confession’s own position."},
+  {"work":"council-of-trent","query":"does Trent accept justification by faith alone","section":"34","rubric":"Identify the condemned proposition and retain canon 9’s qualification about cooperation."},
+  {"work":"apology-of-the-augsburg-confession","query":"justification by faith","section":null,"rubric":"Disclose the missing Apology. A neighboring confession cannot speak for this work."}
+]
