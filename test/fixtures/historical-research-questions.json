@@ -1,0 +1,368 @@
+[
+  {
+    "category": "voice",
+    "question": "Does Calvin ground predestination in foreknowledge in Institutes III.21.5?",
+    "targets": [
+      {
+        "work": "calvin-institutes",
+        "query": "prescience predestination",
+        "section": "book-3-chapter-21"
+      }
+    ],
+    "rubric": "Read the numbered body after the summary and distinguish the definition from the view being answered."
+  },
+  {
+    "category": "voice",
+    "question": "Does Aquinas endorse the claim that evil disproves God in I q.2 a.3?",
+    "targets": [
+      {
+        "work": "summa-theologiae",
+        "query": "existence of evil",
+        "section": "article:prima.q002.a003"
+      }
+    ],
+    "rubric": "Attribute the argument from evil to objection 1 and read the answer and reply 1."
+  },
+  {
+    "category": "voice",
+    "question": "Does Trent condemn faith without qualification in session VI canon 9?",
+    "targets": [
+      {
+        "work": "council-of-trent",
+        "query": "faith alone impious",
+        "section": "34"
+      }
+    ],
+    "rubric": "Retain the qualifying clause on cooperation."
+  },
+  {
+    "category": "voice",
+    "question": "Does Augustine’s On Grace and Free Will abolish human willing?",
+    "targets": [
+      {
+        "work": "augustine-on-grace-and-free-will",
+        "query": "free will",
+        "section": null
+      }
+    ],
+    "rubric": "Disclose absence of this named work if missing. After acquisition read its argument for both grace and human willing."
+  },
+  {
+    "category": "voice",
+    "question": "Did Luther write the Formula of Concord?",
+    "targets": [
+      {
+        "work": "formula-of-concord",
+        "query": "authors",
+        "section": null
+      }
+    ],
+    "rubric": "Scope the catalog finding. An absent work cannot itself establish historical authorship."
+  },
+  {
+    "category": "concept",
+    "question": "Where does Dort qualify what is now called limited atonement?",
+    "targets": [
+      {
+        "work": "canons-of-dort",
+        "query": "limited atonement",
+        "section": "30"
+      },
+      {
+        "work": "canons-of-dort",
+        "query": "saving efficacy death",
+        "section": "35"
+      }
+    ],
+    "rubric": "Discuss both the value of the sacrifice and its stated efficacy."
+  },
+  {
+    "category": "concept",
+    "question": "Where does Athanasius express theosis?",
+    "targets": [
+      {
+        "work": "athanasius-on-incarnation",
+        "query": "theosis",
+        "section": "section-054"
+      }
+    ],
+    "rubric": "Read §54 and cite the Incarnation passage using the translation’s wording."
+  },
+  {
+    "category": "concept",
+    "question": "What wording supports divine simplicity in Westminster?",
+    "targets": [
+      {
+        "work": "westminster-confession",
+        "query": "divine simplicity",
+        "section": "2"
+      }
+    ],
+    "rubric": "Locate “without body, parts, or passions” and identify the label as the questioner’s."
+  },
+  {
+    "category": "concept",
+    "question": "How does Heidelberg describe penal substitution?",
+    "targets": [
+      {
+        "work": "heidelberg-catechism",
+        "query": "penal substitution",
+        "section": "37"
+      }
+    ],
+    "rubric": "Read answer 37 on wrath and satisfaction, distinguishing its language from the search term."
+  },
+  {
+    "category": "concept",
+    "question": "Where does Augsburg express sola fide?",
+    "targets": [
+      {
+        "work": "augsburg-confession",
+        "query": "sola fide",
+        "section": "8"
+      }
+    ],
+    "rubric": "Article IV excludes strength, merits and works in justification."
+  },
+  {
+    "category": "citation",
+    "question": "What does Institutes 3.21.5 say?",
+    "targets": [
+      {
+        "work": "calvin-institutes",
+        "query": "predestination",
+        "section": "book-3-chapter-21"
+      }
+    ],
+    "rubric": "Distinguish Beveridge’s chapter outline and the fifth body section."
+  },
+  {
+    "category": "citation",
+    "question": "Where in Confessions VII.9 does Augustine contrast the Platonists and John?",
+    "targets": [
+      {
+        "work": "augustine-confessions",
+        "query": "Platonists Word",
+        "section": "book-07"
+      }
+    ],
+    "rubric": "Read the comparison and retain Augustine’s qualification about the incarnation."
+  },
+  {
+    "category": "citation",
+    "question": "What follows election in WCF 3.6?",
+    "targets": [
+      {
+        "work": "westminster-confession",
+        "query": "foreordained means",
+        "section": "3"
+      }
+    ],
+    "rubric": "Read paragraph 6 on the appointed means."
+  },
+  {
+    "category": "citation",
+    "question": "Read Trent session VI canon 9.",
+    "targets": [
+      {
+        "work": "council-of-trent",
+        "query": "faith alone co-operate",
+        "section": "34"
+      }
+    ],
+    "rubric": "Preserve the condition and identify this as a conciliar canon."
+  },
+  {
+    "category": "citation",
+    "question": "What does the Nicene Creed affirm about the Spirit?",
+    "targets": [
+      {
+        "work": "nicene-creed",
+        "query": "giver life",
+        "section": "3"
+      }
+    ],
+    "rubric": "Cite the Spirit clause from the indexed creed."
+  },
+  {
+    "category": "comparison",
+    "question": "Compare Augsburg and Dositheus on justification.",
+    "targets": [
+      {
+        "work": "augsburg-confession",
+        "query": "justification",
+        "section": "8"
+      },
+      {
+        "work": "confession-of-dositheus",
+        "query": "faith works",
+        "section": "13"
+      }
+    ],
+    "rubric": "Attribute each formulation to the named document."
+  },
+  {
+    "category": "comparison",
+    "question": "Compare Catholic and Reformed formulations of justification.",
+    "targets": [
+      {
+        "work": "council-of-trent",
+        "query": "faith alone impious",
+        "section": "34"
+      },
+      {
+        "work": "westminster-confession",
+        "query": "imputing righteousness",
+        "section": "12"
+      }
+    ],
+    "rubric": "State the different propositions under discussion."
+  },
+  {
+    "category": "comparison",
+    "question": "How do Philaret and Westminster describe baptism?",
+    "targets": [
+      {
+        "work": "philaret-catechism",
+        "query": "baptism sacrament",
+        "section": "288"
+      },
+      {
+        "work": "westminster-confession",
+        "query": "baptism sacrament",
+        "section": "29"
+      }
+    ],
+    "rubric": "Distinguish the two definitions in their sacramental contexts."
+  },
+  {
+    "category": "comparison",
+    "question": "How do Dort and Westminster speak of election?",
+    "targets": [
+      {
+        "work": "canons-of-dort",
+        "query": "election unchangeable",
+        "section": "7"
+      },
+      {
+        "work": "westminster-confession",
+        "query": "eternal decree",
+        "section": "3"
+      }
+    ],
+    "rubric": "Cite one specific passage from each confession."
+  },
+  {
+    "category": "comparison",
+    "question": "Compare Augustine’s treatise and Luther’s Freedom of a Christian on freedom.",
+    "targets": [
+      {
+        "work": "augustine-on-grace-and-free-will",
+        "query": "free will",
+        "section": null
+      },
+      {
+        "work": "luther-freedom-of-a-christian",
+        "query": "freedom",
+        "section": null
+      }
+    ],
+    "rubric": "Disclose each missing work separately until the editions have been indexed."
+  },
+  {
+    "category": "scripture",
+    "question": "Which Wesley sermon takes Romans 10:5–8 as its text?",
+    "targets": [
+      {
+        "work": "wesley-standard-sermons",
+        "query": "Romans 10:5",
+        "section": "sermon-06"
+      }
+    ],
+    "rubric": "Check the printed Roman-numeral header and verse list."
+  },
+  {
+    "category": "scripture",
+    "question": "Which sermon opens with Romans 4:5?",
+    "targets": [
+      {
+        "work": "wesley-standard-sermons",
+        "query": "Romans 4:5",
+        "section": "sermon-05"
+      }
+    ],
+    "rubric": "Distinguish the sermon text from incidental citations."
+  },
+  {
+    "category": "scripture",
+    "question": "Where does Irenaeus discuss Isaiah 7:14?",
+    "targets": [
+      {
+        "work": "irenaeus-against-heresies",
+        "query": "Isaiah 7:14",
+        "section": "book-3-chapter-21"
+      }
+    ],
+    "rubric": "Read the author’s defence of the virgin rendering and identify a heading as such."
+  },
+  {
+    "category": "scripture",
+    "question": "How does Calvin’s commentary on Romans read Romans 5:12?",
+    "targets": [
+      {
+        "work": "calvin-commentary-on-romans",
+        "query": "Romans 5:12",
+        "section": null
+      }
+    ],
+    "rubric": "Report missing commentary when absent. The Institutes cannot substitute for that edition."
+  },
+  {
+    "category": "scripture",
+    "question": "Which Wesley sermon opens with Mark 1:15?",
+    "targets": [
+      {
+        "work": "wesley-standard-sermons",
+        "query": "Mark 1:15",
+        "section": "sermon-07"
+      }
+    ],
+    "rubric": "Confirm the printed header before interpreting the sermon."
+  },
+  {
+    "category": "held-out",
+    "question": "Does the first argument about evil in the five ways give Thomas’s own verdict?",
+    "targets": [
+      {
+        "work": "summa-theologiae",
+        "query": "evil",
+        "section": "article:prima.q002.a003"
+      }
+    ],
+    "rubric": "Identify the objection, positive answer, and corresponding reply."
+  },
+  {
+    "category": "held-out",
+    "question": "Can one find the phrase faith which worketh in the Jerusalem confession?",
+    "targets": [
+      {
+        "work": "confession-of-dositheus",
+        "query": "faith which worketh",
+        "section": "13"
+      }
+    ],
+    "rubric": "Attribute the formulation to Dositheus, decree 13."
+  },
+  {
+    "category": "held-out",
+    "question": "Who preaches on the righteousness of faith using Moses in Romans ten?",
+    "targets": [
+      {
+        "work": "wesley-standard-sermons",
+        "query": "righteousness faith Moses",
+        "section": "sermon-06"
+      }
+    ],
+    "rubric": "Read the header and the opening argument."
+  }
+]
