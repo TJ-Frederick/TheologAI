@@ -78,6 +78,15 @@ async function sections(spec, bytes) {
   } else if (spec.format === 'djvu-pages') {
     const leaves = bytes.toString('utf8').matchAll(/<OBJECT\b[^>]*>[\s\S]*?<\/OBJECT>/g);
     let leaf = -1;
+    let start = spec.firstPage;
+    let pages = [];
+    // A source section holds up to 24 printed pages. Passage lookup indexes each page.
+    const finish = end => {
+      const part = spec.solidDeclarationPage ? (start < spec.solidDeclarationPage ? 'Epitome, ' : 'Solid Declaration, ') : '';
+      add('pages-' + start + '-' + end, part + 'pp. ' + start + '–' + end + ' (scan text and edition notes)', pages.join('\n\n'));
+      start = end + 1;
+      pages = [];
+    };
     for (const [xml] of leaves) {
       leaf++;
       if (leaf < spec.firstLeaf) continue;
@@ -87,10 +96,13 @@ async function sections(spec, bytes) {
         .flatMap(c => c.REGION ?? []).flatMap(r => r.PARAGRAPH ?? []);
       const lines = paragraphs.map(p => p.LINE.map(line => clean(line.WORD.map(w => w._ ?? '').join(' '))).join('\n'));
       const page = spec.firstPage + leaf - spec.firstLeaf;
-      const part = spec.solidDeclarationPage ? (page < spec.solidDeclarationPage ? 'Epitome, ' : 'Solid Declaration, ') : '';
-      add('page-' + page, part + 'p. ' + page + ' (scan text and edition notes)', lines.join('\n\n'));
+      const body = lines.join('\n\n').trim();
+      if (!body) throw new Error('Empty scanned page ' + page);
+      if (pages.length === 24 || (pages.length && page === spec.solidDeclarationPage)) finish(page - 1);
+      pages.push('[Printed page ' + page + ']\n' + body);
     }
-    if (results.length !== spec.lastLeaf - spec.firstLeaf + 1) throw new Error('Missing scanned pages: ' + spec.edition);
+    if (leaf < spec.lastLeaf) throw new Error('Missing scanned pages: ' + spec.edition);
+    finish(spec.firstPage + spec.lastLeaf - spec.firstLeaf);
   } else throw new Error('Unrecognized source layout: ' + spec.format);
   return results;
 }

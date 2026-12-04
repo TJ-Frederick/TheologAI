@@ -148,7 +148,7 @@ export function assertCanonicalTransform12FtsMatchSentinels(db: Database.Databas
       WHERE historical_edition_hierarchy_bodies_fts MATCH '"God"') AS hierarchyMatches
   `).get() as Record<string, number>;
   if (sentinels.strongsMatch !== 1 || sentinels.sectionMatch !== 1
-    || sentinels.historicalMatches !== (String(sentinels.schemaVersion) === '0011_historical_passage_index' ? 1068 : 703) || sentinels.hierarchyBase !== 3184
+    || sentinels.historicalMatches !== (String(sentinels.schemaVersion) === '0011_historical_passage_index' ? 872 : 703) || sentinels.hierarchyBase !== 3184
     || sentinels.hierarchyBacking !== 3184 || sentinels.hierarchyMatches < 1) {
     throw new Error(`Transform 12 canonical FTS MATCH sentinel drift: ${JSON.stringify(sentinels)}`);
   }

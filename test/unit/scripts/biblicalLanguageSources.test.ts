@@ -219,7 +219,7 @@ describe('biblical-language source revisions', () => {
   it('pins the transform-14 D1 successor while preserving transform-12 Norton and transform-7 language locks', () => {
     const manifest = parseDataManifest(readFileSync('data/data-manifest.json'));
     const d1Identity = computeD1CorpusIdentity(manifest);
-    expect(d1Identity).toBe('3fc49386d16cebfa4fd7ca435075058e30b3170b3da460d66da97941fab88dd0');
+    expect(d1Identity).toBe('d9c0e2d1669ee9b8e7547c30f1655cc24354702c60d108a7412297ac9f52c40c');
     // This lock documents the earlier language-source reproduction transform.
     // The new semantic corpus has its own checked manifest and must not be
     // retroactively folded into that historical reproduction identity.

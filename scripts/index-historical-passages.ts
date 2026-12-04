@@ -83,6 +83,15 @@ interface Boundary { start: number; ref: string; role: string; group: string }
 function boundaries(row: Source, trent: ReadonlyMap<number, string>): Boundary[] {
   const { work, sourceKey, content } = row;
   const whole = [{ start: 0, ref: sourceKey, role: 'source_section', group: sourceKey }];
+  if (work === 'formula-of-concord' || work === 'luther-bondage-of-the-will') {
+    const range = /^pages-(\d+)-(\d+)$/.exec(sourceKey);
+    const markers = [...content.matchAll(/^\[Printed page (\d+)\]\n/gm)];
+    if (!range || markers[0]?.index !== 0 || markers.length !== Number(range[2]) - Number(range[1]) + 1 ||
+        markers.some((marker, i) => Number(marker[1]) !== Number(range[1]) + i)) {
+      throw new Error('Printed page range disagrees with the source section ' + sourceKey);
+    }
+    return markers.map(marker => ({ start: marker.index!, ref: 'page-' + marker[1], role: 'source_section', group: sourceKey }));
+  }
   if (work === 'council-of-trent') {
     const ref = trent.get(row.sequence);
     return ref ? [{ start: 0, ref, group: ref.slice(0, ref.lastIndexOf('.c')), role: 'canon' }] : whole;

@@ -132,3 +132,16 @@ it('reads Westminster paragraphs and Trent canons in context and retains their n
     expect(read(trent,'VII.c1')).toEqual([]);
   } finally { db.close(); }
 });
+
+it.each(['formula-of-concord', 'luther-bondage-of-the-will'])('indexes individual printed pages in a shared %s source section', work => {
+  const db = indexDatabase();
+  try {
+    db.prepare('INSERT INTO documents VALUES (?,?)').run(work, '{}');
+    db.prepare('INSERT INTO document_sections(id,content) VALUES(1,?)').run('[Printed page 3]\nFirst 😀.\n\n[Printed page 4]\nSecond.');
+    db.prepare('INSERT INTO historical_section_identities VALUES(?,?,1,1)').run(work, 'pages-3-4');
+    indexHistoricalPassages(db);
+    const pages = db.prepare(PASSAGE_WINDOW).all(1, 1, work, 'page-4') as HistoricalPassage[];
+    expect(pages.map(page => page.ref)).toEqual(['page-3', 'page-4']);
+    expect(pages[1]).toMatchObject({ text: '[Printed page 4]\nSecond.', sourceUri: 'theologai://documents/' + work + '#section-pages-3-4' });
+  } finally { db.close(); }
+});

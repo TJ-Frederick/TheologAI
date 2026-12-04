@@ -761,11 +761,11 @@
     },
     {
       "path": "data/historical-source-packs/research-editions/editions/formula-concord-jacobs-1911.json",
-      "sha256": "c562ce04bf46856ab0c3ede2eedebe277558575df02dd0ba730dc598a7ad3df4"
+      "sha256": "11ebb41d8d4643ffbc4b9aac44b6e8b9c9893f5eccca6d28c4ea4fb468b4d215"
     },
     {
       "path": "data/historical-source-packs/research-editions/editions/luther-bondage-vaughan-1823.json",
-      "sha256": "76a14114b43b3606909be2013e1649ea09ba969966458ccd081bcf84522537d1"
+      "sha256": "53792278618eb166e5a341e17a6422f2a76cc34d433910a984670a70f408a10d"
     },
     {
       "path": "data/historical-source-packs/research-editions/editions/luther-christian-liberty-gutenberg-1911.json",
@@ -773,11 +773,11 @@
     },
     {
       "path": "data/historical-source-packs/research-editions/manifest.json",
-      "sha256": "1f7cf07ec16246eb1fd95eb0c5bdd2508644f8d677565c504f6f2e773e1dae23"
+      "sha256": "4292ab7afaf4491d50bff356ccac3889f867b30d2673fe47731e3b641d39736f"
     },
     {
       "path": "data/historical-source-packs/research-editions/manifest.sha256",
-      "sha256": "9eead29885ac98be1a98d86828bc480d3825cd7650d31663a5a0e22eb7cdf4d5"
+      "sha256": "9ea67d881db960cbefd8108dc699433aa261b64bbce3ffcef8f251c6c74a8fec"
     },
     {
       "path": "data/historical-sources/eebo-tcp/A17662/A17662.xml",
@@ -879,23 +879,23 @@
     "morphology": 447748,
     "stepbible_lexicons": 19570,
     "documents": 41,
-    "document_sections": 6550,
+    "document_sections": 5929,
     "historical_document_delivery_profiles": 41,
-    "historical_section_identities": 6550,
+    "historical_section_identities": 5929,
     "historical_section_aliases": 2821,
     "historical_source_packs": 6,
     "historical_works": 25,
     "historical_editions": 25,
     "historical_source_artifacts": 53,
-    "historical_edition_sections": 3496,
-    "historical_edition_sections_fts": 3496,
+    "historical_edition_sections": 2875,
+    "historical_edition_sections_fts": 2875,
     "historical_edition_hierarchies": 1,
     "historical_edition_hierarchy_bodies": 3184,
     "historical_edition_hierarchy_nodes": 3185,
     "historical_edition_hierarchy_bodies_fts": 3184,
     "historical_hierarchy_publications": 1,
     "historical_sectioned_publications": 0,
-    "sections_fts": 6550,
+    "sections_fts": 5929,
     "historical_corpus_seal": 1,
     "morph_codes": 20,
     "ubs_parallel_sources": 1,

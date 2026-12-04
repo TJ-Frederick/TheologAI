@@ -91,13 +91,13 @@ export function verifyBiblicalLanguageUnicodeD1(
   assert(ubsSemanticRows === 549_458, `UBS semantic canonical-source row-count drift: ${ubsSemanticRows}`);
   const passageIndex = expectedCounts.historical_passages !== undefined;
   const passageRows = (expectedCounts.historical_passages ?? 0) + (expectedCounts.historical_scripture_citations ?? 0);
-  assert(historicalSourceRows === (passageIndex ? 16_513 : 12_925), `Historical reviewed-source-pack lineage row-count drift: ${historicalSourceRows}`);
+  assert(historicalSourceRows === (passageIndex ? 14_650 : 12_925), `Historical reviewed-source-pack lineage row-count drift: ${historicalSourceRows}`);
   assert(historicalTransform10Rows === 9_554, `Active four-part Aquinas hierarchy row-count drift: ${historicalTransform10Rows}`);
   assert(historicalPublicationRows === 1, `Active Aquinas publication row-count drift: ${historicalPublicationRows}`);
   assert(historicalSectionedPublicationRows === 0,
     `Transform 12 dormant sectioned-publication seam row-count drift: ${historicalSectionedPublicationRows}`);
   assert(historicalCorpusSealRows === 1, `Transform 12 corpus seal row-count drift: ${historicalCorpusSealRows}`);
-  assert(rows - derivedUsageRows === (passageIndex ? 866_612 : 864_229) + passageRows + ubsSemanticRows + historicalSourceRows
+  assert(rows - derivedUsageRows === (passageIndex ? 865_370 : 864_229) + passageRows + ubsSemanticRows + historicalSourceRows
     + historicalTransform10Rows + historicalPublicationRows
     + historicalSectionedPublicationRows + historicalCorpusSealRows,
     `Unicode D1 canonical-source row-count drift: ${rows - derivedUsageRows}`);

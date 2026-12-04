@@ -764,8 +764,6 @@ sourceRegistry.assertAllConsumed();
 rebuildIntegrityCheckAndSealTransform12(db);
 assertCanonicalTransform12FtsMatchSentinels(db);
 db.exec('ANALYZE');
-// Pack the offline candidate before checking integrity and publishing it.
-db.exec('VACUUM');
 
 const integrityRows = db.pragma('integrity_check') as Array<Record<string, string>>;
 if (integrityRows.length !== 1 || Object.values(integrityRows[0])[0] !== 'ok') {

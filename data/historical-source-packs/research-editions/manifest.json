@@ -86,7 +86,7 @@
     {
       "id": "formula-concord-jacobs-1911",
       "sourcePath": "editions/formula-concord-jacobs-1911.json",
-      "packageSha256": "5ebacce3ad2c9f0d493a1fe2fad27323a4399c20782a7ab0d1ddca9f876e4469",
+      "packageSha256": "07975ed6f8a24043763111e04907775ae9d0ddd2d9371331eef669026a9e7d1d",
       "normalizedTextRights": {
         "status": "no_known_conflict",
         "scope": "normalized_public_domain_text_only",
@@ -129,7 +129,7 @@
     {
       "id": "luther-bondage-vaughan-1823",
       "sourcePath": "editions/luther-bondage-vaughan-1823.json",
-      "packageSha256": "0784f65f678f252fc21c9a8e8a270431d4da6a53b55cd2d8916073aca5c532e8",
+      "packageSha256": "11f54e063697294ecc6af9b115c7c71cc5a98e8dae7f3a2f1e67dc252e567a39",
       "normalizedTextRights": {
         "status": "no_known_conflict",
         "scope": "normalized_public_domain_text_only",

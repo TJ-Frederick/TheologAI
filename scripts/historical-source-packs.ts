@@ -68,9 +68,9 @@ export const REVIEWED_SOURCE_PACK_RELEASE = Object.freeze({
     works: 24,
     editions: 24,
     artifacts: 49,
-    sections: 3496,
+    sections: 2875,
     deliveryProfiles: 24,
-    identities: 3496,
+    identities: 2875,
     legacyAliases: 0,
   },
 });
