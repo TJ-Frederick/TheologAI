@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IHistoricalDocumentRepository } from '../../../../src/kernel/repositories.js';
 import type { LocalPrimarySourceSearchHit } from '../../../../src/services/historical/primarySourceTypes.js';
-import { LocalPrimarySourceSearchProvider } from '../../../../src/services/historical/LocalPrimarySourceSearchProvider.js';
+import { boundedMatchContext, LocalPrimarySourceSearchProvider } from '../../../../src/services/historical/LocalPrimarySourceSearchProvider.js';
 import { PrimarySourceSearchService } from '../../../../src/services/historical/PrimarySourceSearchService.js';
 import { formatLocalDocumentSectionResourceWithIdentity } from '../../../../src/formatters/historicalFormatter.js';
 import { DEFAULT_PRIMARY_SOURCE_CONTRACT_CONFIG } from '../../../../src/kernel/featureFlags.js';
@@ -310,6 +310,14 @@ describe('LocalPrimarySourceSearchProvider', () => {
       status: 'catalog_miss', searched: false,
       scope: { status: 'metadata_incomplete', eligibleDocumentCount: 0, eligibleDocuments: [] },
     });
+  });
+
+  it('centers an all-term snippet on the tightest passage containing distinct terms', () => {
+    const text = 'grace ' + 'x '.repeat(400) + 'grace and the gift of faith ' + 'x '.repeat(400)
+      + 'faith and grace ' + '😀'.repeat(400);
+    const snippet = boundedMatchContext(text, 'grace faith grace', 'all_terms', 70);
+    expect(snippet).toContain('faith and grace');
+    expect(Array.from(snippet)).toHaveLength(70);
   });
 
   it('returns a bounded Unicode-safe excerpt around a practical phrase match', async () => {
