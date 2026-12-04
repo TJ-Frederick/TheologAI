@@ -1,7 +1,7 @@
 {
   "schemaVersion": "historical-source-pack-manifest.v1",
   "packId": "theologai-research-editions",
-  "revision": 1,
+  "revision": 2,
   "rightsScope": "normalized_public_domain_text_only",
   "members": [
     {
@@ -79,6 +79,93 @@
             "sourceId": "hist-meta-calvin-romans-owen-1849",
             "label": "John Owen translation, Calvin Translation Society (1849)",
             "url": "https://oll.libertyfund.org/titles/calvin-commentaries-on-the-epistles-of-paul-to-the-romans"
+          }
+        ]
+      }
+    },
+    {
+      "id": "formula-concord-jacobs-1911",
+      "sourcePath": "editions/formula-concord-jacobs-1911.json",
+      "packageSha256": "5ebacce3ad2c9f0d493a1fe2fad27323a4399c20782a7ab0d1ddca9f876e4469",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "Henry Eyster Jacobs, The Book of Concord (1911). Historical English text and apparatus published before 1931, public domain in the United States. Only the reviewed page range is reproduced.",
+        "reviewedAt": "2026-12-04"
+      },
+      "artifacts": [
+        {
+          "artifactId": "formula-concord-jacobs-1911-source",
+          "role": "authority",
+          "locator": "https://archive.org/download/bookofconcordors00gene/bookofconcordors00gene_djvu.xml",
+          "sha256": "1994285613859b9837e9180c9416ae736be91db16ae7828e43a07d43cf61676b",
+          "bytes": 28743232,
+          "acquiredAt": "2026-12-04T19:55:21.851Z"
+        }
+      ],
+      "catalog": {
+        "presentation": {
+          "displayTitle": "Formula of Concord",
+          "lookupAliases": [
+            "formula-of-concord",
+            "Formula of Concord",
+            "The Formula of Concord"
+          ]
+        },
+        "composition": {
+          "label": "1577",
+          "startYear": 1577,
+          "endYear": 1577
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-formula-concord-jacobs-1911",
+            "label": "Henry Eyster Jacobs, The Book of Concord (1911)",
+            "url": "https://archive.org/details/bookofconcordors00gene"
+          }
+        ]
+      }
+    },
+    {
+      "id": "luther-bondage-vaughan-1823",
+      "sourcePath": "editions/luther-bondage-vaughan-1823.json",
+      "packageSha256": "0784f65f678f252fc21c9a8e8a270431d4da6a53b55cd2d8916073aca5c532e8",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "Edward Thomas Vaughan translation (London, 1823). Historical English text and apparatus published before 1931, public domain in the United States. Only the reviewed page range is reproduced.",
+        "reviewedAt": "2026-12-04"
+      },
+      "artifacts": [
+        {
+          "artifactId": "luther-bondage-vaughan-1823-source",
+          "role": "authority",
+          "locator": "https://archive.org/download/martinlutheronbo00luth/martinlutheronbo00luth_djvu.xml",
+          "sha256": "f15de4c2d3ec9e16fbe57c878049fda1c785054c031659b8621ebd678372f326",
+          "bytes": 17223996,
+          "acquiredAt": "2026-12-04T19:54:23.922Z"
+        }
+      ],
+      "catalog": {
+        "presentation": {
+          "displayTitle": "On the Bondage of the Will",
+          "lookupAliases": [
+            "luther-bondage-of-the-will",
+            "On the Bondage of the Will",
+            "The Bondage of the Will",
+            "De Servo Arbitrio"
+          ]
+        },
+        "composition": {
+          "label": "1525",
+          "startYear": 1525,
+          "endYear": 1525
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-luther-bondage-vaughan-1823",
+            "label": "Edward Thomas Vaughan translation (London, 1823)",
+            "url": "https://archive.org/details/martinlutheronbo00luth"
           }
         ]
       }

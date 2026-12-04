@@ -180,6 +180,8 @@
         "data/historical-source-packs/norton-1561/manifest.sha256",
         "data/historical-source-packs/research-editions/editions/augustine-grace-free-will-npnf-1887.json",
         "data/historical-source-packs/research-editions/editions/calvin-romans-owen-1849.json",
+        "data/historical-source-packs/research-editions/editions/formula-concord-jacobs-1911.json",
+        "data/historical-source-packs/research-editions/editions/luther-bondage-vaughan-1823.json",
         "data/historical-source-packs/research-editions/editions/luther-christian-liberty-gutenberg-1911.json",
         "data/historical-source-packs/research-editions/manifest.json",
         "data/historical-source-packs/research-editions/manifest.sha256",
@@ -758,16 +760,24 @@
       "sha256": "f599de70c6fb03ad4c0197318339fb79a929ceb657140b69106fa1bdf113e1a1"
     },
     {
+      "path": "data/historical-source-packs/research-editions/editions/formula-concord-jacobs-1911.json",
+      "sha256": "c562ce04bf46856ab0c3ede2eedebe277558575df02dd0ba730dc598a7ad3df4"
+    },
+    {
+      "path": "data/historical-source-packs/research-editions/editions/luther-bondage-vaughan-1823.json",
+      "sha256": "76a14114b43b3606909be2013e1649ea09ba969966458ccd081bcf84522537d1"
+    },
+    {
       "path": "data/historical-source-packs/research-editions/editions/luther-christian-liberty-gutenberg-1911.json",
       "sha256": "56cf7f1f214130df351629e52145c35a9cfa82599c904c0eda4263b0b0f4ca13"
     },
     {
       "path": "data/historical-source-packs/research-editions/manifest.json",
-      "sha256": "68a0b1ddefabfc70aef69c3b9cbf28b36b069bcc723d9ae9fab84ae004cfe71e"
+      "sha256": "1f7cf07ec16246eb1fd95eb0c5bdd2508644f8d677565c504f6f2e773e1dae23"
     },
     {
       "path": "data/historical-source-packs/research-editions/manifest.sha256",
-      "sha256": "293536051bdf2cfb916de8912e0c6d60edd7b6943019b7849fff3fac69ead5b0"
+      "sha256": "9eead29885ac98be1a98d86828bc480d3825cd7650d31663a5a0e22eb7cdf4d5"
     },
     {
       "path": "data/historical-sources/eebo-tcp/A17662/A17662.xml",
@@ -831,7 +841,7 @@
     },
     {
       "path": "data/historical-sources/research-editions.json",
-      "sha256": "e4020f1bd294508843a31a85e2764bcc74cf691bae2c4ffceae3045270a8f524"
+      "sha256": "c5c37b7bfe36154c9daaa8dae2213aaf9be4ed319a79165fe44d1c0143228de1"
     },
     {
       "path": "data/parallel-passages/ubs-paratext/LICENSE.md",
@@ -868,24 +878,24 @@
     "strongs_usage_stats": 13836,
     "morphology": 447748,
     "stepbible_lexicons": 19570,
-    "documents": 39,
-    "document_sections": 5901,
-    "historical_document_delivery_profiles": 39,
-    "historical_section_identities": 5901,
+    "documents": 41,
+    "document_sections": 6550,
+    "historical_document_delivery_profiles": 41,
+    "historical_section_identities": 6550,
     "historical_section_aliases": 2821,
     "historical_source_packs": 6,
-    "historical_works": 23,
-    "historical_editions": 23,
-    "historical_source_artifacts": 51,
-    "historical_edition_sections": 2847,
-    "historical_edition_sections_fts": 2847,
+    "historical_works": 25,
+    "historical_editions": 25,
+    "historical_source_artifacts": 53,
+    "historical_edition_sections": 3496,
+    "historical_edition_sections_fts": 3496,
     "historical_edition_hierarchies": 1,
     "historical_edition_hierarchy_bodies": 3184,
     "historical_edition_hierarchy_nodes": 3185,
     "historical_edition_hierarchy_bodies_fts": 3184,
     "historical_hierarchy_publications": 1,
     "historical_sectioned_publications": 0,
-    "sections_fts": 5901,
+    "sections_fts": 6550,
     "historical_corpus_seal": 1,
     "morph_codes": 20,
     "ubs_parallel_sources": 1,
@@ -901,7 +911,7 @@
     "ubs_semantic_sense_domains": 15361,
     "ubs_semantic_reference_evidence": 249901,
     "ubs_semantic_normalized_coordinates": 250393,
-    "historical_passages": 30068,
-    "historical_scripture_citations": 11509
+    "historical_passages": 30847,
+    "historical_scripture_citations": 12173
   }
 }

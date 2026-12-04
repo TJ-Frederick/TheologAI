@@ -20,7 +20,7 @@ const EXPECTED_IDENTITIES = Object.freeze({
   10: '29a4a7faec2a960f06bfc026a319df8c08b495bb7ad82831fb62d3a3586643a4',
   12: '874bc91e8068d6c70b7ead5e386b043a1b7569e5ef22a68926313b8efd8c3946',
   13: 'ef42dfff4fda29d708f2bd340bbd4463ab4a128408651cea887a97bc28199bb1',
-  14: '968e415946702929f62652f8b2a2fe8dce0eaee9f90fbfbf929d18b1b07cff90',
+  14: '3fc49386d16cebfa4fd7ca435075058e30b3170b3da460d66da97941fab88dd0',
 } as const);
 const HISTORICAL_CATALOG_INPUTS = Object.freeze([
   'data/historical-document-catalog-provenance.json',

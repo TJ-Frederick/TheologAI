@@ -7,7 +7,7 @@ import {
   finalizeBiblicalLanguageUnicodeManifest,
 } from '../../../scripts/finalize-biblical-language-unicode-manifest.js';
 
-const TRANSFORM_14_IDENTITY = '968e415946702929f62652f8b2a2fe8dce0eaee9f90fbfbf929d18b1b07cff90';
+const TRANSFORM_14_IDENTITY = '3fc49386d16cebfa4fd7ca435075058e30b3170b3da460d66da97941fab88dd0';
 const CATALOG_INPUTS = [
   'data/historical-document-catalog-provenance.json',
   'data/historical-document-catalog.json',

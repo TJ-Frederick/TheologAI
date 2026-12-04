@@ -6,7 +6,7 @@ TheologAI is an MCP server for Bible study and theological research. It runs
 locally over stdio or Streamable HTTP and on Cloudflare Workers with D1.
 
 The checked-out local registry contains twelve tools, seven guided prompts, eight
-English Bible translations, six commentary sources, 39 locally indexed
+English Bible translations, six commentary sources, 41 locally indexed
 historical works, Strong's dictionaries, and Greek/Hebrew morphology.
 
 <!-- theologai-public-contract tools=12 structured=bible_cross_references,bible_lookup,bible_verse_morphology,classic_text_lookup,commentary_lookup,donation_config,historical_hierarchy_lookup,original_language_lookup,original_language_study,parallel_passages,primary_source_search,verify_donation -->
@@ -272,7 +272,7 @@ stderr or privacy-safe telemetry instead.
 | `bible_cross_references` | Query locally indexed OpenBible.info cross references with raw vote ranking, explicit discovery-only semantics, threshold-scoped result windows, and pinned snapshot provenance. |
 | `parallel_passages` | Return complete UBS source-attested parallel groups by default; legacy curated edges and OpenBible.info cross references require explicit selectors and remain separate. |
 | `commentary_lookup` | Retrieve Matthew Henry, JFB, Adam Clarke, John Gill, Keil-Delitzsch (OT), or Tyndale notes. |
-| `classic_text_lookup` | Search and browse 39 historical works with canonical source-first section keys. Twenty-two reviewed source-pack editions use bounded sectioned delivery. Retrieve body text through exact sections. |
+| `classic_text_lookup` | Search and browse 41 historical works with canonical source-first section keys. Twenty-four reviewed source-pack editions use bounded sectioned delivery. Retrieve body text through exact sections. |
 | `historical_hierarchy_lookup` | Browse Aquinas’s four authored Summa parts through Tertia Q90; exact nodes return direct text and the traditional Supplement is excluded. |
 | `primary_source_search` | Execute bounded primary-source query plans. Production v6/local-only is deployed; preview runs the audited v7/discovery-only contract with CCEL execution disabled before adapter, coordinator, or fetch. The Transform-9 preview corpus release does not change that CCEL policy. Local locators use canonical section keys plus source ordinals; snippets remain discovery-only and research workflows maintain explicit searched/read/deferred/not-searched coverage ledgers. |
 | `original_language_lookup` | Look up or search Strong's entries, with opt-in rights-reviewed STEPBible metadata, exact corrected-corpus usage, and bounded occurrence pages for exact identities. The Online-Bible-derived TBESH Hebrew `Meaning` field is withheld. |
@@ -394,7 +394,7 @@ To find explicit printed Scripture citations, pass `{"scripture":"Romans 10:5"}`
 | `theologai://translations` | Available Bible translations. |
 | `theologai://commentaries` | Available commentary sources. |
 | `theologai://primary-sources/catalog` | v2 JSON metadata inventory for the hosted primary-source collection; no document bodies, provenance URLs, source hashes, or rights instruments. Each work carries a fail-closed edition-readiness disclosure. |
-| `theologai://documents/{slug}` | One of 39 locally indexed flat works: 17 legacy creeds/confessions/catechisms and 22 reviewed source-pack editions; hierarchy resources are separate. |
+| `theologai://documents/{slug}` | One of 41 locally indexed flat works: 17 legacy creeds/confessions/catechisms and 24 reviewed source-pack editions; hierarchy resources are separate. |
 | `theologai://strongs/{number}` | A Strong's dictionary entry such as `G26` or `H430`. |
 
 ### Guided prompts
@@ -446,7 +446,11 @@ transcription uncertainty.
 
 ### Historical documents and external discovery
 
-The local catalog contains 17 legacy works and 22 reviewed source-pack editions. Aquinas is available alongside those works in the passage reader.
+The local catalog contains 17 legacy works and 24 reviewed source-pack editions. Aquinas is available alongside those works in the passage reader.
+
+Westminster paragraphs use traditional chapter numbers (for example, `3.6`). Chapters with irregular numbering and the additional Holy Spirit chapter are readable by their original section links. Trent’s justification canon 9 is `VI.c9`. Where numbering restarts within a session, include the decree, as in `VII.baptism.c1`. Numeric source addresses still open the original text. The Formula of Concord and Luther’s *On the Bondage of the Will* use printed page references such as `page-532` and `page-3`. These scans include edition notes and OCR errors.
+
+On a zero-hit local `primary_source_search` with `all_terms`, the reader recognizes five theological concepts and tries edition wording once. It retains other terms and catalog filters. The provider notice identifies the vocabulary used. A returned passage can endorse or reject the proposition. Quoted-phrase searches use the requested wording.
 
 Use `classic_text_lookup` with `{"work":"calvin-institutes","ref":"3.21.5","contextWindow":1}` to read Calvin’s fifth body section and its neighbors. The separate `3.21.outline` contains chapter summaries. In the Summa, `I.q2.a3.objection1` links to the respondeo and reply 1. Articles with irregular role markers open as a whole under their canonical reference. Each passage retains a link to its source. A search with `query` returns a cursor when another page is available.
 

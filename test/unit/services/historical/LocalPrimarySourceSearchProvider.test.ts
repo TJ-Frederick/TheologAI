@@ -32,6 +32,22 @@ describe('LocalPrimarySourceSearchProvider', () => {
   const localQuery = (id: string, filters: { work?: string; page?: number } = {}) =>
     ({ id, text: 'grace', providers: ['local'], ...filters });
 
+  it('retries only a zero-hit all-term query, retaining scope, other terms, and the actual vocabulary', async () => {
+    const row = (await repository().searchPrimarySources({ text: 'grace', match: 'all_terms', limit: 1 }))[0]!;
+    const search = vi.fn<IHistoricalDocumentRepository['searchPrimarySources']>()
+      .mockReturnValueOnce([]).mockReturnValueOnce([row]).mockReturnValueOnce([row]).mockReturnValue([]);
+    const provider = new LocalPrimarySourceSearchProvider(repository({ searchPrimarySources: search }));
+    const input = { text: 'sola fide redemption', work: 'institutes', limit: 2 };
+    const expanded = await provider.search(input);
+    expect(search).toHaveBeenNthCalledWith(2, { text: 'justified faith redemption', match: 'all_terms',
+      documentIds: ['institutes'], selection: 'relevance', limit: 3 });
+    expect(expanded.notices.join(' ')).toContain('matched all of “justified faith”');
+    expect((await provider.search(input)).notices).toEqual([]);
+    expect((await provider.search({ ...input, match: 'phrase' })).status).toBe('no_results');
+    expect((await provider.search({ ...input, work: 'missing' })).status).toBe('catalog_miss');
+    expect(search).toHaveBeenCalledTimes(4);
+  });
+
   it('shares one catalog for the plan while preserving scopes, order and fresh reads for another call', async () => {
     const catalog = await repository().listDocuments();
     const listDocuments = vi.fn().mockResolvedValueOnce(catalog).mockResolvedValueOnce([]);

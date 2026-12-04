@@ -10,6 +10,16 @@ import {
 import { formatLocalDocumentSectionResourceWithIdentity } from '../../formatters/historicalFormatter.js';
 import type { LocalPrimarySourceSearchPort, PrimarySourceSearchProviderPort } from './PrimarySourceSearchPorts.js';
 
+// Discovery terms attested in the editions. A match can occur in an objection
+// or condemnation; only the exact passage establishes the source's position.
+const conceptVocabulary: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\b(?:limited atonement|definite atonement|particular redemption)\b/i, 'saving efficacy death'],
+  [/\b(?:theosis|deification|divinization)\b/i, 'made man made God'],
+  [/\b(?:divine simplicity|simplicity of God)\b/i, 'without body parts passions'],
+  [/\b(?:penal substitution(?:ary atonement)?|vicarious punishment)\b/i, 'bore wrath'],
+  [/\b(?:sola fide|justification by faith alone)\b/i, 'justified faith'],
+];
+
 export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearchPort {
   constructor(private readonly repository: IHistoricalDocumentRepository) {}
 
@@ -47,19 +57,33 @@ export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearc
       return result('catalog_miss', page, false, [], selected.notices, selected.scope);
     }
 
-    const rows = await this.repository.searchPrimarySources({
-      text: input.text,
+    const search = (text: string) => this.repository.searchPrimarySources({
+      text,
       match: input.match ?? 'all_terms',
       selection,
       ...(selected.restricted ? { documentIds: selected.documents.map(document => document.id) } : {}),
       limit: limit + 1,
     });
+    let searchText = input.text;
+    let rows = await search(searchText);
+    if (!rows.length && input.match !== 'phrase') {
+      const normalized = input.text.normalize('NFC').trim().replace(/\s+/gu, ' ');
+      const expansion = conceptVocabulary.find(([label]) => label.test(normalized));
+      if (expansion) {
+        const [label, terms] = expansion;
+        searchText = normalized.replace(label, terms);
+        rows = await search(searchText);
+        selected.notices.push(rows.length
+          ? 'Vocabulary expansion: the original query had zero hits. Returned hits matched all of “' + terms + '” and any remaining query terms.'
+          : 'Vocabulary expansion: the original query and the retry using “' + terms + '” had zero hits.');
+      }
+    }
     const additionalMatchObserved = rows.length > limit;
     const hits = rows.slice(0, limit).map((row, index) => ({
       provider: 'local' as const,
       title: row.document.title,
       ...(row.section.title ? { sectionLabel: row.section.title } : {}),
-      snippet: boundedMatchContext(row.section.content, input.text, input.match ?? 'all_terms', 500),
+      snippet: boundedMatchContext(row.section.content, searchText, input.match ?? 'all_terms', 500),
       locator: {
         kind: 'local_section' as const,
         documentId: row.document.id,
