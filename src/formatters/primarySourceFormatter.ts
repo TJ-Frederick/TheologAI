@@ -28,6 +28,9 @@ export function formatPrimarySourceSearchFallback(
     for (const provider of query.providers) {
       const label = provider.provider === 'local' ? 'Curated catalog results' : 'Expanded discovery results';
       lines.push(`- ${label}: **${provider.status}**; ${provider.hitCount} returned.`);
+      for (const notice of provider.notices.filter(message => message.startsWith('Vocabulary expansion:'))) {
+        lines.push('  ' + safe(notice));
+      }
       for (const hit of provider.hits) {
         const location = hit.provider === 'local' ? hit.locator.uri : hit.locator.url;
         lines.push(`  - ${safe(hit.title)}${hit.sectionLabel ? ` — ${safe(hit.sectionLabel)}` : ''}: ${safe(hit.snippet)} (${location})`);

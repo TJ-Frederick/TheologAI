@@ -69,12 +69,12 @@ describe('Transform 9 ordered authority audit', () => {
     try {
       const sql: string[] = [];
       const result = audit(database, expected, sql);
-      expect(result.pages.sections).toBe(356); // 2,847 full bodies at 8 rows per bounded page.
-      expect(result.pages.projections).toBe(45); // 2,847 compact rows at 64 rows per bounded page.
+      expect(result.pages.sections).toBe(360); // 2,875 full bodies at 8 rows per page.
+      expect(result.pages.projections).toBe(45); // 2,875 compact rows at 64 rows per bounded page.
       expect(sql.every(query => /^\s*SELECT\b/i.test(query) && !/\bOFFSET\b/i.test(query))).toBe(true);
       const authorityQueries = sql.filter(query => query.includes('FROM historical_edition_sections')
         && !query.includes('LEFT JOIN historical_editions'));
-      expect(authorityQueries).toHaveLength(356);
+      expect(authorityQueries).toHaveLength(360);
       expect(authorityQueries.every(query => query.includes(`LIMIT ${HISTORICAL_TRANSFORM9_SECTION_PAGE_SIZE}`))).toBe(true);
       expect(authorityQueries.every(query => !query.includes('historical_document_delivery_profiles'))).toBe(true);
       const projectionQueries = sql.filter(query => query.includes('profileSelectionValid'));

@@ -52,15 +52,60 @@ export function* explicitScriptureCitations(content: string) {
   }
 }
 
+// These blocks are in source order. Several decrees restart at canon I;
+// the last four sessions in this transcription restart their session numbering too.
+const trentCanonBlocks = [
+  [26, 33, 'VI'], [65, 13, 'VII.sacraments'], [78, 14, 'VII.baptism'], [92, 3, 'VII.confirmation'],
+  [122, 11, 'XIII'], [150, 15, 'XIV.penance'], [165, 4, 'XIV.unction'],
+  [189, 4, 'XXI'], [211, 9, 'XXII'], [236, 8, 'XXIII'], [262, 12, 'XXIV'],
+] as const;
+
+export function trentCanonRefs(sections: { type?: string; canon?: string }[]): Map<number, string> {
+  const refs = new Map<number, string>();
+  for (const [first, count, group] of trentCanonBlocks) {
+    for (let i = 0; i < count; i++) {
+      const section = sections[first + i - 1];
+      if (section?.type !== 'canon' || section.canon?.toLowerCase() !== romanChapters[i]) {
+        throw new Error('Trent canon numbering changed at source section ' + (first + i));
+      }
+      refs.set(first + i, group + '.c' + (i + 1));
+    }
+  }
+  return refs;
+}
+
 interface Source {
-  work: string; sourceKey: string; content: string; title: string | null; sectionId: number | null;
+  sequence: number; work: string; sourceKey: string; content: string; title: string | null; sectionId: number | null;
   hierarchyId: string | null; bodyKey: string | null; compositionStart: number | null; compositionEnd: number | null;
 }
 interface Boundary { start: number; ref: string; role: string; group: string }
 
-function boundaries(row: Source): Boundary[] {
+function boundaries(row: Source, trent: ReadonlyMap<number, string>): Boundary[] {
   const { work, sourceKey, content } = row;
   const whole = [{ start: 0, ref: sourceKey, role: 'source_section', group: sourceKey }];
+  if (work === 'formula-of-concord' || work === 'luther-bondage-of-the-will') {
+    const range = /^pages-(\d+)-(\d+)$/.exec(sourceKey);
+    const markers = [...content.matchAll(/^\[Printed page (\d+)\]\n/gm)];
+    if (!range || markers[0]?.index !== 0 || markers.length !== Number(range[2]) - Number(range[1]) + 1 ||
+        markers.some((marker, i) => Number(marker[1]) !== Number(range[1]) + i)) {
+      throw new Error('Printed page range disagrees with the source section ' + sourceKey);
+    }
+    return markers.map(marker => ({ start: marker.index!, ref: 'page-' + marker[1], role: 'source_section', group: sourceKey }));
+  }
+  if (work === 'council-of-trent') {
+    const ref = trent.get(row.sequence);
+    return ref ? [{ start: 0, ref, group: ref.slice(0, ref.lastIndexOf('.c')), role: 'canon' }] : whole;
+  }
+  if (work === 'westminster-confession') {
+    // The local ninth section is the additional chapter on the Holy Spirit.
+    // Free Will resumes the traditional sequence at IX.
+    if (row.sequence === 9) return whole;
+    const group = String(row.sequence > 9 ? row.sequence - 1 : row.sequence);
+    const markers = [...content.matchAll(/(?<!\S)(\d+)\.(?=\s|[A-Z])/g)];
+    if (!markers.length || markers[0]!.index !== 0 ||
+        markers.some((marker, i) => Number(marker[1]) !== i + 1)) return whole;
+    return markers.map(marker => ({ start: marker.index!, ref: group + '.' + marker[1], group, role: 'paragraph' }));
+  }
   if (work === 'calvin-institutes') {
     const [, book, chapter, part] = /^book-(\d+)-chapter-(\d+)(?:-part-(\d+))?$/.exec(sourceKey) ?? [];
     if (!book || !chapter) return whole;
@@ -107,7 +152,7 @@ function boundaries(row: Source): Boundary[] {
   return whole;
 }
 
-export function indexHistoricalPassages(db: Database.Database) {
+export function indexHistoricalPassages(db: Database.Database, trent: ReadonlyMap<number, string> = new Map()) {
   const sources = db.prepare<[string, number, string, number], Source>(`SELECT d.id AS work, i.section_key AS sourceKey, ds.content, ds.title, ds.id AS sectionId,
       NULL AS hierarchyId, NULL AS bodyKey, json_extract(d.metadata, '$.catalog.composition.startYear') AS compositionStart,
       json_extract(d.metadata, '$.catalog.composition.endYear') AS compositionEnd, i.source_ordinal AS sequence
@@ -124,7 +169,7 @@ export function indexHistoricalPassages(db: Database.Database) {
     let previousWork = '', ordinal = 0;
     for (const row of sources) {
       if (row.work !== previousWork) { previousWork = row.work; ordinal = 0; }
-      const cuts = boundaries(row);
+      const cuts = boundaries(row, trent);
       let startCharacter = 1;
       const uri = row.sectionId !== null ? buildLocalDocumentResourceUri(row.work, row.sourceKey) : buildHistoricalHierarchyResourceUri(row.work, row.sourceKey);
       if (!uri) throw new Error('Invalid historical source locator: ' + row.sourceKey);

@@ -54,7 +54,7 @@ import {
   REVIEWED_SOURCE_PACK_RELEASE,
 } from './historical-source-packs.js';
 import { loadActiveAquinasHierarchy } from './active-aquinas-hierarchy.js';
-import { indexHistoricalPassages } from './index-historical-passages.js';
+import { indexHistoricalPassages, trentCanonRefs } from './index-historical-passages.js';
 import { materializeHistoricalHierarchy } from './historical-hierarchy.js';
 import {
   loadActiveAquinasHierarchyPublication,
@@ -428,6 +428,7 @@ assertHebrewLemmaCoverageDatabase(db);
 // ── Tier 3: Historical documents ──
 
 log('Loading historical documents...');
+let trentRefs = new Map<number, string>();
 const histDir = join(DATA, 'historical-documents');
 const historicalCatalog = parseHistoricalDocumentCatalog(JSON.parse(
   sourceRegistry.read('data/historical-document-catalog.json', 'utf-8'),
@@ -471,6 +472,7 @@ const materializeHistoricalDocuments = () => {
     if (!Array.isArray(doc.sections)) {
       throw new Error(`Historical document ${id} has no sections array`);
     }
+    if (id === 'council-of-trent') trentRefs = trentCanonRefs(doc.sections);
     historicalSectionSources.push({
       documentId: id,
       sourcePath: `data/historical-documents/${file}`,
@@ -694,7 +696,7 @@ const activeAquinasPublication = loadActiveAquinasHierarchyPublication(activeAqu
 materializeHistoricalHierarchyPublication(db, activeAquinasPublication, activeAquinasHierarchy);
 log(`  Inserted ${activeAquinasCounts.bodies} authority bodies and ${activeAquinasCounts.nodes} hierarchy nodes`);
 
-indexHistoricalPassages(db);
+indexHistoricalPassages(db, trentRefs);
 
 // ── Tier 3: UBS source-attested parallel passages ──
 

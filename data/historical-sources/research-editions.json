@@ -51,6 +51,64 @@
     ]
   },
   {
+    "work": "formula-of-concord",
+    "title": "Formula of Concord",
+    "edition": "formula-concord-jacobs-1911",
+    "author": "Lutheran confessors of the Formula of Concord",
+    "translators": [
+      "Henry Eyster Jacobs"
+    ],
+    "label": "Henry Eyster Jacobs, The Book of Concord (1911)",
+    "scope": "Epitome and Solid Declaration, printed pp. 491–671. Page OCR includes editorial notes, marginal numbers and running heads. Verify quotations and distinguish confessional statements from rejected propositions and editorial notes against the scan.",
+    "years": [
+      1577,
+      1577
+    ],
+    "filename": "concord.xml",
+    "url": "https://archive.org/download/bookofconcordors00gene/bookofconcordors00gene_djvu.xml",
+    "sha256": "1994285613859b9837e9180c9416ae736be91db16ae7828e43a07d43cf61676b",
+    "authority": "https://archive.org/details/bookofconcordors00gene",
+    "format": "djvu-pages",
+    "rights": "Henry Eyster Jacobs, The Book of Concord (1911). Historical English text and apparatus published before 1931, public domain in the United States. Only the reviewed page range is reproduced.",
+    "acquiredAt": "2026-12-04T19:55:21.851Z",
+    "aliases": [
+      "The Formula of Concord"
+    ],
+    "firstLeaf": 498,
+    "lastLeaf": 678,
+    "firstPage": 491,
+    "solidDeclarationPage": 533
+  },
+  {
+    "work": "luther-bondage-of-the-will",
+    "title": "On the Bondage of the Will",
+    "edition": "luther-bondage-vaughan-1823",
+    "author": "Martin Luther",
+    "translators": [
+      "Edward Thomas Vaughan"
+    ],
+    "label": "Edward Thomas Vaughan translation (London, 1823)",
+    "scope": "Luther’s address to Erasmus through the conclusion, printed pp. 3–470. Page OCR includes Vaughan’s notes and headings. The translator’s dedication, preface, and contents are excluded. Verify exact quotations and speakers against the page scan.",
+    "years": [
+      1525,
+      1525
+    ],
+    "filename": "luther-bondage.xml",
+    "url": "https://archive.org/download/martinlutheronbo00luth/martinlutheronbo00luth_djvu.xml",
+    "sha256": "f15de4c2d3ec9e16fbe57c878049fda1c785054c031659b8621ebd678372f326",
+    "authority": "https://archive.org/details/martinlutheronbo00luth",
+    "format": "djvu-pages",
+    "rights": "Edward Thomas Vaughan translation (London, 1823). Historical English text and apparatus published before 1931, public domain in the United States. Only the reviewed page range is reproduced.",
+    "acquiredAt": "2026-12-04T19:54:23.922Z",
+    "aliases": [
+      "The Bondage of the Will",
+      "De Servo Arbitrio"
+    ],
+    "firstLeaf": 96,
+    "lastLeaf": 563,
+    "firstPage": 3
+  },
+  {
     "work": "luther-freedom-of-a-christian",
     "title": "Concerning Christian Liberty",
     "edition": "luther-christian-liberty-gutenberg-1911",

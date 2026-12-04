@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import Database from 'better-sqlite3';
 import { expect, it } from 'vitest';
-import { explicitScriptureCitations, indexHistoricalPassages } from '../../../scripts/index-historical-passages.js';
-import { EXPLICIT_CITATIONS, PASSAGE_WINDOW } from '../../../src/adapters/shared/historicalPassages.js';
+import { explicitScriptureCitations, indexHistoricalPassages, trentCanonRefs } from '../../../scripts/index-historical-passages.js';
+import { EXPLICIT_CITATIONS, PASSAGE_WINDOW, passageWindowSql } from '../../../src/adapters/shared/historicalPassages.js';
 import type { HistoricalCitation, HistoricalPassage } from '../../../src/kernel/historicalPassage.js';
 
 it('preserves the printed witness and distinguishes a verse list from a second chapter', () => {
@@ -99,5 +99,49 @@ it('dates Aquinas, maps every part, and preserves an irregular article whole', (
     const hits = db.prepare(EXPLICIT_CITATIONS).all(43, 5, 12, 12) as HistoricalCitation[];
     expect(hits).toHaveLength(parts.length * variants.length);
     expect(hits.every(hit => hit.compositionStart === 1265 && hit.compositionEnd === 1274)).toBe(true);
+  } finally { db.close(); }
+});
+
+it('reads Westminster paragraphs and Trent canons in context and retains their numeric source addresses', () => {
+  const db = indexDatabase();
+  try {
+    const add = db.prepare('INSERT INTO document_sections(id,content,title) VALUES(?,?,?)');
+    const identity = db.prepare('INSERT INTO historical_section_identities VALUES(?,?,?,?)');
+    const doc = db.prepare("INSERT INTO documents VALUES(?,'{}')");
+    let id = 0;
+    for (const work of ['westminster-confession','council-of-trent']) {
+      doc.run(work);
+      const { sections } = JSON.parse(readFileSync('data/historical-documents/' + work + '.json', 'utf8'));
+      for (const [i, section] of sections.entries()) {
+        add.run(++id, section.content, section.title ?? '');
+        identity.run(work, String(i+1), id, i+1);
+      }
+    }
+    const { sections } = JSON.parse(readFileSync('data/historical-documents/council-of-trent.json', 'utf8'));
+    indexHistoricalPassages(db, trentCanonRefs(sections));
+    const read = (work: string, ref: string, radius = 0) => db.prepare(passageWindowSql(work, ref)).all(radius,radius,work,ref) as HistoricalPassage[];
+    const wcf = 'westminster-confession', trent = 'council-of-trent';
+    expect(read(wcf, '3.6', 1).map(p => p.ref)).toEqual(['3.5','3.6','3.7']);
+    expect(read(wcf,'3.6')[0].text).toMatch(/^6\./);
+    expect(read(wcf,'3')[0].text).toContain(read(wcf,'3.6')[0].text);
+    expect(read(wcf,'9.1')[0].text).toContain('will of man');
+    expect(read(wcf,'19.6')).toEqual([]); // duplicate paragraph number in this witness
+    expect(read(trent,'VI.c9',1).map(p => p.ref)).toEqual(['VI.c8','VI.c9','VI.c10']);
+    expect(read(trent,'VI.c9')[0].text).toBe(read(trent,'34')[0].text);
+    expect(read(trent,'VII.baptism.c1')[0].text).toContain('baptism of John');
+    expect(read(trent,'VII.c1')).toEqual([]);
+  } finally { db.close(); }
+});
+
+it.each(['formula-of-concord', 'luther-bondage-of-the-will'])('indexes individual printed pages in a shared %s source section', work => {
+  const db = indexDatabase();
+  try {
+    db.prepare('INSERT INTO documents VALUES (?,?)').run(work, '{}');
+    db.prepare('INSERT INTO document_sections(id,content) VALUES(1,?)').run('[Printed page 3]\nFirst 😀.\n\n[Printed page 4]\nSecond.');
+    db.prepare('INSERT INTO historical_section_identities VALUES(?,?,1,1)').run(work, 'pages-3-4');
+    indexHistoricalPassages(db);
+    const pages = db.prepare(PASSAGE_WINDOW).all(1, 1, work, 'page-4') as HistoricalPassage[];
+    expect(pages.map(page => page.ref)).toEqual(['page-3', 'page-4']);
+    expect(pages[1]).toMatchObject({ text: '[Printed page 4]\nSecond.', sourceUri: 'theologai://documents/' + work + '#section-pages-3-4' });
   } finally { db.close(); }
 });

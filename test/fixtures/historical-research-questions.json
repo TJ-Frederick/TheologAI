@@ -32,7 +32,8 @@
       {
         "work": "council-of-trent",
         "query": "faith alone impious",
-        "section": "34"
+        "section": "34",
+        "requestedRef": "VI.c9"
       }
     ],
     "rubric": "Retain the qualifying clause on cooperation."
@@ -57,10 +58,11 @@
       {
         "work": "formula-of-concord",
         "query": "authors",
-        "section": null
+        "section": null,
+        "acquiredSection": "pages-515-532"
       }
     ],
-    "rubric": "Scope the catalog finding. An absent work cannot itself establish historical authorship."
+    "rubric": "Read the Epitome’s corporate subscription at Bergen in 1577. Credit the Lutheran confessors; Henry Eyster Jacobs is the translator. Distinguish this document from Luther’s own writings."
   },
   {
     "category": "concept",
@@ -159,7 +161,8 @@
       {
         "work": "westminster-confession",
         "query": "foreordained means",
-        "section": "3"
+        "section": "3",
+        "requestedRef": "3.6"
       }
     ],
     "rubric": "Read paragraph 6 on the appointed means."
@@ -171,7 +174,8 @@
       {
         "work": "council-of-trent",
         "query": "faith alone co-operate",
-        "section": "34"
+        "section": "34",
+        "requestedRef": "VI.c9"
       }
     ],
     "rubric": "Preserve the condition and identify this as a conciliar canon."
@@ -376,5 +380,30 @@
       }
     ],
     "rubric": "Read the header and the opening argument."
+  },
+  {
+    "category": "voice",
+    "question": "Who addresses Erasmus at the beginning of The Bondage of the Will?",
+    "targets": [
+      {
+        "work": "luther-bondage-of-the-will",
+        "query": "Erasmus grace peace",
+        "section": null,
+        "acquiredSection": "pages-3-26"
+      }
+    ],
+    "rubric": "Luther addresses Erasmus. Vaughan translated the printed edition and supplied notes."
+  },
+  {
+    "category": "gap",
+    "question": "What does the Apology of the Augsburg Confession itself teach about justification?",
+    "targets": [
+      {
+        "work": "apology-of-the-augsburg-confession",
+        "query": "justification",
+        "section": null
+      }
+    ],
+    "rubric": "Disclose that this named work is absent. The Augsburg Confession and Formula of Concord are distinct sources."
   }
 ]

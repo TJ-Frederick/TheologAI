@@ -25,7 +25,7 @@ import { findHistoricalDocumentByName, mapDocumentDatabaseRow, mapDocumentSectio
 import { CLASSIC_TEXT_LIMITS } from '../../kernel/classicTextContract.js';
 
 import type { HistoricalPassage, HistoricalCitation } from '../../kernel/historicalPassage.js';
-import { PASSAGE_WINDOW, EXPLICIT_CITATIONS } from '../shared/historicalPassages.js';
+import { passageWindowSql, EXPLICIT_CITATIONS } from '../shared/historicalPassages.js';
 
 const DOCUMENT_CATALOG_SQL = `SELECT d.id AS id, d.title, d.type, d.date, d.metadata,
   p.document_id AS document_id, p.work_id, p.edition_id, p.immutable_corpus_identity,
@@ -39,7 +39,7 @@ export class D1HistoricalDocumentRepository implements IHistoricalDocumentReposi
   constructor(private db: D1Database) {}
 
   async passageWindow(work: string, ref: string, radius: number) {
-    return (await this.db.prepare(PASSAGE_WINDOW).bind(radius, radius, work, ref).all<HistoricalPassage>()).results;
+    return (await this.db.prepare(passageWindowSql(work, ref)).bind(radius, radius, work, ref).all<HistoricalPassage>()).results;
   }
 
   async explicitCitations(book: number, chapter: number, first: number, last: number) {
