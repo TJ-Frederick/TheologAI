@@ -47,8 +47,8 @@ describe('custom-domain infrastructure contract', () => {
     expect(preview.routes).toEqual([{ pattern: 'preview-mcp.theologai.xyz', custom_domain: true }]);
     expect(preview.d1_databases).toContainEqual(expect.objectContaining({
       binding: 'THEOLOGAI_DB',
-      database_name: 'theologai-preview-20261204-historical-228-a',
-      database_id: '8201e0c8-c192-4300-8451-bf6caf0f4824',
+      database_name: 'theologai-preview-20260811-schema0009-a',
+      database_id: '74f456e2-6951-4003-bb6f-91951342bf8f',
     }));
     expect(preview.ratelimits).toContainEqual({
       name: 'THEOLOGAI_RATE_LIMITER',
