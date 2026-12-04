@@ -3,6 +3,7 @@ import { BIBLE_BOOKS } from '../src/kernel/books.js';
 import { parseReference } from '../src/kernel/reference.js';
 import { buildLocalDocumentResourceUri } from '../src/kernel/documentResource.js';
 import { buildHistoricalHierarchyResourceUri } from '../src/kernel/historicalHierarchyResource.js';
+import { AQUINAS_ACTIVE_HIERARCHY_PUBLICATION_EXPECTED as aquinas } from './historical-hierarchy-publication.js';
 
 const names = new Map<string, string>();
 for (const book of BIBLE_BOOKS) {
@@ -35,10 +36,12 @@ export function* explicitScriptureCitations(content: string) {
     // A trailing colon begins another chapter. Its number is not a verse of
     // the first chapter (John 3:16, 4:2). Leave cross-chapter spans unindexed.
     let printed = match[0];
-    if (/^\s*:/.test(content.slice(match.index! + printed.length))) {
+    if (parts.length > 1 && /^\s*:/.test(content.slice(match.index! + printed.length))) {
       parts.pop();
       printed = printed.slice(0, printed.lastIndexOf(','));
     }
+    // A range ending in another chapter number (John 3:16–4:2) is ambiguous here.
+    if (parts.length === 1 && /[-–—]/.test(printed) && /^\s*:\s*\d/.test(content.slice(match.index! + printed.length))) continue;
     for (const verses of new Set(parts)) {
       try {
         const parsed = parseReference(book + ' ' + chapter + ':' + verses.replace(/[–—]/g, '-').replace(/\s/g, ''));
@@ -50,7 +53,7 @@ export function* explicitScriptureCitations(content: string) {
 }
 
 interface Source {
-  work: string; sourceKey: string; content: string; sectionId: number | null;
+  work: string; sourceKey: string; content: string; title: string | null; sectionId: number | null;
   hierarchyId: string | null; bodyKey: string | null; compositionStart: number | null; compositionEnd: number | null;
 }
 interface Boundary { start: number; ref: string; role: string; group: string }
@@ -72,33 +75,51 @@ function boundaries(row: Source): Boundary[] {
     if (cuts[0]!.start > 0) cuts.unshift({ start: 0, ref: group + '.outline', role: 'outline', group });
     return cuts;
   }
-  // Review one complete article before extending role assignment to variants in other articles.
-  if (work === 'summa-theologiae' && sourceKey === 'article:prima.q002.a003') {
-    const group = 'I.q2.a3';
+  if (work === aquinas.publicSlug) {
+    const article = /^article:(prima|prima-secundae|secunda-secundae|tertia)\.q(\d+)\.a(\d+)$/.exec(sourceKey);
+    if (!article) return whole;
+    const parts: Record<string, string> = { prima: 'I', 'prima-secundae': 'I-II', 'secunda-secundae': 'II-II', tertia: 'III' };
+    const group = parts[article[1]!] + '.q' + Number(article[2]) + '.a' + Number(article[3]);
+    const fallback = [{ start: 0, ref: group, role: 'source_section', group }];
     const cuts = [{ start: 0, ref: group, role: 'heading', group }];
-    for (const match of content.matchAll(/^(?:Objection (\d+):|Obj\. (\d+):|On the contrary,|I answer that,|Reply Obj\. (\d+):)/gm)) {
-      const role = match[3] ? 'reply' : match[1] || match[2] ? 'objection' : match[0].startsWith('I answer') ? 'respondeo' : 'sed_contra';
-      cuts.push({ start: match.index!, role, group, ref: group + '.' + role + (match[3] ?? match[2] ?? match[1] ?? '') });
+    let objections = 0, replies = 0;
+    for (const marker of content.matchAll(/^[ \t]*(?:Objection\b|Obj\.|On the contrary\b|I answer\b|Reply\b).*$/gim)) {
+      const line = marker[0].trimStart();
+      const numbered = /^(Objection|Obj\.|Reply Obj\.) (\d+):/.exec(line);
+      const previous = cuts.at(-1)!.role;
+      let role: string, suffix = '';
+      if (numbered && numbered[1] !== 'Reply Obj.' && (previous === 'heading' || previous === 'objection')) {
+        role = 'objection';
+        suffix = String(++objections);
+      } else if (line.startsWith('On the contrary,') && previous === 'objection') {
+        role = 'sed_contra';
+      } else if (line.startsWith('I answer that,') && previous === 'sed_contra') {
+        role = 'respondeo';
+      } else if (numbered?.[1] === 'Reply Obj.' && (previous === 'respondeo' || previous === 'reply')) {
+        role = 'reply';
+        suffix = String(++replies);
+      } else return fallback;
+      if (!marker.index || (numbered && numbered[2] !== suffix)) return fallback;
+      cuts.push({ start: marker.index, role, group, ref: group + '.' + role + suffix });
     }
-    if (cuts.map(cut => cut.ref.slice(group.length)).join() !== ',.objection1,.objection2,.sed_contra,.respondeo,.reply1,.reply2') {
-      throw new Error('The reviewed Aquinas article markers changed');
-    }
-    return cuts;
+    return objections > 0 && replies === objections ? cuts : fallback;
   }
   return whole;
 }
 
 export function indexHistoricalPassages(db: Database.Database) {
-  const sources = db.prepare<[], Source>(`SELECT d.id AS work, i.section_key AS sourceKey, ds.content, ds.id AS sectionId,
+  const sources = db.prepare<[string, number, string, number], Source>(`SELECT d.id AS work, i.section_key AS sourceKey, ds.content, ds.title, ds.id AS sectionId,
       NULL AS hierarchyId, NULL AS bodyKey, json_extract(d.metadata, '$.catalog.composition.startYear') AS compositionStart,
       json_extract(d.metadata, '$.catalog.composition.endYear') AS compositionEnd, i.source_ordinal AS sequence
       FROM documents d JOIN historical_section_identities i ON i.document_id=d.id JOIN document_sections ds ON ds.id=i.document_section_id
-    UNION ALL SELECT p.public_slug, n.node_key, b.content, NULL, b.hierarchy_id, b.body_key, NULL, NULL, n.flat_ordinal
+    UNION ALL SELECT p.public_slug, n.node_key, b.content, NULL, NULL, b.hierarchy_id, b.body_key,
+      CASE WHEN p.public_slug=? THEN ? END, CASE WHEN p.public_slug=? THEN ? END, n.flat_ordinal
       FROM historical_hierarchy_publications p JOIN historical_edition_hierarchy_nodes n ON p.hierarchy_id=n.hierarchy_id
       JOIN historical_edition_hierarchy_bodies b ON b.hierarchy_id=n.hierarchy_id AND b.body_key=n.body_key
-      WHERE p.activation_state='active' ORDER BY work, sequence`).all();
+      WHERE p.activation_state='active' ORDER BY work, sequence`)
+    .all(aquinas.publicSlug, aquinas.composition.startYear, aquinas.publicSlug, aquinas.composition.endYear);
   const insert = db.prepare('INSERT INTO historical_passages(work,ref,group_ref,role,ordinal,source_uri,section_id,hierarchy_id,body_key,start_character,characters,composition_start,composition_end) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
-  const cite = db.prepare('INSERT INTO historical_scripture_citations VALUES(?,?,?,?,?,?,?)');
+  const cite = db.prepare('INSERT INTO historical_scripture_citations VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING');
   db.transaction(() => {
     let previousWork = '', ordinal = 0;
     for (const row of sources) {
@@ -114,6 +135,9 @@ export function indexHistoricalPassages(db: Database.Database) {
         const id = insert.run(row.work, cut.ref, cut.group, cut.role, ++ordinal, uri, row.sectionId, row.hierarchyId, row.bodyKey,
           startCharacter, length, row.compositionStart, row.compositionEnd).lastInsertRowid;
         startCharacter += length;
+        if (i === 0 && row.title) {
+          for (const ref of explicitScriptureCitations(row.title)) cite.run(id, 0, ref.book, ref.chapter, ref.first, ref.last, ref.printed);
+        }
         for (const ref of explicitScriptureCitations(body)) cite.run(id, ref.position, ref.book, ref.chapter, ref.first, ref.last, ref.printed);
       }
     }

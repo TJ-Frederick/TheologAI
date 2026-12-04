@@ -36,6 +36,6 @@ CREATE TABLE historical_scripture_citations (
   first_verse INTEGER NOT NULL,
   last_verse INTEGER NOT NULL,
   printed TEXT NOT NULL,
-  PRIMARY KEY(passage_id, position, first_verse)
+  PRIMARY KEY(passage_id, position, book, chapter, first_verse, last_verse, printed)
 );
 CREATE INDEX historical_scripture_by_verse ON historical_scripture_citations(book, chapter, first_verse, last_verse);

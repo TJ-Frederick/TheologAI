@@ -64,7 +64,11 @@ export function createClassicTextsHandler(historicalService: HistoricalDocumentS
       try {
         validateMode(params);
         if (typeof params.ref === 'string') {
-          const passage = await historicalService.readPassage(params.work as string, params.ref, Number(params.contextWindow ?? 0));
+          const name = (params.work as string).trim();
+          const work = /^(?:ST|Summa[ -]Theologiae)$/i.test(name)
+            ? 'summa-theologiae' : (await historicalService.findDocument(name))?.id;
+          if (!work) throw new ValidationError('work', 'No locally indexed historical document matches "' + name + '".');
+          const passage = await historicalService.readPassage(work, params.ref, Number(params.contextWindow ?? 0));
           return {
             structuredContent: { schemaVersion: '2', kind: 'classic_text_lookup', mode: 'passage', evidencePolicy: { ...MIXED_CLASSIC_TEXT_EVIDENCE_POLICY, selectedContentAccess: 'passage_and_mcp_resource_read' }, passage },
             content: [{ type: 'text', text: passage.passages.map(row => [row.work + ' ' + row.ref + ' (' + row.role + ')', row.text.split('\n').map(line => '    ' + line).join('\n'),
@@ -281,11 +285,11 @@ function validateMode(params: Record<string, unknown>): void {
     return;
   }
   if (has('ref') || has('contextWindow')) {
-    if (typeof params.work !== 'string' || !/^[a-z0-9-]{1,160}$/.test(params.work)
+    if (typeof params.work !== 'string' || !params.work.trim() || params.work.length > 256
       || typeof params.ref !== 'string' || !/^[a-zA-Z0-9._:-]{1,160}$/.test(params.ref)
       || keys.some(key => !['work', 'ref', 'contextWindow'].includes(key))
       || (has('contextWindow') && params.contextWindow !== 0 && params.contextWindow !== 1)) {
-      throw new ValidationError('ref', 'Supply an exact work slug and passage reference, with optional contextWindow 0 or 1.');
+      throw new ValidationError('ref', 'Supply a local work name or slug and an exact passage reference, with optional contextWindow 0 or 1.');
     }
     return;
   }

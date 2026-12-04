@@ -705,6 +705,7 @@ describe('classic_text_lookup handler', () => {
       browseHistoricalSectionSummaries: vi.fn<HistoricalDocumentService['browseHistoricalSectionSummaries']>().mockResolvedValue([summary]),
       hasHistoricalSectionBoundary: vi.fn<HistoricalDocumentService['hasHistoricalSectionBoundary']>().mockResolvedValue(true),
       resolveSection: vi.fn<HistoricalDocumentService['resolveSection']>().mockResolvedValue(resolved),
+      readPassage: vi.fn<HistoricalDocumentService['readPassage']>(),
       findDocument: vi.fn<HistoricalDocumentService['findDocument']>().mockResolvedValue(undefined),
       search: vi.fn<HistoricalDocumentService['search']>().mockResolvedValue([]),
       searchResolvedSections: vi.fn<HistoricalDocumentService['searchResolvedSections']>().mockResolvedValue([]),
@@ -714,6 +715,25 @@ describe('classic_text_lookup handler', () => {
       handler: createClassicTextsHandler(serviceDouble<HistoricalDocumentService>(historical)),
     };
   }
+
+  it.each(['Calvin on Romans', 'summa-theologiae', 'Summa Theologiae', 'ST'])('resolves %s before reading a passage', async name => {
+    const { handler, historical } = createServices();
+    const calvin = name === 'Calvin on Romans';
+    const work = calvin ? 'calvin-commentary-on-romans' : 'summa-theologiae';
+    const ref = calvin ? 'romans-5-12' : 'I.q23.a1';
+    historical.findDocument.mockResolvedValue({ ...document, id: work });
+    historical.readPassage.mockResolvedValue({ work, ref, passages: [], relatedRefs: [] });
+    const result = await handler.handler({ work: name, ref, contextWindow: 1 });
+    expect(result.isError).toBeFalsy();
+    expect(historical.readPassage).toHaveBeenCalledWith(work, ref, 1);
+    if (calvin) expect(historical.findDocument).toHaveBeenCalledWith(name);
+  });
+
+  it('returns a lookup error for an unknown passage work', async () => {
+    const { handler, historical } = createServices();
+    expect((await handler.handler({ work: 'Unknown title', ref: '1' })).isError).toBe(true);
+    expect(historical.readPassage).not.toHaveBeenCalled();
+  });
 
   it('lists local works', async () => {
     const { handler, historical } = createServices();

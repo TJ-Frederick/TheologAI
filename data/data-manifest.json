@@ -49,7 +49,7 @@
         },
         {
           "path": "migrations/0011_historical_passage_index.sql",
-          "sha256": "75723fa1f925e05620b0fe8595e7cbbd31331f8b0729810e764803bf889a9ee6"
+          "sha256": "de84ebcaece717a62c8fde88917d02016fe75bcd637a06d8d6e256a849e22a8d"
         }
       ],
       "inputs": [
@@ -901,7 +901,7 @@
     "ubs_semantic_sense_domains": 15361,
     "ubs_semantic_reference_evidence": 249901,
     "ubs_semantic_normalized_coordinates": 250393,
-    "historical_passages": 10124,
-    "historical_scripture_citations": 10050
+    "historical_passages": 30068,
+    "historical_scripture_citations": 11509
   }
 }

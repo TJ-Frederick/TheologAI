@@ -383,9 +383,9 @@ hardening. The contract is local-only: remote document bodies are disabled.
 Its per-result evidence policy distinguishes legacy incomplete provenance,
 reviewed normalized source packs, and mixed inventories.
 
-For an edition-specific passage, call `classic_text_lookup` with `{"work":"calvin-institutes","ref":"3.21.5","contextWindow":1}`. Outlines have separate locators. The Beveridge edition's III.22 lacks a reliable second section marker and remains available by chapter. In the English Dominican Summa pilot, `I.q2.a3.objection1` links to `I.q2.a3.respondeo` and `I.q2.a3.reply1`. Passages carry stable `theologai://passages/{work}/{ref}` addresses and their parent source URI. A reading window delivers the first 8,192 characters of each requested passage and reports the full character count.
+For an edition-specific passage, call `classic_text_lookup` with `{"work":"calvin-institutes","ref":"3.21.5","contextWindow":1}`. Outlines have separate locators. The Beveridge edition's III.22 lacks a reliable second section marker and remains available by chapter. In the English Dominican Summa, `I.q2.a3.objection1` links to `I.q2.a3.respondeo` and `I.q2.a3.reply1`. Passages carry stable `theologai://passages/{work}/{ref}` addresses and their parent source URI. A reading window delivers the first 8,192 characters of each requested passage and reports the full character count.
 
-To find explicit printed Scripture citations, pass `{"scripture":"Romans 10:5"}`. The first 50 matches are ordered by the beginning of the catalog’s composition range, with undated works last. Results can include editorial material. Each hit identifies the source, exact printed citation, and passage reference. The index covers recognized citations to the 66-book registry and does not infer allusions.
+To find explicit printed Scripture citations, pass `{"scripture":"Romans 10:5"}`. The first 50 matches are ordered by the beginning of the catalog’s composition range, with undated works last. Results can include editorial material. Each hit identifies the source, exact printed citation, and passage reference. Section headings and body text supply recognized citations to the 66-book registry. The index does not infer allusions.
 
 ### Resources
 
@@ -448,7 +448,7 @@ transcription uncertainty.
 
 The local catalog contains 17 legacy works and 22 reviewed source-pack editions. Aquinas is available alongside those works in the passage reader.
 
-Use `classic_text_lookup` with `{"work":"calvin-institutes","ref":"3.21.5","contextWindow":1}` to read Calvin’s fifth body section and its neighbors. The separate `3.21.outline` contains chapter summaries. In the Summa pilot, `I.q2.a3.objection1` links to the respondeo and reply 1. Each passage retains a link to its source. A search with `query` returns a cursor when another page is available.
+Use `classic_text_lookup` with `{"work":"calvin-institutes","ref":"3.21.5","contextWindow":1}` to read Calvin’s fifth body section and its neighbors. The separate `3.21.outline` contains chapter summaries. In the Summa, `I.q2.a3.objection1` links to the respondeo and reply 1. Articles with irregular role markers open as a whole under their canonical reference. Each passage retains a link to its source. A search with `query` returns a cursor when another page is available.
 
 Use `{"scripture":"Romans 10:5"}` to look up explicit printed citations by composition year. Open a returned passage to distinguish a sermon text from a passing reference. An author can discuss a verse without printing a recognizable reference. The index covers same-chapter citations in the local text and returns up to 50 distinct matches per request.
 

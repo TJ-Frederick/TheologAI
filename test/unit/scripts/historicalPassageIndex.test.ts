@@ -12,24 +12,31 @@ it('preserves the printed witness and distinguishes a verse list from a second c
     [5, 6, 7, 8].map(verse => [printed, 2, verse]));
   expect(hits.at(-1)?.printed).toBe('John 3:16');
   expect(hits.slice(4).map(hit => [hit.chapter, hit.first, hit.last])).toEqual([[6, 24, 25], [3, 16, 16]]);
+  expect([...explicitScriptureCitations('Rom. 5:12: Therefore...')]).toMatchObject([{ printed: 'Rom. 5:12', first: 12 }]);
+  expect([...explicitScriptureCitations('John 3:16–4:2')]).toEqual([]);
   expect([...explicitScriptureCitations('Rom. iiii. 3; Romans 5:99')]).toEqual([]);
 });
 
-it('reads the numbered body in context and centers a citation excerpt inside its original passage', () => {
+function indexDatabase() {
   const db = new Database(':memory:');
+  db.exec(`
+    CREATE TABLE documents(id TEXT PRIMARY KEY,metadata TEXT);
+    CREATE TABLE document_sections(id INTEGER PRIMARY KEY,content TEXT);
+    CREATE TABLE historical_section_identities(document_id TEXT, section_key TEXT, document_section_id INTEGER,source_ordinal INTEGER);
+    CREATE TABLE historical_hierarchy_publications(public_slug TEXT,hierarchy_id TEXT,activation_state TEXT);
+    CREATE TABLE historical_edition_hierarchy_nodes(hierarchy_id TEXT,node_key TEXT,body_key TEXT,flat_ordinal INTEGER);
+    CREATE TABLE historical_edition_hierarchy_bodies(hierarchy_id TEXT,body_key TEXT,content TEXT, UNIQUE(hierarchy_id,body_key));
+    CREATE VIRTUAL TABLE sections_fts USING fts5(content);
+  `);
+  // The derived FTS migration also expects the immutable source columns.
+  db.exec('ALTER TABLE document_sections ADD COLUMN title TEXT; ALTER TABLE document_sections ADD COLUMN topics TEXT');
+  db.exec(readFileSync('migrations/0011_historical_passage_index.sql', 'utf8'));
+  return db;
+}
+
+it('reads the numbered body in context and centers a citation excerpt inside its original passage', () => {
+  const db = indexDatabase();
   try {
-    db.exec(`
-      CREATE TABLE documents(id TEXT PRIMARY KEY,metadata TEXT);
-      CREATE TABLE document_sections(id INTEGER PRIMARY KEY,content TEXT);
-      CREATE TABLE historical_section_identities(document_id TEXT, section_key TEXT, document_section_id INTEGER,source_ordinal INTEGER);
-      CREATE TABLE historical_hierarchy_publications(public_slug TEXT,hierarchy_id TEXT,activation_state TEXT);
-      CREATE TABLE historical_edition_hierarchy_nodes(hierarchy_id TEXT,node_key TEXT,body_key TEXT,flat_ordinal INTEGER);
-      CREATE TABLE historical_edition_hierarchy_bodies(hierarchy_id TEXT,body_key TEXT,content TEXT, UNIQUE(hierarchy_id,body_key));
-      CREATE VIRTUAL TABLE sections_fts USING fts5(content);
-    `);
-    // The derived FTS migration also expects the immutable source columns.
-    db.exec('ALTER TABLE document_sections ADD COLUMN title TEXT; ALTER TABLE document_sections ADD COLUMN topics TEXT');
-    db.exec(readFileSync('migrations/0011_historical_passage_index.sql', 'utf8'));
     const body = '1. Outline\n2. A summary\n1. First body.\n2. ' + '😀 text '.repeat(140) + 'Rom. v. 12.\n3. Last body.';
     db.prepare('INSERT INTO documents VALUES (?,?)').run('calvin-institutes', '{"catalog":{"composition":{"startYear":1559,"endYear":1559}}}');
     db.prepare('INSERT INTO document_sections(id,content) VALUES(1,?)').run(body);
@@ -44,5 +51,53 @@ it('reads the numbered body in context and centers a citation excerpt inside its
       passageUri: 'theologai://passages/calvin-institutes/3.21.2' });
     expect(citations[0].excerpt).toContain(citations[0].printed);
     expect(citations[0].excerpt).not.toContain('Last body');
+  } finally { db.close(); }
+});
+
+it('indexes title citations at the opening excerpt and retains distinct ranges at the same position', () => {
+  const db = indexDatabase();
+  try {
+    db.exec("INSERT INTO documents VALUES ('calvin-commentary-on-romans','{}')");
+    const content = 'Rom. 5:12: Therefore ' + 'text '.repeat(140);
+    db.prepare('INSERT INTO document_sections(id,title,content) VALUES(1,?,?)')
+      .run('Rom. 5:12, 12–14 and John 5:12 and Rom. 5:12', content);
+    db.exec("INSERT INTO historical_section_identities VALUES ('calvin-commentary-on-romans','romans-5-12',1,1)");
+    indexHistoricalPassages(db);
+    const read = db.prepare(EXPLICIT_CITATIONS);
+    expect(read.all(45, 5, 14, 14)).toMatchObject([{ ref: 'romans-5-12', printed: 'Rom. 5:12, 12–14', excerpt: content.slice(0, 500) }]);
+    expect(read.all(45, 5, 12, 12)).toHaveLength(2);
+    expect(read.all(43, 5, 12, 12)).toMatchObject([{ printed: 'John 5:12' }]);
+  } finally { db.close(); }
+});
+
+it('dates Aquinas, maps every part, and preserves an irregular article whole', () => {
+  const db = indexDatabase();
+  try {
+    db.exec("INSERT INTO historical_hierarchy_publications VALUES ('summa-theologiae','summa','active')");
+    const body = 'Title 😀\nObjection 1: One\nObj. 2: Two\nOn the contrary, Three\nI answer that, John 5:12.\nReply Obj. 1: Four\nReply Obj. 2: Five';
+    const parts = [['prima', 'I'], ['prima-secundae', 'I-II'], ['secunda-secundae', 'II-II'], ['tertia', 'III']];
+    const variants = [body, body.replace('I answer that,', 'Unmarked answer,'), body.replace('Obj. 2:', 'Obj. 1:'),
+      body.replace('Reply Obj. 2:', 'Reply Obj. 3:'), body.replace('Reply Obj. 1:', 'Reply Obj. [1]:')];
+    const node = db.prepare("INSERT INTO historical_edition_hierarchy_nodes VALUES ('summa',?,?,?)");
+    const addBody = db.prepare("INSERT INTO historical_edition_hierarchy_bodies VALUES ('summa',?,?)");
+    let ordinal = 0;
+    for (const [part] of parts) for (const [i, content] of variants.entries()) {
+      const key = 'article:' + part + '.q023.a00' + (i + 1);
+      node.run(key, key, ++ordinal);
+      addBody.run(key, content);
+    }
+    indexHistoricalPassages(db);
+    const read = db.prepare('SELECT ref,role,substr(content,start_character,characters) AS text FROM historical_passages JOIN historical_edition_hierarchy_bodies USING(hierarchy_id,body_key) WHERE group_ref=? ORDER BY ordinal');
+    for (const [, part] of parts) for (const [i, content] of variants.entries()) {
+      const ref = part + '.q23.a' + (i + 1);
+      const rows = read.all(ref) as { ref: string; role: string; text: string }[];
+      if (i === 0) {
+        expect(rows.map(row => row.ref)).toEqual([ref, ...['objection1','objection2','sed_contra','respondeo','reply1','reply2'].map(suffix => ref + '.' + suffix)]);
+        expect(rows.map(row => row.text).join('')).toEqual(content);
+      } else expect(rows).toEqual([{ ref, role: 'source_section', text: content }]);
+    }
+    const hits = db.prepare(EXPLICIT_CITATIONS).all(43, 5, 12, 12) as HistoricalCitation[];
+    expect(hits).toHaveLength(parts.length * variants.length);
+    expect(hits.every(hit => hit.compositionStart === 1265 && hit.compositionEnd === 1274)).toBe(true);
   } finally { db.close(); }
 });
