@@ -13,10 +13,8 @@ import { corpusTransportFixture } from './corpusTransportFixture.js';
 
 const cutoverDeployment = '323e4567-e89b-42d3-a456-426614174000';
 const cutoverVersion = '223e4567-e89b-42d3-a456-426614174000';
-const norton = 'calvin-institutes-of-the-christian-religion';
 const hooker = 'hooker-laws-of-ecclesiastical-polity-book-1';
 const wesley = 'wesley-standard-sermons';
-const aquinasUri = 'theologai://documents/summa-theologiae#node-article:prima.1.1';
 const section = (slug: string, key: string) => 'theologai://documents/' + slug + '#section-' + key;
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const write = (file: string, value: unknown) => writeFileSync(file, JSON.stringify(value) + '\n');
@@ -87,16 +85,21 @@ export function installHostedCorpusFetch(work: string) {
       }
       uri = section(hooker, 'section-001');
     } else if (name === 'classic_text_lookup') {
-      assert.deepEqual(args, { work: norton, browseSections: true });
-      uri = section(norton, 'norton-fixture');
-    } else if (name === 'primary_source_search') {
+      const keys: Record<string,string> = {'westminster-confession':'3','council-of-trent':'34','formula-of-concord':'pages-515-532','luther-bondage-of-the-will':'pages-3-26'};
+      assert(keys[args.work]);
+      return response({content:[], structuredContent:{passage:{passages:[
+        {ref:args.ref, sourceUri:section(args.work, keys[args.work]),text:'one two'},
+      ]}}});
+    } else {
+      assert.equal(name, 'primary_source_search');
       const [query] = args.queries;
       assert.deepEqual(query, { id: 'scope', work: query.work, match: 'all_terms', limit: 8,
-        providers: ['local'], text: query.work === wesley ? 'salvation by faith' : 'latine maister caluin' });
-      uri = query.work === wesley ? section(wesley, 'sermon-01') : section(norton, 'norton-fixture');
-    } else {
-      assert.equal(name, 'historical_hierarchy_lookup');
-      uri = aquinasUri;
+        providers: ['local'], text: query.work === wesley ? 'salvation by faith' : 'penal substitution' });
+      if(query.work==='heidelberg-catechism')return response({content:[],structuredContent:{queries:[{providers:[
+        {provider:'local',notices:['Vocabulary expansion: bore wrath'],hits:[{locator:{uri:section(query.work,'37')}}]},
+      ]}]}});
+      assert.equal(query.work,wesley);
+      uri = section(wesley,'sermon-01');
     }
     return response({ content: [], structuredContent: { resource: { uri } } });
   };
