@@ -25,7 +25,10 @@ const romanChapters = Array.from({ length: 150 }, (_, index) => {
 });
 
 export function* explicitScriptureCitations(content: string) {
+  let previousIndex = 0, position = 0;
   for (const match of content.matchAll(citation)) {
+    position += Array.from(content.slice(previousIndex, match.index)).length;
+    previousIndex = match.index!;
     const book = names.get(match[1]!.toLowerCase())!;
     const chapter = Number(match[2]) || romanChapters.indexOf(match[2]!.toLowerCase()) + 1;
     const parts = match[3]!.split(/,\s*/);
@@ -36,7 +39,7 @@ export function* explicitScriptureCitations(content: string) {
       try {
         const parsed = parseReference(book + ' ' + chapter + ':' + verses.replace(/[–—]/g, '-').replace(/\s/g, ''));
         yield { book: parsed.book.number, chapter, first: parsed.startVerse!, last: parsed.endVerse ?? parsed.startVerse!,
-          printed: match[0], position: match.index! };
+          printed: match[0], position };
       } catch { /* Ambiguous or out-of-bounds references stay unindexed. */ }
     }
   }

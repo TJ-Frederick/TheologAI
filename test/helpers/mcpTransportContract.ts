@@ -71,14 +71,14 @@ const STATIC_RESOURCE_ORDER = [
 export const EXPECTED_MCP_CONTRACT_FINGERPRINTS: Record<'6' | '7', McpContractFingerprints> = {
   "6": {
     "capabilities": "",
-    "tools": "6139ce1a7827e7a3a45ffda25ff0c908547f7808f34dfa24ac9c0e31f8d424b8",
+    "tools": "265e8b2dbd442a08eca84d4f3c79502885ba484e957e1fb2c9368003d928b31d",
     "prompts": "43e5a145cdfecd635896e8806f4d67c4f22d2810ebb8c4df34e7111cf6dbc233",
     "resourceTemplates": "723c33ab672532ca88f07b3d95fea24275e0b0942bb8b650e3a4293cbda72906",
     "staticResources": "1a07ddfb5b7954de0f37d1bec03c0886e6235f63ef5611a557a8cde4424e201b"
   },
   "7": {
     "capabilities": "",
-    "tools": "e207a66b0c61fe3c45eae9823666feb9cb8921ca1d2e966d289e77a46632a4de",
+    "tools": "a4da6e32b390d5d09abc163472b1e83baeced9d640ec3bf1228e34900ddede1a",
     "prompts": "16312deaededadb9cf7df3e68124a0c1ec739e0d5a9d10a823b904468d7cba3a",
     "resourceTemplates": "723c33ab672532ca88f07b3d95fea24275e0b0942bb8b650e3a4293cbda72906",
     "staticResources": "1a07ddfb5b7954de0f37d1bec03c0886e6235f63ef5611a557a8cde4424e201b"

@@ -10,12 +10,21 @@ const server = new BibleMCPServer();
 const client = new Client({ name: 'historical-research-evaluation', version: '1' });
 const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
 const report = [];
+const expanded = process.argv.includes('--expanded-corpus');
+const score = values => [values.filter(Boolean).length, values.length];
+async function classic(args) {
+  const response = await client.callTool({ name: 'classic_text_lookup', arguments: args });
+  if (response.isError) throw new Error(JSON.stringify(response.content));
+  return response.structuredContent;
+}
 try {
   await server.connect(serverTransport);
   await client.connect(clientTransport);
   for (const item of questions) {
     const observations = [];
-    for (const { work, query, section } of item.targets) {
+    for (const target of item.targets) {
+      const { work, query } = target;
+      const section = expanded ? target.acquiredSection ?? target.section : target.section;
       const hierarchy = work === 'summa-theologiae';
       const response = await client.callTool(hierarchy
         ? { name: 'historical_hierarchy_lookup', arguments: { slug: work, query } }
@@ -28,7 +37,18 @@ try {
       // reading condition and catches stale fixtures before reporting scores.
       const evidence = uri && (await client.readResource({ uri })).contents[0];
       if (uri && (evidence?.uri !== uri || !evidence.text)) throw new Error('Unreadable evidence: ' + uri);
-      observations.push({ work, rank: keys.includes(section) ? keys.indexOf(section) + 1 : null,
+      // Run the route named by the question before comparing its results to the gold URI.
+      let routedRank;
+      if (expanded && target.requestedRef) {
+        const { passage } = await classic({ work, ref: target.requestedRef, contextWindow: 1 });
+        const selected = passage.passages.find(row => row.ref === target.requestedRef);
+        routedRank = selected?.sourceUri === uri ? 1 : null;
+      } else if (expanded && target.requestedVerse) {
+        const { catena } = await classic({ scripture: target.requestedVerse });
+        const index = catena.hits.slice(0, 5).findIndex(hit => hit.sourceUri === uri);
+        routedRank = index < 0 ? null : index + 1;
+      }
+      observations.push({ work, ...(routedRank === undefined ? {} : { routedRank }), rank: keys.includes(section) ? keys.indexOf(section) + 1 : null,
         ...(section ? { evidence: uri } : { catalogMiss: group.status === 'catalog_miss' }),
         ...(process.argv.includes('--evidence') && evidence ? { suppliedText: evidence.text } : {}),
         retrieved: keys });
@@ -38,8 +58,13 @@ try {
   const targets = report.flatMap(item => item.observations);
   const present = targets.filter(target => target.evidence);
   const gaps = targets.filter(target => 'catalogMiss' in target);
-  console.log(JSON.stringify({ questions: report.length, topFive: [present.filter(target => target.rank).length, present.length],
-    catalogGaps: [gaps.filter(target => target.catalogMiss).length, gaps.length], report }, null, 2));
+  const heldOut = report.filter(item => item.category === 'held-out').flatMap(item => item.observations);
+  const routed = present.filter(target => 'routedRank' in target);
+  console.log(JSON.stringify({ questions: report.length, topFive: score(present.map(target => target.rank)),
+    heldOutTopFive: score(heldOut.map(target => target.rank)), catalogGaps: score(gaps.map(target => target.catalogMiss)),
+    ...(expanded ? { citedQuestionRouteTopFive: score(routed.map(target => target.routedRank)),
+      searchOrCitedRouteTopFive: score(present.map(target => target.rank || target.routedRank)) } : {}),
+    report }, null, 2));
 } finally {
   await client.close();
   await server.getServer().close();

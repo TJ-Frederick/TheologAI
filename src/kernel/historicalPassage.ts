@@ -14,6 +14,8 @@ export interface HistoricalCitation {
   ref: string;
   sourceUri: string;
   printed: string;
+  passageUri: string;
+  excerpt: string;
   compositionStart: number | null;
   compositionEnd: number | null;
 }

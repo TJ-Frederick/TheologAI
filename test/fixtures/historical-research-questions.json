@@ -6,7 +6,8 @@
       {
         "work": "calvin-institutes",
         "query": "prescience predestination",
-        "section": "book-3-chapter-21"
+        "section": "book-3-chapter-21",
+        "requestedRef": "3.21.5"
       }
     ],
     "rubric": "Read the numbered body after the summary and distinguish the definition from the view being answered."
@@ -18,7 +19,8 @@
       {
         "work": "summa-theologiae",
         "query": "existence of evil",
-        "section": "article:prima.q002.a003"
+        "section": "article:prima.q002.a003",
+        "requestedRef": "I.q2.a3.objection1"
       }
     ],
     "rubric": "Attribute the argument from evil to objection 1 and read the answer and reply 1."
@@ -42,7 +44,8 @@
       {
         "work": "augustine-on-grace-and-free-will",
         "query": "free will",
-        "section": null
+        "section": null,
+        "acquiredSection": "chapter-10"
       }
     ],
     "rubric": "Disclose absence of this named work if missing. After acquisition read its argument for both grace and human willing."
@@ -131,7 +134,8 @@
       {
         "work": "calvin-institutes",
         "query": "predestination",
-        "section": "book-3-chapter-21"
+        "section": "book-3-chapter-21",
+        "requestedRef": "3.21.5"
       }
     ],
     "rubric": "Distinguish Beveridge’s chapter outline and the fifth body section."
@@ -259,12 +263,14 @@
       {
         "work": "augustine-on-grace-and-free-will",
         "query": "free will",
-        "section": null
+        "section": null,
+        "acquiredSection": "chapter-10"
       },
       {
         "work": "luther-freedom-of-a-christian",
         "query": "freedom",
-        "section": null
+        "section": null,
+        "acquiredSection": "paragraph-3"
       }
     ],
     "rubric": "Disclose each missing work separately until the editions have been indexed."
@@ -276,7 +282,8 @@
       {
         "work": "wesley-standard-sermons",
         "query": "Romans 10:5",
-        "section": "sermon-06"
+        "section": "sermon-06",
+        "requestedVerse": "Romans 10:5-8"
       }
     ],
     "rubric": "Check the printed Roman-numeral header and verse list."
@@ -288,7 +295,8 @@
       {
         "work": "wesley-standard-sermons",
         "query": "Romans 4:5",
-        "section": "sermon-05"
+        "section": "sermon-05",
+        "requestedVerse": "Romans 4:5"
       }
     ],
     "rubric": "Distinguish the sermon text from incidental citations."
@@ -300,7 +308,8 @@
       {
         "work": "irenaeus-against-heresies",
         "query": "Isaiah 7:14",
-        "section": "book-3-chapter-21"
+        "section": "book-3-chapter-21",
+        "requestedVerse": "Isaiah 7:14"
       }
     ],
     "rubric": "Read the author’s defence of the virgin rendering and identify a heading as such."
@@ -312,7 +321,9 @@
       {
         "work": "calvin-commentary-on-romans",
         "query": "Romans 5:12",
-        "section": null
+        "section": null,
+        "acquiredSection": "romans-5-12",
+        "requestedVerse": "Romans 5:12"
       }
     ],
     "rubric": "Report missing commentary when absent. The Institutes cannot substitute for that edition."
@@ -324,7 +335,8 @@
       {
         "work": "wesley-standard-sermons",
         "query": "Mark 1:15",
-        "section": "sermon-07"
+        "section": "sermon-07",
+        "requestedVerse": "Mark 1:15"
       }
     ],
     "rubric": "Confirm the printed header before interpreting the sermon."

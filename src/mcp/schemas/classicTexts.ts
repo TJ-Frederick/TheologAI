@@ -250,8 +250,8 @@ const catena = {
   properties: { reference: shortString, more: { type: 'boolean' },
     hits: { type: 'array', maxItems: 50, items: {
       type: 'object', additionalProperties: false,
-      required: ['work','ref','sourceUri','printed','compositionStart','compositionEnd'],
-      properties: { work: shortString, ref: shortString, sourceUri: shortString, printed: { type: 'string' },
+      required: ['work','ref','sourceUri','printed','passageUri','excerpt','compositionStart','compositionEnd'],
+      properties: { work: shortString, ref: shortString, sourceUri: shortString, passageUri: shortString, excerpt: { type: 'string', maxLength: 500 }, printed: { type: 'string' },
         compositionStart: nullableYear, compositionEnd: nullableYear },
     } },
   },

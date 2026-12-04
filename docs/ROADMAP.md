@@ -17,6 +17,22 @@ Run `node --import tsx scripts/evaluate-historical-research.mjs` against a local
 
 On the November 26 corpus, local MCP returned the expected section in the top five for 17 of 29 present-source targets, resolved every gold URI, and reported all five missing-work probes (four distinct works). Rebuilding only the runtime flat FTS index in a disposable copy with `porter unicode61` also yielded 17/29, with two rank changes inside the first five. Of the eleven missed **flat** targets, one ranked below five (at seven) and ten had no literal match. This favors fixing citation and vocabulary mismatches before shipping a tokenizer migration or pagination. Aquinas is served through the existing hierarchy reader and was tested there. Numbers measure retrieval for fixed query plans, not independently generated answers.
 
+### Historical reader candidate
+
+The candidate adds Porter stemming and a query-bound cursor to classic text search. Run `node --import tsx scripts/evaluate-historical-research.mjs --expanded-corpus` on its built database. The original 29 present targets still score 17/29 on keyword search. Four former gap probes now have a named evidence section. Across all 33 present targets, keyword search scores 18/33. An exact citation or Scripture lookup places six of eight explicitly cited targets in its first five. Counting a hit from either applicable route gives 21/33. Held-out keyword queries score 2/3 in both runs. Three imported works answer four former gap probes. The Formula of Concord remains the intentional missing-work control, recognized in 1/1 cases.
+
+A manual reading of the five attribution traps gave the judgments below. We compared the answers against the fixture rubric in two conditions. With the first five retrieved sources or an explicit catalog miss, the baseline supported three correct source attributions and two justified abstentions. The candidate supported four attributions and one justified abstention. With the specified evidence supplied directly, the same five outcomes were supported in each respective corpus. This is one unblinded reading of five cases. It measures whether the evidence supports the answer. It does not estimate an independent model’s error rate.
+
+| Question | Reading and evidence |
+|---|---|
+| Calvin on foreknowledge | In *Institutes* III.21.5 Calvin ascribes both prescience and predestination to God and rejects making predestination subordinate to prescience. The opposing view belongs to those he answers. This case substitutes for the original incident, whose wording was unavailable. |
+| Aquinas on evil | The argument against God’s existence belongs to objection 1. Aquinas gives the five ways in his answer and addresses the objection in reply 1, citing Augustine there. |
+| Trent on faith | Session VI, canon 9 condemns a qualified proposition about justification and cooperation. Removing the condition misstates the canon. |
+| Augustine on willing | The baseline lacked the treatise. On the candidate, chapter 7 appears first in search and affirms human willing and the necessity of grace. Chapter 10 is the independently chosen gold section. The strict section metric counts this as a miss. |
+| Luther and the Formula | The local catalog lacks the Formula of Concord. Luther’s *Concerning Christian Liberty* does not settle authorship of the Formula. The evidence warrants abstention in both conditions. |
+
+The passage index stores ordinals, roles and character spans over the existing edition text. Calvin’s irregular III.22 remains accessible as a chapter. The role-tagged Aquinas pilot covers I.q2.a3. Other articles retain their prior node locators. Catena covers recognizable explicit citations in the body text. Author discussion without a recognizable citation and references confined to excluded notes or apparatus can be absent. Unknown composition dates sort last.
+
 ## Delivery status — November 26, 2026
 
 - **Production reliability complete:** [PR #172](https://github.com/TJ-Frederick/TheologAI/pull/172), merged as `701ab6295f033105ec306f7878a85e294cba0f6d`, passed the separately approved production release. [Completion and accounting](ci-reliability/PRODUCTION-COMPLETE-2026-11-03.md) records the proof and live audits. [CURRENT-RELEASE](CURRENT-RELEASE.md) alone owns the dated assignment.

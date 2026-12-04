@@ -74,11 +74,11 @@ export function createClassicTextsHandler(historicalService: HistoricalDocumentS
         }
         if (typeof params.scripture === 'string') {
           const catena = await historicalService.scriptureCitations(params.scripture);
-          const lines = catena.hits.map(hit => hit.work + ' ' + hit.ref + ' — ' + hit.printed + ' — theologai://passages/' + hit.work + '/' + hit.ref);
+          const lines = catena.hits.map(hit => hit.work + ' ' + hit.ref + ' — ' + hit.printed + ' — ' + hit.passageUri);
           return { structuredContent: { schemaVersion: '2', kind: 'classic_text_lookup', mode: 'catena', evidencePolicy: MIXED_CLASSIC_TEXT_EVIDENCE_POLICY, catena },
             content: [{ type: 'text', text: ['Explicit printed citations for ' + catena.reference, ...lines,
               ...(!lines.length ? ['No indexed printed citation found.'] : []), ...(catena.more ? ['Additional citations exist.'] : [])].join('\n') },
-              ...catena.hits.slice(0, 10).map(hit => ({ type: 'resource_link' as const, name: hit.work + ' ' + hit.ref, uri: 'theologai://passages/' + hit.work + '/' + hit.ref, mimeType: 'application/json' }))] };
+              ...catena.hits.slice(0, 10).map(hit => ({ type: 'resource_link' as const, name: hit.work + ' ' + hit.ref, uri: hit.passageUri, mimeType: 'application/json' }))] };
         }
         // List works
         if (params.listWorks) {

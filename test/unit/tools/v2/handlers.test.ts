@@ -899,7 +899,7 @@ describe('classic_text_lookup handler', () => {
 
     const result = await handler.handler({ query: 'wisdom' });
 
-    expect(historical.searchResolvedSections).toHaveBeenCalledWith('wisdom', 11);
+    expect(historical.searchResolvedSections).toHaveBeenCalledWith('wisdom', 11, 0);
     expect(textOf(result)).toContain('Search Results for "wisdom"');
     expect(textOf(result)).toContain('Nicene Creed — Section source-0001 (source 1): The Creed');
     expect(textOf(result)).toContain('Discovery snippet only');
@@ -989,10 +989,9 @@ describe('classic_text_lookup handler', () => {
   it.each([
     [{ cursor: 'opaque' }],
     [{ listWorks: true, cursor: 'opaque' }],
-    [{ query: 'grace', cursor: 'opaque' }],
     [{ browseSections: true, cursor: 'opaque' }],
     [{ work: document.id, cursor: 'opaque' }],
-  ])('rejects cursor in every raw mode other than sectioned work browsing: %j', async params => {
+  ])('rejects cursor in every unsupported raw mode: %j', async params => {
     const { handler, historical } = createServices();
 
     const result = await handler.handler(params);
@@ -1002,6 +1001,14 @@ describe('classic_text_lookup handler', () => {
     expect(historical.listDocumentsWithProfiles).not.toHaveBeenCalled();
     expect(historical.searchResolvedSections).not.toHaveBeenCalled();
     expect(historical.browseHistoricalSectionSummaries).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed search cursor before running the query', async () => {
+    const { handler, historical } = createServices();
+    const result = await handler.handler({ query: 'grace', cursor: 'opaque' });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('Search cursor is invalid for this query');
+    expect(historical.searchResolvedSections).not.toHaveBeenCalled();
   });
 
   it('rejects a cursor for complete-document browsing instead of silently ignoring it', async () => {
