@@ -13,6 +13,14 @@ interface DocumentDatabaseRow {
   metadata: string | null;
 }
 
+export function findHistoricalDocumentByName(documents: DocumentInfo[], name: string): DocumentInfo | undefined {
+  const normalized = name.toLowerCase().trim();
+  return documents.find(doc => doc.id === normalized)
+    ?? documents.find(doc => doc.title.toLowerCase().includes(normalized))
+    ?? documents.find(doc => doc.catalog?.lookupAliases.some(alias => alias.toLowerCase() === normalized))
+    ?? documents.find(doc => doc.id.includes(normalized));
+}
+
 export function mapDocumentDatabaseRow(row: DocumentDatabaseRow): DocumentInfo {
   const metadata = parseMetadata(row.metadata);
   const topics = metadata.topics === undefined ? [] : metadata.topics;

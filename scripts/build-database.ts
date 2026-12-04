@@ -54,6 +54,7 @@ import {
   REVIEWED_SOURCE_PACK_RELEASE,
 } from './historical-source-packs.js';
 import { loadActiveAquinasHierarchy } from './active-aquinas-hierarchy.js';
+import { indexHistoricalPassages } from './index-historical-passages.js';
 import { materializeHistoricalHierarchy } from './historical-hierarchy.js';
 import {
   loadActiveAquinasHierarchyPublication,
@@ -692,6 +693,8 @@ if (JSON.stringify(activeAquinasCounts) !== JSON.stringify({
 const activeAquinasPublication = loadActiveAquinasHierarchyPublication(activeAquinasHierarchy);
 materializeHistoricalHierarchyPublication(db, activeAquinasPublication, activeAquinasHierarchy);
 log(`  Inserted ${activeAquinasCounts.bodies} authority bodies and ${activeAquinasCounts.nodes} hierarchy nodes`);
+
+indexHistoricalPassages(db);
 
 // ── Tier 3: UBS source-attested parallel passages ──
 

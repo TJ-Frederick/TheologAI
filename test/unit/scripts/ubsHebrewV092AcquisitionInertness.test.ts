@@ -110,8 +110,8 @@ describe('UBS Hebrew v0.9.2 acquisition remains globally inactive', () => {
       materializations: { d1: { transformVersion: number; inputs: string[] } };
     };
     expect(manifest).toMatchObject({
-      schemaVersion: '0010_active_aquinas_hierarchy_publication',
-      materializations: { d1: { transformVersion: 13 } },
+      schemaVersion: '0011_historical_passage_index',
+      materializations: { d1: { transformVersion: 14 } },
     });
     expect(manifest.materializations.d1.inputs.filter(path => path.startsWith(sourceRoot))).toEqual([
       `${sourceRoot}/NATIVE-TO-NORMALIZED-BRIDGE.json`,

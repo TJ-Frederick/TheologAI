@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "historical-source-pack-manifest.v1",
+  "packId": "theologai-research-editions",
+  "revision": 1,
+  "rightsScope": "normalized_public_domain_text_only",
+  "members": [
+    {
+      "id": "augustine-grace-free-will-npnf-1887",
+      "sourcePath": "editions/augustine-grace-free-will-npnf-1887.json",
+      "packageSha256": "7cc684d10d96ebd2c812eeb4f94655b65c2f91f7c6a025a60cc07705dc343b3c",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "1887 English translation in the United States. Only the historical paragraphs are included.",
+        "reviewedAt": "2026-12-03"
+      },
+      "artifacts": [
+        {
+          "artifactId": "augustine-grace-free-will-npnf-1887-source",
+          "role": "authority",
+          "locator": "https://www.tertullian.org/fathers2/NPNF1-05/npnf1-05-40.htm",
+          "sha256": "a5708958e3ca9132799f1113c82852558fd11eb6995d33645a14803717240993",
+          "bytes": 141875,
+          "acquiredAt": "2026-12-04T04:06:13.985Z"
+        }
+      ],
+      "catalog": {
+        "composition": {
+          "label": "426–427",
+          "startYear": 426,
+          "endYear": 427
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-augustine-grace-free-will-npnf-1887",
+            "label": "NPNF First Series, volume V (1887)",
+            "url": "https://archive.org/details/selectlibraryofn05auguuoft"
+          }
+        ]
+      }
+    },
+    {
+      "id": "calvin-romans-owen-1849",
+      "sourcePath": "editions/calvin-romans-owen-1849.json",
+      "packageSha256": "6a66f5851f9c6e8ef707e1abccf27bb590552b4db9f52d7e5337649e4443c27f",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "1849 United States public-domain translation. Only historical commentary paragraphs are included. Modern site material, design, and images are excluded.",
+        "reviewedAt": "2026-12-03"
+      },
+      "artifacts": [
+        {
+          "artifactId": "calvin-romans-owen-1849-source",
+          "role": "authority",
+          "locator": "https://oll-resources.s3.us-east-2.amazonaws.com/oll3/store/titles/537/calvin-commentaries-on-the-epistles-of-paul-to-the-romans.epub",
+          "sha256": "f2912e9941da4ee49a4dfc2944d8ec71b81cedaafaad913336284601be0ed49d",
+          "bytes": 691629,
+          "acquiredAt": "2026-12-04T04:04:09.403Z"
+        }
+      ],
+      "catalog": {
+        "presentation": {
+          "displayTitle": "Commentaries on the Epistle of Paul the Apostle to the Romans",
+          "lookupAliases": [
+            "calvin-commentary-on-romans",
+            "Commentaries on the Epistle of Paul the Apostle to the Romans",
+            "Calvin on Romans",
+            "Commentary on Romans"
+          ]
+        },
+        "composition": {
+          "label": "Original composition in 1539 according to the 1849 translator’s preface; later revisions undated here",
+          "startYear": 1539,
+          "endYear": 1539
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-calvin-romans-owen-1849",
+            "label": "John Owen translation, Calvin Translation Society (1849)",
+            "url": "https://oll.libertyfund.org/titles/calvin-commentaries-on-the-epistles-of-paul-to-the-romans"
+          }
+        ]
+      }
+    },
+    {
+      "id": "luther-christian-liberty-gutenberg-1911",
+      "sourcePath": "editions/luther-christian-liberty-gutenberg-1911.json",
+      "packageSha256": "235fd60512a4009bcaa91c811cece7fb71378b6eb3a58d8d1a98dad3f589b366",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "The Gutenberg catalog identifies this text as public domain in the United States. The normalized historical text excludes the Gutenberg wrapper.",
+        "reviewedAt": "2026-12-03"
+      },
+      "artifacts": [
+        {
+          "artifactId": "luther-christian-liberty-gutenberg-1911-source",
+          "role": "authority",
+          "locator": "https://raw.githubusercontent.com/GITenberg/Concerning-Christian-Liberty--with-Letter-of-Martin-Luther-to-Pope-Leo-X._1911/89ddd3d0c991ad8e299a160ed0995d75fd953945/1911.txt",
+          "sha256": "bf35d1ea90953b520e0530a5212d3eb8dc9a1626d31119d01ee1073b0b8755ce",
+          "bytes": 121150,
+          "acquiredAt": "2026-12-04T04:02:04.545Z"
+        }
+      ],
+      "catalog": {
+        "presentation": {
+          "displayTitle": "Concerning Christian Liberty (The Freedom of a Christian)",
+          "lookupAliases": [
+            "luther-freedom-of-a-christian",
+            "Concerning Christian Liberty",
+            "Freedom of a Christian",
+            "The Freedom of a Christian",
+            "On the Freedom of a Christian"
+          ]
+        },
+        "composition": {
+          "label": "1520",
+          "startYear": 1520,
+          "endYear": 1520
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-luther-christian-liberty-gutenberg-1911",
+            "label": "Concerning Christian Liberty, English transcription, Gutenberg eBook 1911",
+            "url": "https://www.gutenberg.org/ebooks/1911"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -37,6 +37,7 @@ export const AQUINAS_HIERARCHY_PUBLICATION_EXPECTED = Object.freeze({
 export const AQUINAS_ACTIVE_HIERARCHY_PUBLICATION_EXPECTED = Object.freeze({
   ...AQUINAS_HIERARCHY_PUBLICATION_EXPECTED,
   activationState: 'active' as const,
+  composition: { startYear: 1265, endYear: 1274 },
 } as const);
 
 export type HistoricalHierarchyPublicationMaterialization = HistoricalHierarchyPublication;

@@ -10,8 +10,8 @@
     "conformance": 1
   },
   "current": {
-    "totalTestTypeScript": 310,
-    "activeVitest": 228,
+    "totalTestTypeScript": 311,
+    "activeVitest": 229,
     "support": 27,
     "manual": 4,
     "legacyOrphan": 50,
@@ -156,6 +156,7 @@
       "test/unit/scripts/historicalHierarchyPublication.test.ts",
       "test/unit/scripts/historicalHierarchyTransform10.test.ts",
       "test/unit/scripts/historicalHierarchyTransform10Inertness.test.ts",
+      "test/unit/scripts/historicalPassageIndex.test.ts",
       "test/unit/scripts/historicalSectionCompatibilityCompiler.test.ts",
       "test/unit/scripts/historicalSectionCompatibilityEvidence.test.ts",
       "test/unit/scripts/historicalSectionKeyPlan.test.ts",

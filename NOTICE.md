@@ -79,3 +79,7 @@ license.
 
 Provider URLs and more detailed citations are included in tool output where the
 underlying source supplies them.
+
+### Historical research editions
+
+The local research pack includes Augustine’s *On Grace and Free Will* from NPNF First Series V (1887), Calvin’s Romans commentary in John Owen’s 1849 translation, and the historical English transcription of Luther’s *Concerning Christian Liberty* distributed as Gutenberg eBook 1911. The latter witness leaves the translator unidentified. Each entry records the acquired witness, digest, extent, exclusions, and US public-domain basis. [Edition manifest](data/historical-sources/research-editions.json)

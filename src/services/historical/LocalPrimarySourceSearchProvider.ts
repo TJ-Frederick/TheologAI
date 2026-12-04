@@ -196,6 +196,17 @@ export function boundedMatchContext(value: string, query: string, matchMode: 'al
     const found = findCaseInsensitive(characters, Array.from(term));
     if (found && (!match || found.start < match.start)) match = found;
   }
+  if (!match) {
+    // FTS5 can match English inflections absent from the literal query.
+    const stem = (word: string) => word.toLowerCase().replace(/(?:ations?|ing|ed|es|s)$/, '');
+    const stems = new Set(normalizedQuery.split(' ').map(stem).filter(word => /^[a-z]{4,}$/.test(word)));
+    for (const word of normalized.matchAll(/[\p{L}\p{N}\p{M}_]+/gu)) {
+      if (stems.has(stem(word[0]))) {
+        match = { start: Array.from(normalized.slice(0, word.index)).length, length: Array.from(word[0]).length };
+        break;
+      }
+    }
+  }
   if (!match) return characters.slice(0, maximum - 1).join('') + '…';
 
   const interiorBudget = maximum - 2;

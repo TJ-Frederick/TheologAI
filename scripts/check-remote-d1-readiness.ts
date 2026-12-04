@@ -76,6 +76,8 @@ export const REQUIRED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   documents: ['id', 'title', 'type', 'date', 'metadata'],
   document_sections: ['id', 'document_id', 'section_number', 'title', 'content', 'topics'],
   historical_document_delivery_profiles: ['document_id', 'work_id', 'edition_id', 'immutable_corpus_identity', 'section_package_identity', 'delivery_mode', 'section_count', 'landing_max_bytes', 'browse_page_size', 'cursor_version', 'provenance_json', 'rights_json'],
+  historical_passages: ['id', 'work', 'ref', 'group_ref', 'role', 'ordinal', 'source_uri', 'section_id', 'hierarchy_id', 'body_key', 'start_character', 'characters', 'composition_start', 'composition_end'],
+  historical_scripture_citations: ['passage_id', 'position', 'book', 'chapter', 'first_verse', 'last_verse', 'printed'],
   historical_corpus_seal: ['seal_id', 'transform_version', 'storage_contract'],
   historical_section_identities: ['document_id', 'section_key', 'source_ordinal', 'document_section_id'],
   historical_section_aliases: ['document_id', 'legacy_section_id', 'section_key', 'source_ordinal'],
@@ -302,6 +304,7 @@ function buildD1ReadinessQueryContract(
     'idx_ubs_semantic_sense_domain_order',
     'idx_ubs_semantic_coordinate_lookup',
     'idx_ubs_semantic_evidence_sense_order',
+    'historical_scripture_by_verse',
     'idx_document_sections_id_document',
     'idx_historical_section_identities_browse',
     'idx_historical_section_aliases_target',
@@ -433,7 +436,7 @@ function buildD1ReadinessQueryContract(
       id: 'historical.transform12.actual_fts_match_sentinels',
       predicate: `(SELECT COUNT(*) FROM strongs_fts WHERE strongs_fts MATCH '"love"' AND strongs_number = 'G25') = 1
         AND (SELECT COUNT(*) FROM sections_fts WHERE sections_fts MATCH '"almighty"' AND rowid = 1962) = 1
-        AND (SELECT COUNT(*) FROM historical_edition_sections_fts WHERE historical_edition_sections_fts MATCH '"grace"') = 703
+        AND (SELECT COUNT(*) FROM historical_edition_sections_fts WHERE historical_edition_sections_fts MATCH '"grace"') = ${schemaVersion === '0011_historical_passage_index' ? 844 : 703}
         AND (SELECT COUNT(*) FROM historical_edition_hierarchy_bodies) = 3184
         AND (SELECT COUNT(*) FROM historical_edition_hierarchy_bodies_fts) = 3184
         AND (SELECT COUNT(*) FROM historical_edition_hierarchy_bodies_fts WHERE historical_edition_hierarchy_bodies_fts MATCH '"God"') > 0`,

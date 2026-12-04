@@ -45,6 +45,7 @@ export const REVIEWED_SOURCE_PACK_RELEASE = Object.freeze({
     'theologai-historical-spine-early',
     'theologai-historical-spine-later',
     'theologai-norton-1561',
+    'theologai-research-editions',
   ].sort(),
   editionIds: [
     ...CORE_EIGHT_EDITION_IDS,
@@ -59,15 +60,16 @@ export const REVIEWED_SOURCE_PACK_RELEASE = Object.freeze({
     'kempis-imitation-of-christ-benham-gutenberg',
     'pascal-pensees-trotter-1910',
     'calvin-institutes-norton-1561-eebo-tcp-a17662',
+    'calvin-romans-owen-1849', 'luther-christian-liberty-gutenberg-1911', 'augustine-grace-free-will-npnf-1887',
   ].sort(),
   counts: {
-    packs: 4,
-    works: 19,
-    editions: 19,
-    artifacts: 44,
-    sections: 2307,
-    deliveryProfiles: 19,
-    identities: 2307,
+    packs: 5,
+    works: 22,
+    editions: 22,
+    artifacts: 47,
+    sections: 2847,
+    deliveryProfiles: 22,
+    identities: 2847,
     legacyAliases: 0,
   },
 });
@@ -205,7 +207,7 @@ export function assertReviewedSourcePackRelease(
     })
     || JSON.stringify(records.map(record => record.compiled.package.edition.editionId).sort())
       !== JSON.stringify(REVIEWED_SOURCE_PACK_RELEASE.editionIds)) {
-    throw new Error('Active source-pack release no longer matches its reviewed 4/19/19/44/2307 inventory');
+    throw new Error('Active source-pack release no longer matches its reviewed 5/22/22/47/2847 inventory');
   }
 }
 

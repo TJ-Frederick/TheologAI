@@ -1,0 +1,79 @@
+[
+  {
+    "work": "augustine-on-grace-and-free-will",
+    "title": "On Grace and Free Will",
+    "edition": "augustine-grace-free-will-npnf-1887",
+    "author": "Augustine of Hippo",
+    "translators": [
+      "Peter Holmes",
+      "Robert Ernest Wallis"
+    ],
+    "reviser": "Benjamin B. Warfield",
+    "label": "NPNF First Series, volume V (1887)",
+    "scope": "Chapters 1–46 of the treatise. The editorial abstract, letters, notes, and Retractations are excluded. The HTML witness contains transcription errors; consult the printed volume when exact spelling matters.",
+    "years": [
+      426,
+      427
+    ],
+    "filename": "npnf5.html",
+    "url": "https://www.tertullian.org/fathers2/NPNF1-05/npnf1-05-40.htm",
+    "sha256": "a5708958e3ca9132799f1113c82852558fd11eb6995d33645a14803717240993",
+    "authority": "https://archive.org/details/selectlibraryofn05auguuoft",
+    "format": "npnf-chapters",
+    "rights": "1887 English translation in the United States. Only the historical paragraphs are included.",
+    "acquiredAt": "2026-12-04T04:06:13.985Z"
+  },
+  {
+    "work": "calvin-commentary-on-romans",
+    "title": "Commentaries on the Epistle of Paul the Apostle to the Romans",
+    "edition": "calvin-romans-owen-1849",
+    "author": "John Calvin",
+    "translators": [
+      "John Owen"
+    ],
+    "label": "John Owen translation, Calvin Translation Society (1849)",
+    "scope": "English commentary from Romans chapters 1–16. Scripture tables, translator’s footnotes and preface, dedication, Latin version and appendices are excluded. Verse labels identify the printed commentary units.",
+    "years": [
+      1539,
+      1539
+    ],
+    "filename": "calvin.epub",
+    "url": "https://oll-resources.s3.us-east-2.amazonaws.com/oll3/store/titles/537/calvin-commentaries-on-the-epistles-of-paul-to-the-romans.epub",
+    "sha256": "f2912e9941da4ee49a4dfc2944d8ec71b81cedaafaad913336284601be0ed49d",
+    "authority": "https://oll.libertyfund.org/titles/calvin-commentaries-on-the-epistles-of-paul-to-the-romans",
+    "format": "oll-commentary",
+    "rights": "1849 United States public-domain translation. Only historical commentary paragraphs are included. Modern site material, design, and images are excluded.",
+    "compositionLabel": "Original composition in 1539 according to the 1849 translator’s preface; later revisions undated here",
+    "acquiredAt": "2026-12-04T04:04:09.403Z",
+    "aliases": [
+      "Calvin on Romans",
+      "Commentary on Romans"
+    ]
+  },
+  {
+    "work": "luther-freedom-of-a-christian",
+    "title": "Concerning Christian Liberty",
+    "edition": "luther-christian-liberty-gutenberg-1911",
+    "author": "Martin Luther",
+    "translators": [],
+    "label": "Concerning Christian Liberty, English transcription, Gutenberg eBook 1911",
+    "scope": "The treatise only, excluding the prefatory letter to Leo X. Paragraph numbers describe this electronic transcription, which does not name its English translator.",
+    "years": [
+      1520,
+      1520
+    ],
+    "filename": "luther1911.txt",
+    "url": "https://raw.githubusercontent.com/GITenberg/Concerning-Christian-Liberty--with-Letter-of-Martin-Luther-to-Pope-Leo-X._1911/89ddd3d0c991ad8e299a160ed0995d75fd953945/1911.txt",
+    "sha256": "bf35d1ea90953b520e0530a5212d3eb8dc9a1626d31119d01ee1073b0b8755ce",
+    "authority": "https://www.gutenberg.org/ebooks/1911",
+    "format": "gutenberg-paragraphs",
+    "rights": "The Gutenberg catalog identifies this text as public domain in the United States. The normalized historical text excludes the Gutenberg wrapper.",
+    "acquiredAt": "2026-12-04T04:02:04.545Z",
+    "aliases": [
+      "Freedom of a Christian",
+      "The Freedom of a Christian",
+      "On the Freedom of a Christian"
+    ],
+    "displayTitle": "Concerning Christian Liberty (The Freedom of a Christian)"
+  }
+]

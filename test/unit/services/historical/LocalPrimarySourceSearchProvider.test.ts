@@ -312,6 +312,15 @@ describe('LocalPrimarySourceSearchProvider', () => {
     });
   });
 
+  it('anchors a stem-only hit to its variant and prefers a literal match when available', () => {
+    const text = 'A predestinarian opens. ' + '😀 '.repeat(350) + 'On predestination. ' + 'x '.repeat(350);
+    const snippet = boundedMatchContext(text, 'predestined', 'all_terms', 70);
+    expect(snippet).toContain('On predestination');
+    expect(Array.from(snippet)).toHaveLength(70);
+    expect(boundedMatchContext(text + 'Those predestined.', 'predestined', 'all_terms', 70)).toContain('Those predestined');
+    expect(boundedMatchContext(text, 'unrelated', 'all_terms', 70)).toMatch(/^A predestinarian/);
+  });
+
   it('centers an all-term snippet on the tightest passage containing distinct terms', () => {
     const text = 'grace ' + 'x '.repeat(400) + 'grace and the gift of faith ' + 'x '.repeat(400)
       + 'faith and grace ' + '😀'.repeat(400);

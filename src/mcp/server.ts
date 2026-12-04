@@ -66,7 +66,7 @@ export interface McpServerServices {
   bibleService: Pick<BibleService, 'getSupportedTranslations'>;
   commentaryService: Pick<CommentaryService, 'getAvailableCommentators'>;
   historicalService: Pick<HistoricalDocumentService, 'listDocuments' | 'getDocument' | 'getSections' | 'getDeliveryProfile' | 'resolveSection'>
-    & Partial<Pick<HistoricalDocumentService, 'listDocumentsWithProfiles'>>;
+    & Partial<Pick<HistoricalDocumentService, 'listDocumentsWithProfiles' | 'readPassage'>>;
   historicalHierarchyService: Pick<HistoricalHierarchyService, 'listPublications' | 'resolveCanonicalUri'>;
   strongsService: Pick<StrongsService, 'lookup'>;
 }
@@ -202,6 +202,12 @@ export function createTheologAiMcpServer(
         mimeType: 'text/markdown',
       },
       {
+        uriTemplate: 'theologai://passages/{work}/{ref}',
+        name: 'Historical Passage',
+        description: 'Exact passage and its source, role, and related references.',
+        mimeType: 'application/json',
+      },
+      {
         uriTemplate: 'theologai://strongs/{number}',
         name: "Strong's Dictionary Entry",
         description: "Look up a Strong's concordance entry (e.g. G26, H430)",
@@ -212,6 +218,17 @@ export function createTheologAiMcpServer(
 
   server.setRequestHandler('resources/read', async (request) => {
     const { uri } = request.params;
+
+    const passageUri = /^theologai:\/\/passages\/([a-z0-9-]{1,160})\/([A-Za-z0-9._:-]{1,160})$/.exec(uri);
+    if (passageUri && services.historicalService.readPassage) {
+      try {
+        const passage = await services.historicalService.readPassage(passageUri[1]!, passageUri[2]!, 0);
+        return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(passage) }] };
+      } catch (error) {
+        if (error instanceof NotFoundError) throw resourceNotFound(uri, era);
+        throw internalError('Unable to read historical passage');
+      }
+    }
 
     // theologai://translations
     if (uri === 'theologai://translations') {

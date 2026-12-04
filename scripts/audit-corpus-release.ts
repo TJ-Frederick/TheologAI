@@ -203,7 +203,9 @@ export async function auditCorpusRelease(options: {
     let failedRequest:RequestFailure|undefined,secondaryHttpFailure:RequestFailure|undefined;
     let originatingFailure:(RequestFailure&{sdkErrorCode:string|null;stage:FailureStage})|undefined;
     let stage:FailureStage='initialize',failureReason:string|undefined,lastHttpEvidence:ReturnType<typeof httpEvidence>|null=null,httpObservationProbe:string|null=null,failure:FailureCategory|undefined,cleanupFailed=false,totalExchanges=0,eraExchanges=0,lastHttpStatus:number|null=null;
-    const databaseSha256=sha(readFileSync(options.databasePath)),manifestSha256=sha(readFileSync(join(root,'data/data-manifest.json')));
+    const manifestBytes = readFileSync(join(root, 'data/data-manifest.json'));
+    const expectedCatalogSize = JSON.parse(manifestBytes.toString('utf8')).expectedCounts.documents;
+    const databaseSha256=sha(readFileSync(options.databasePath)),manifestSha256=sha(manifestBytes);
     const core = JSON.parse(readFileSync(join(root, 'test/fixtures/historical-core-preview-audit.json'), 'utf8'));
     const spine = JSON.parse(readFileSync(join(root, 'test/fixtures/historical-spine-preview-audit.json'), 'utf8'));
     const language = JSON.parse(readFileSync(join(root, 'test/fixtures/original-language-study-v3-release.json'), 'utf8')) as LanguageReleaseFixture;
@@ -392,7 +394,7 @@ export async function auditCorpusRelease(options: {
 
                     async function fullChecks() {
                         const catalog = await probe('catalog', () => client.readResource({ uri: 'theologai://primary-sources/catalog' }));
-                        check(JSON.parse(catalog.contents[0].text).workCount === 36, 'catalog_count_mismatch');
+                        check(JSON.parse(catalog.contents[0].text).workCount === expectedCatalogSize, 'catalog_count_mismatch');
                         await probe('classic-catalog', () => client.callTool({ name: 'classic_text_lookup', arguments: { listWorks: true } }));
                         await probe('primary-research-prompt', () => client.getPrompt({ name: 'primary-source-research', arguments: { topic: 'eucharist', authors: 'Erasmus of Rotterdam,Martin Luther', startYear: '500', endYear: '1500', maxSections: '2' } }));
                         await probe('confession-prompt', () => client.getPrompt({ name: 'confession-study', arguments: { topic: 'justification' } }));

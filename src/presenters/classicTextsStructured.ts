@@ -252,6 +252,7 @@ export function presentClassicTextSearch(
   query: string,
   sectionsWithLookahead: ResolvedHistoricalSection[],
   profiles: Map<string, HistoricalDocumentDeliveryProfile>,
+  nextCursor?: string,
 ) {
   const candidates = sectionsWithLookahead.map(section => ({ document: section.document, section }));
   // Validate the lookahead locator too: it is evidence for the additional-match claim,
@@ -274,6 +275,7 @@ export function presentClassicTextSearch(
     ...base('search', candidates.map(candidate => candidate.document)),
     search: {
       query,
+      ...(nextCursor ? { nextCursor } : {}),
       status: hits.length > 0 ? 'ok' as const : 'no_results' as const,
       hits,
       resultWindow: {
@@ -290,8 +292,17 @@ export function presentClassicTextSearch(
 export function validateClassicTextsOutputSemantics(value: unknown): boolean {
   const root = record(value);
   if (!root || root.kind !== 'classic_text_lookup' || root.schemaVersion !== '2') return false;
-  if (!validClassicTextEvidencePolicy(root.evidencePolicy)) return false;
+  if (!validClassicTextEvidencePolicy(root.evidencePolicy, root.mode === 'passage')) return false;
   const mode = root.mode;
+  if (mode === 'passage') {
+    const passage = record(root.passage);
+    return Boolean(passage && Array.isArray(passage.passages)
+      && passage.passages.some(row => row.work === passage.work && row.ref === passage.ref));
+  }
+  if (mode === 'catena') {
+    const catena = record(root.catena);
+    return Boolean(catena && Array.isArray(catena.hits) && (!catena.more || catena.hits.length === 50));
+  }
   const branchNames = ['catalog', 'directory', 'document', 'landing', 'search'] as const;
   const expectedBranch = mode === 'list_works' ? 'catalog'
     : mode === 'browse_sections' ? 'directory'
@@ -360,10 +371,10 @@ export function validateClassicTextsOutputSemantics(value: unknown): boolean {
   return record(root.document) !== undefined;
 }
 
-function validClassicTextEvidencePolicy(value: unknown): boolean {
+function validClassicTextEvidencePolicy(value: unknown, directPassage: boolean): boolean {
   const policy = record(value);
   if (!policy || policy.providerScope !== 'local_only' || policy.remoteDocumentBodies !== 'disabled'
-    || policy.searchSnippets !== 'discovery_only' || policy.selectedContentAccess !== 'mcp_resource_read') return false;
+    || policy.searchSnippets !== 'discovery_only' || policy.selectedContentAccess !== (directPassage ? 'passage_and_mcp_resource_read' : 'mcp_resource_read')) return false;
   return (policy.editionProvenance === 'incomplete' && policy.rightsStatus === 'not_established')
     || (policy.editionProvenance === 'mixed_legacy_and_reviewed_source_packs'
       && policy.rightsStatus === 'mixed_not_established_and_no_known_conflict')

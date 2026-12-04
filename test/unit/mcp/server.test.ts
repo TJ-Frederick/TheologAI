@@ -400,7 +400,7 @@ describe('shared MCP registration', () => {
       'theologai://documents/nicene-creed',
     ]);
     expect(templates.resourceTemplates.map(template => template.uriTemplate)).toEqual([
-      'theologai://documents/{slug}',
+      'theologai://documents/{slug}', 'theologai://passages/{work}/{ref}',
       'theologai://strongs/{number}',
     ]);
 
@@ -835,7 +835,7 @@ describe('shared MCP registration', () => {
     });
   });
 
-  it('lists all 6 prompts and renders guided workflows', async () => {
+  it('lists all 7 prompts and renders guided workflows', async () => {
     const client = await connect(createTheologAiMcpServer(makeMockRoot(), '1.0.0-test').server);
     const prompts = await client.listPrompts();
 
@@ -845,6 +845,7 @@ describe('shared MCP registration', () => {
       'compare-translations',
       'confession-study',
       'primary-source-research',
+      'verify-historical-claim',
       'donate',
     ]);
 
@@ -1158,7 +1159,7 @@ describe('shared MCP registration', () => {
     };
     const client = await connect(createTheologAiMcpServer(root, '1.0.0-v8-foundation-test').server);
     expect((await client.listTools()).tools).toHaveLength(12);
-    expect((await client.listPrompts()).prompts).toHaveLength(6);
+    expect((await client.listPrompts()).prompts).toHaveLength(7);
 
     const primary = await client.getPrompt({
       name: 'primary-source-research',
@@ -1170,7 +1171,7 @@ describe('shared MCP registration', () => {
     expect(text).toContain('Automatically retry one proven targeted gap');
     expect(text).toContain('`expansionBasis`');
     expect(text).toContain('Do not build or imitate a natural-language intent classifier');
-    expect(text).toContain('All 36 local works are ordinary usable sources');
+    expect(text).toContain('All cataloged local works are ordinary usable sources');
     expect(text).toContain('broader or more detailed sources can be requested');
 
     const confession = await client.getPrompt({ name: 'confession-study', arguments: { topic: 'justification' } });
