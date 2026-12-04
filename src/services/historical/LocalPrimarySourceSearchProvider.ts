@@ -191,8 +191,8 @@ export function boundedMatchContext(value: string, query: string, matchMode: 'al
 
   const normalizedQuery = query.normalize('NFC').replace(/\s+/gu, ' ').trim();
   const terms = matchMode === 'phrase' ? [normalizedQuery] : normalizedQuery.split(' ').filter(Boolean);
-  let match: { start: number; length: number } | undefined;
-  for (const term of terms) {
+  let match = terms.length > 1 ? closestTermCluster(characters, terms, maximum - 2) : undefined;
+  for (const term of match ? [] : terms) {
     const found = findCaseInsensitive(characters, Array.from(term));
     if (found && (!match || found.start < match.start)) match = found;
   }
@@ -208,6 +208,38 @@ export function boundedMatchContext(value: string, query: string, matchMode: 'al
   const available = maximum - Array.from(prefix + suffix).length;
   end = Math.min(characters.length, start + available);
   return `${prefix}${characters.slice(start, end).join('')}${end < characters.length ? '…' : ''}`;
+}
+
+/** Prefer the most distinct whole query terms, then the shortest enclosing span. */
+function closestTermCluster(characters: string[], terms: string[], budget: number) {
+  const wanted = new Set(terms.map(term => term.toLowerCase()));
+  const latest = new Map<string, number>();
+  let best: { start: number; length: number } | undefined;
+  let bestCount = 1;
+  const wordCharacter = /[\p{L}\p{N}\p{M}_]/u;
+  for (let end = 0; end < characters.length;) {
+    const start = end;
+    while (end < characters.length && wordCharacter.test(characters[end]!)) end++;
+    if (end === start) { end++; continue; }
+    const term = characters.slice(start, end).join('').toLowerCase();
+    if (!wanted.has(term)) continue;
+    latest.delete(term);
+    latest.set(term, start);
+    // Map iteration follows last occurrence order. Expired hits cannot
+    // participate in any later window.
+    for (const [key, position] of latest) {
+      if (end - position <= budget) break;
+      latest.delete(key);
+    }
+    const first = latest.values().next().value;
+    if (first === undefined || latest.size < 2) continue;
+    const length = end - first;
+    if (latest.size > bestCount || (latest.size === bestCount && best && length < best.length)) {
+      best = { start: first, length };
+      bestCount = latest.size;
+    }
+  }
+  return best;
 }
 
 function findCaseInsensitive(haystack: string[], needle: string[]): { start: number; length: number } | undefined {

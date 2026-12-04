@@ -11,6 +11,12 @@ The successor program after PR #122 is defined in
 [Phase 3B](./PHASE-3B-PLAN.md); earlier uses of "Phase 3" below are historical
 names for already-shipped work.
 
+## Historical research evaluation
+
+Run `node --import tsx scripts/evaluate-historical-research.mjs` against a locally built release database. The 28 questions include three held-out phrasings. Each specifies fixed search terms, an edition, the expected section or catalog gap, and a reading rubric. Multi-work questions require evidence for each work. `--evidence` supplies the gold texts for a second, retrieval-independent reading. Grade attribution against the rubric separately in each condition; a successful resource read alone earns no attribution score.
+
+On the November 26 corpus, local MCP returned the expected section in the top five for 17 of 29 present-source targets, resolved every gold URI, and reported all five missing-work probes (four distinct works). Rebuilding only the runtime flat FTS index in a disposable copy with `porter unicode61` also yielded 17/29, with two rank changes inside the first five. Of the eleven missed **flat** targets, one ranked below five (at seven) and ten had no literal match. This favors fixing citation and vocabulary mismatches before shipping a tokenizer migration or pagination. Aquinas is served through the existing hierarchy reader and was tested there. Numbers measure retrieval for fixed query plans, not independently generated answers.
+
 ## Delivery status — November 26, 2026
 
 - **Production reliability complete:** [PR #172](https://github.com/TJ-Frederick/TheologAI/pull/172), merged as `701ab6295f033105ec306f7878a85e294cba0f6d`, passed the separately approved production release. [Completion and accounting](ci-reliability/PRODUCTION-COMPLETE-2026-11-03.md) records the proof and live audits. [CURRENT-RELEASE](CURRENT-RELEASE.md) alone owns the dated assignment.
