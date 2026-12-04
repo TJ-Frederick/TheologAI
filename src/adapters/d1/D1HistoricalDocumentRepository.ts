@@ -21,7 +21,7 @@ import {
   isFtsSyntaxError,
   localPrimarySourceSearchSql,
 } from '../shared/primarySourceSearchSql.js';
-import { mapDocumentDatabaseRow, mapDocumentSectionDatabaseRow } from '../shared/historicalDocumentMetadata.js';
+import { findHistoricalDocumentByName, mapDocumentDatabaseRow, mapDocumentSectionDatabaseRow } from '../shared/historicalDocumentMetadata.js';
 import { CLASSIC_TEXT_LIMITS } from '../../kernel/classicTextContract.js';
 
 import type { HistoricalPassage, HistoricalCitation } from '../../kernel/historicalPassage.js';
@@ -206,16 +206,7 @@ export class D1HistoricalDocumentRepository implements IHistoricalDocumentReposi
   }
 
   async findDocumentByName(name: string): Promise<DocumentInfo | undefined> {
-    const normalized = name.toLowerCase().trim();
-    const docs = await this.listDocuments();
-
-    const byId = docs.find(d => d.id === normalized);
-    if (byId) return byId;
-
-    const byTitle = docs.find(d => d.title.toLowerCase().includes(normalized));
-    if (byTitle) return byTitle;
-
-    return docs.find(d => d.id.includes(normalized));
+    return findHistoricalDocumentByName(await this.listDocuments(), name);
   }
 }
 

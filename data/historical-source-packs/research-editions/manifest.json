@@ -60,6 +60,15 @@
         }
       ],
       "catalog": {
+        "presentation": {
+          "displayTitle": "Commentaries on the Epistle of Paul the Apostle to the Romans",
+          "lookupAliases": [
+            "calvin-commentary-on-romans",
+            "Commentaries on the Epistle of Paul the Apostle to the Romans",
+            "Calvin on Romans",
+            "Commentary on Romans"
+          ]
+        },
         "composition": {
           "label": "Original composition in 1539 according to the 1849 translator’s preface; later revisions undated here",
           "startYear": 1539,
@@ -95,6 +104,16 @@
         }
       ],
       "catalog": {
+        "presentation": {
+          "displayTitle": "Concerning Christian Liberty (The Freedom of a Christian)",
+          "lookupAliases": [
+            "luther-freedom-of-a-christian",
+            "Concerning Christian Liberty",
+            "Freedom of a Christian",
+            "The Freedom of a Christian",
+            "On the Freedom of a Christian"
+          ]
+        },
         "composition": {
           "label": "1520",
           "startYear": 1520,

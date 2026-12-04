@@ -44,7 +44,11 @@
     "format": "oll-commentary",
     "rights": "1849 United States public-domain translation. Only historical commentary paragraphs are included. Modern site material, design, and images are excluded.",
     "compositionLabel": "Original composition in 1539 according to the 1849 translator’s preface; later revisions undated here",
-    "acquiredAt": "2026-12-04T04:04:09.403Z"
+    "acquiredAt": "2026-12-04T04:04:09.403Z",
+    "aliases": [
+      "Calvin on Romans",
+      "Commentary on Romans"
+    ]
   },
   {
     "work": "luther-freedom-of-a-christian",
@@ -64,6 +68,12 @@
     "authority": "https://www.gutenberg.org/ebooks/1911",
     "format": "gutenberg-paragraphs",
     "rights": "The Gutenberg catalog identifies this text as public domain in the United States. The normalized historical text excludes the Gutenberg wrapper.",
-    "acquiredAt": "2026-12-04T04:02:04.545Z"
+    "acquiredAt": "2026-12-04T04:02:04.545Z",
+    "aliases": [
+      "Freedom of a Christian",
+      "The Freedom of a Christian",
+      "On the Freedom of a Christian"
+    ],
+    "displayTitle": "Concerning Christian Liberty (The Freedom of a Christian)"
   }
 ]

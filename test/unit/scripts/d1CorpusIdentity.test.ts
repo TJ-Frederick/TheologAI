@@ -40,7 +40,7 @@ describe('D1 corpus identity', () => {
   it('pins the catalog-scope D1 identity and includes the generated UBS artifact', () => {
     const current = parseDataManifest(readFileSync('data/data-manifest.json'));
     expect(computeD1CorpusIdentity(current))
-      .toBe('e355b057edd0c475114dac6fffa76e9d1e732b3e7b23fed5436d80692d6c3332');
+      .toBe('25f1c6d11a7e9b839d0b144fe9cffcce772f06c746eb0b0b93d0a544f3c4ad9d');
     const changedUbs = structuredClone(current);
     const ubs = changedUbs.files.find(file => file.path === 'src/data/ubs-parallel-passages.generated.json');
     expect(ubs).toBeDefined();

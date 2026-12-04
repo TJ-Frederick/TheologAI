@@ -763,11 +763,11 @@
     },
     {
       "path": "data/historical-source-packs/research-editions/manifest.json",
-      "sha256": "b6349217fc6d6b35b104a9f7520a5dc760e4421c352eda6df20d95f87c41183f"
+      "sha256": "68a0b1ddefabfc70aef69c3b9cbf28b36b069bcc723d9ae9fab84ae004cfe71e"
     },
     {
       "path": "data/historical-source-packs/research-editions/manifest.sha256",
-      "sha256": "6dea92db194d956cfb703d02f82695908cc7284d8d542a45d0b38462866ed1d7"
+      "sha256": "293536051bdf2cfb916de8912e0c6d60edd7b6943019b7849fff3fac69ead5b0"
     },
     {
       "path": "data/historical-sources/eebo-tcp/A17662/A17662.xml",
@@ -831,7 +831,7 @@
     },
     {
       "path": "data/historical-sources/research-editions.json",
-      "sha256": "3843dbffdd398b16ed60343fceb83fa6f679e03a222eeb4ba5266f0bf74d7145"
+      "sha256": "e4020f1bd294508843a31a85e2764bcc74cf691bae2c4ffceae3045270a8f524"
     },
     {
       "path": "data/parallel-passages/ubs-paratext/LICENSE.md",

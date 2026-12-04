@@ -105,7 +105,9 @@ for (const spec of specs) {
   members.push({id:spec.edition,sourcePath,packageSha256:compiled.sha256,
     normalizedTextRights:{status:'no_known_conflict',scope:'normalized_public_domain_text_only',basis:spec.rights,reviewedAt},
     artifacts:[{artifactId:spec.edition+'-source',role:'authority',locator:spec.url,sha256:spec.sha256,bytes:raw.length,acquiredAt:spec.acquiredAt}],
-    catalog:{composition:{label:spec.compositionLabel ?? (startYear === endYear ? String(startYear) : startYear+'–'+endYear),startYear,endYear},
+    catalog:{...(spec.aliases ? { presentation: {
+        displayTitle: spec.displayTitle ?? spec.title, lookupAliases: [spec.work, spec.title, ...spec.aliases],
+      } } : {}), composition:{label:spec.compositionLabel ?? (startYear === endYear ? String(startYear) : startYear+'–'+endYear),startYear,endYear},
       compositionProvenanceSources:[{sourceId:'hist-meta-'+spec.edition,label:spec.label,url:spec.authority}]}});
 }
 const manifest = json({schemaVersion:'historical-source-pack-manifest.v1',packId:'theologai-research-editions',revision:1,

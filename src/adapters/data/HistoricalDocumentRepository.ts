@@ -23,7 +23,7 @@ import {
   LOCAL_PRIMARY_SOURCE_SEARCH_SQL,
   localPrimarySourceSearchSql,
 } from '../shared/primarySourceSearchSql.js';
-import { mapDocumentDatabaseRow, mapDocumentSectionDatabaseRow } from '../shared/historicalDocumentMetadata.js';
+import { findHistoricalDocumentByName, mapDocumentDatabaseRow, mapDocumentSectionDatabaseRow } from '../shared/historicalDocumentMetadata.js';
 import { CLASSIC_TEXT_LIMITS } from '../../kernel/classicTextContract.js';
 
 export type { DocumentInfo, DocumentSection } from '../../kernel/repositories.js';
@@ -247,19 +247,7 @@ export class HistoricalDocumentRepository implements IHistoricalDocumentReposito
 
   /** Find a document by name (fuzzy matching) */
   findDocumentByName(name: string): DocumentInfo | undefined {
-    const normalized = name.toLowerCase().trim();
-    const docs = this.listDocuments();
-
-    // Exact ID match
-    const byId = docs.find(d => d.id === normalized);
-    if (byId) return byId;
-
-    // Title contains
-    const byTitle = docs.find(d => d.title.toLowerCase().includes(normalized));
-    if (byTitle) return byTitle;
-
-    // ID contains
-    return docs.find(d => d.id.includes(normalized));
+    return findHistoricalDocumentByName(this.listDocuments(), name);
   }
 }
 
