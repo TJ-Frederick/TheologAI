@@ -176,13 +176,13 @@ Before claiming a rollback target is available, confirm its Cloudflare
 retention, exact Worker revision, and readiness compatibility through a
 read-only inventory/check. If retention or compatibility has not been verified,
 document the target as candidate/unverified. Database deletion remains a later,
-separately authorized operation after the retention window and rollback review.
+separately authorized operation after the retention and rollback review.
 
 Retention is conservative and review-only: keep the active D1, the immediate
 same-D1 Worker predecessor, and the two newest cross-schema matched
 generations. No automatic deletion is permitted. A database becomes only
 review-eligible after two newer matched generations, a fresh successful
-rehearsal, 30 days of current-release stability, no active bindings, proven
+rehearsal, no active bindings, proven
 reconstruction/compatibility, and exact owner authorization naming the database
 name and UUID. Review quarterly, initially with the `2026-11-15` H1
 reassessment; delete at most one explicitly authorized database per operation.
