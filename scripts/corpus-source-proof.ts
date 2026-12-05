@@ -73,7 +73,15 @@ export function canonicalTableDigest(db: Database.Database, table: string): { ro
 
 export function buildCorpusProofSource(root: string, source: Database.Database) {
   const manifest = parseDataManifest(readFileSync(join(root, 'data/data-manifest.json')));
-  const migrations = verifyD1Migrations(root, manifest);
+  return buildVerifiedCorpusSource(source, manifest, verifyD1Migrations(root, manifest));
+}
+
+/** The historical rehearsal validates its manifest and migration hashes with its pinned verifier. */
+export function buildVerifiedCorpusSource(
+  source: Database.Database,
+  manifest: Pick<ReturnType<typeof parseDataManifest>, 'schemaVersion' | 'expectedCounts' | 'materializations'>,
+  migrations: Buffer[],
+) {
   const replay = new Database(':memory:');
   try {
     for (const sql of migrations) replay.exec(sql.toString());
@@ -127,7 +135,7 @@ export function sourcePage(source: Database.Database, table: string, cursor: unk
   return { sql, names, keys, owned, expected: source.prepare(sql).all() as ProofRow[], readCeiling: 4 * limit + 256 };
 }
 
-async function compareTable(source: Database.Database, expected: CorpusProofSource, table: string, execute: ProofExecute) {
+export async function compareCanonicalTable(source: Database.Database, table: string, expectedDigest: { rows: number; sha256: string }, execute: ProofExecute) {
   let cursor: unknown[] | null = null; let count = 0;
   const first = sourcePage(source, table, null); const digest = createHash('sha256').update(`${JSON.stringify(first.names)}\n`);
   const captured = first.owned ? new Database(':memory:') : null;
@@ -153,12 +161,12 @@ async function compareTable(source: Database.Database, expected: CorpusProofSour
         if (insert) insert.run(...values as (string | number | null)[]); else digest.update(`${JSON.stringify(values)}\n`);
         count++;
       }
-      check(count <= expected.digests[table]!.rows, 'extra remote rows');
+      check(count <= expectedDigest.rows, 'extra remote rows');
       if (!actual.length) break;
       const next = page.keys.map(k => actual.at(-1)![k]); check(JSON.stringify(next) !== JSON.stringify(cursor), 'nonadvancing cursor'); cursor = next;
     }
     if (captured) for (const row of captured.prepare(`SELECT * FROM captured ORDER BY ${first.names.map(id)}`).iterate() as Iterable<ProofRow>) digest.update(`${JSON.stringify(cells(row, first.names))}\n`);
-    const result = { rows: count, sha256: digest.digest('hex') }; same(result, expected.digests[table], `complete table digest: ${table}`); return result;
+    const result = { rows: count, sha256: digest.digest('hex') }; same(result, expectedDigest, `complete table digest: ${table}`); return result;
   } finally { captured?.close(); }
 }
 
@@ -186,7 +194,7 @@ export async function proveCompleteCorpus(source: Database.Database, expected: C
   same(quick, [{ quick_check: 'ok' }], 'physical integrity failure');
   same(await execute({ kind: 'select', label: 'catalog-after-physical', sql: CATALOG_SQL, readCeiling: 4096, writeCeiling: 0 }), catalogBefore, 'catalog changed after physical integrity check');
   const tables: Record<string, { rows: number; sha256: string }> = {};
-  for (const table of expected.tables) tables[table] = await compareTable(source, expected, table, execute);
+  for (const table of expected.tables) tables[table] = await compareCanonicalTable(source, table, expected.digests[table]!, execute);
   for (const table of ALL_FTS) {
     const rows = await execute({ kind: 'fts-integrity', label: `fts:${table}`, sql: `INSERT INTO ${id(table)}(${id(table)},rank) VALUES('integrity-check',1)`, readCeiling: 4096, writeCeiling: 1 });
     same(rows, [], 'FTS integrity response');
