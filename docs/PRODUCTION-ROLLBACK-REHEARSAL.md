@@ -133,7 +133,7 @@ claims, and SHA-256 hashes of private captures and command output. It does not
 contain source text, SQL, Wrangler JSON, request metadata, or credentials.
 The receipt artifact is retained for 30 days; the H1 deployment-plan artifact
 expiry policy remains separate. The successful rehearsal satisfies freshness
-only for this dated execution. The 30-day stability, no-active-binding,
+only for this dated execution. The no-active-binding,
 reconstruction, compatibility, and exact-owner gates remain required before
 any cleanup review; no cleanup is authorized by this runbook or receipt.
 
@@ -146,9 +146,8 @@ The remote retention policy is conservative and review-only:
    and PR #101 hierarchy.
 4. Never delete automatically. A D1 is only review-eligible after two newer
    matched generations exist, the newest fallback has passed a fresh
-   rehearsal, the current release has been stable for at least 30 days, fresh
-   inventories show no active binding, reconstruction and compatibility are
-   proven, and the owner authorizes the exact name and UUID.
+   rehearsal, fresh inventories show no active binding, reconstruction and
+   compatibility are proven, and the owner authorizes the exact name and UUID.
 5. Review quarterly, initially aligned to the `2026-11-15` H1 reassessment.
    Delete at most one explicitly authorized database at a time; never use a
    glob or batch cleanup.

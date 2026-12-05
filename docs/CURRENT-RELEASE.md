@@ -536,7 +536,7 @@ unavailable if those artifacts expire, but no broader custody decision is
 inferred here.
 
 The fresh rehearsal is satisfied only for the dated run recorded above. The
-30-day stability, no-active-binding, reconstruction, compatibility, and exact
+no-active-binding, reconstruction, compatibility, and exact
 owner gates remain in force; no cleanup is authorized. The fixed PR #108
 source/tree and Worker/D1 target remain the rehearsal target regardless of the
 current PR #151 runtime assignment.
