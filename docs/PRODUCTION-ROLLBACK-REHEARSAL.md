@@ -48,6 +48,24 @@ before dispatch, then types:
 REHEARSE THE EXACT PR108 ROLLBACK WITHOUT TRAFFIC
 ```
 
+Reserve the rehearsal's share of the Free account quota before dispatch. Check
+today's account-wide reads and other reservations. Supply the available amount
+as `YYYY-MM-DD/reads` in UTC, with 3,650,000 to 3,800,000 reads reserved for
+this run and at least 400,000 reads left for other traffic under the five
+million daily limit. Each request checks the remaining allowance before it
+starts. The meter records D1's reported reads, including a reported overrun.
+A failed or unmetered request ends the run.
+Reconcile usage before another dispatch.
+
+Before accessing the hosted database, the job runs the full comparison in local
+Workerd with the minimum allowance. The historical verifier still runs all 186 original readiness checks on the
+rebuilt reference. The remote comparison checks the schema, migration ledger,
+physical integrity, and every canonical cell. This verifies the data behind
+the relational checks in a single pass. It also runs the historical virtual
+table checks against D1 and compares every source-authority page. The protected
+job reports the measured reads in its summary. This path uses the existing
+read-only token.
+
 The workflow captures production and preview deployments and authoritative
 version views before and after the rehearsal, plus a D1 inventory before and
 after. It retrieves the fixed historical deployment through the exact
@@ -118,7 +136,7 @@ The receipt is accepted only when all of the following remain true:
   inputs before and after;
 - active production and preview D1 bindings are unchanged before and after;
 - the D1 inventory mapping is unchanged before and after;
-- all historical local and remote readiness commands succeed; and
+- the historical local checks and the bounded remote readiness comparison succeed; and
 - the receipt reports `trafficMutation=false`, `d1Mutation=false`, and
   `previewMutation=false`.
 
