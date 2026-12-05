@@ -3,10 +3,31 @@
 <!-- theologai-release-authority v1 role=current-snapshot current=self -->
 
 This dated, sanitized record is the repository's sole present-tense release
-identity authority. The latest November 26 verification established the MCP
-validator reuse release on the Norton and Thomas Aquinas corpus and the
-observed preview control. Earlier releases and custody records below preserve
-dated historical evidence.
+identity authority. The table below records the latest preview deployment
+and the production assignment observed during its final routing check.
+
+## Historical research preview — December 4, 2026 (Eastern)
+
+| Environment | Deployment | Worker version | D1 |
+| --- | --- | --- | --- |
+| Preview | `98b4641e-7904-4aaf-b2b9-0ba0b670dc9c` | `2f791e95-ecb1-499a-a1d0-c51092a8dc18` (#183) | `theologai-preview-20261204-historical-228-a` / `8201e0c8-c192-4300-8451-bf6caf0f4824` |
+| Production control | `82e66187-5fa4-4aa7-b80f-878814426b20` | `6079270a-99aa-4c47-98d7-623ddaeeb260` | `theologai-preview-20260811-schema0009-a` / `74f456e2-6951-4003-bb6f-91951342bf8f` |
+
+The hosted D1 passed all 192 readiness checks and the historical source
+audits, including 6,378 Aquinas rows across 455 pages. After the quota
+reset, the remaining 468 queries read 44,987 rows and wrote zero.
+
+The protected run verified 1,679,976 rows across 41 tables and all four
+search indexes. It accounted for 3,426,984 proof reads and four diagnostic
+writes. After D1 rate-limited one schema read (7429), the verifier retained
+the completed checks, reserved 4,096 reads for the unknown cost and repeated
+that read after its cooldown. All 24 live checks passed on their first pass
+across the two MCP protocol versions. [Protected preview run](https://github.com/TJ-Frederick/TheologAI/actions/runs/47453232940)
+
+The accepted source is `0f7262dacc9d5ea1a464402fb51948889a5dc524`, tree
+`f37283ff5d44560659baf4fb9b7a02fe3fe73338`. The acceptance receipt SHA-256 is
+`d9e58650be5e48292b813a7d57c20575a8a3e40c227bc78020185d37362f0ab1`.
+[Preview PR #230](https://github.com/TJ-Frederick/TheologAI/pull/230)
 
 ## Latest verified production release — November 26, 2026
 
