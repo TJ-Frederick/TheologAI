@@ -362,7 +362,7 @@ export function prepareProductionD1Candidate(
     }
     candidateConfig.assertIntact();
     const runReadiness = dependencies.runReadiness ?? (input => runRemoteD1ReadinessCheck({
-      database: input.database, configPath: input.configPath, cwd: input.root,
+      database: input.database, configPath: input.configPath, cwd: input.root, pacedCandidate: true,
       wrangler: join(input.root, 'node_modules', 'wrangler', 'bin', 'wrangler.js'),
     }));
     try { runReadiness({ database: CANDIDATE_BINDING, configPath: candidateConfig.path, root }); }
