@@ -348,7 +348,8 @@ function projectionSpec(expected: readonly ProjectionProjection[]): PageSpec<Pro
           AND identity.source_ordinal = edition.source_ordinal
       LEFT JOIN document_sections section ON section.id = identity.document_section_id
       LEFT JOIN historical_edition_sections_fts edition_fts
-        ON edition_fts.edition_id = edition.edition_id AND edition_fts.section_key = edition.section_key
+        ON edition_fts.rowid = edition.rowid
+          AND edition_fts.edition_id = edition.edition_id AND edition_fts.section_key = edition.section_key
       LEFT JOIN sections_fts runtime_fts ON runtime_fts.rowid = section.id
       WHERE edition.edition_id IN (${scope})${last ? ` AND (edition.edition_id > ${literal(last.editionId)}
         OR (edition.edition_id = ${literal(last.editionId)} AND (edition.source_ordinal > ${last.sourceOrdinal}
