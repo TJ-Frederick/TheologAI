@@ -364,7 +364,7 @@ It then permits exactly one pristine-schema preflight, one migration pass, one
 manifest-ordered pass through every deterministic seed file, and the complete
 read-only readiness check. Production preparation checks up to 16 table
 schemas per request and runs each other predicate individually. It waits 12
-seconds after each readiness request and at least 1.5 seconds between
+seconds after seeding and after each readiness request, and at least 1.5 seconds between
 authority pages. Transform-8, source-pack, and Aquinas authority audits must
 all pass. A failed request ends preparation immediately. A failure after migration or seed SQL may have
 started is terminal for that candidate: do not retry, resume, repair, bind,

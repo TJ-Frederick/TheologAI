@@ -351,6 +351,37 @@ describe('remote D1 readiness query', () => {
     expect(failedCalls[1].join('\n')).toContain('WHERE passed IS NOT 1 ORDER BY check_name');
   }, 60_000); // Includes the full local corpus replay under CI coverage instrumentation.
 
+  it.skipIf(!generatedDbPath)('reads every candidate check and matches the combined readiness and authority receipts', () => {
+    const db = new Database(generatedDbPath!, { readonly: true });
+    const run = (paced: boolean) => {
+      const checks: string[] = [];
+      const pause = vi.fn();
+      let authorityPages = 0;
+      const receipt = runRemoteD1ReadinessCheck({ database: 'candidate', ...(paced && { pacedCandidate: true }) },
+        (_file, args) => {
+          const sql = args[args.indexOf('--command') + 1]!;
+          const rows = db.prepare(sql).all() as Array<{ check_name?: string }>;
+          if (rows[0]?.check_name) checks.push(...rows.map(row => row.check_name!));
+          else if (!sql.includes('AS readiness;')) authorityPages++;
+          return JSON.stringify([{ success: true, results: rows }]);
+        }, pause);
+      return { receipt, checks, pause, authorityPages };
+    };
+    try {
+      const combined = run(false);
+      const candidate = run(true);
+      expect(candidate.receipt).toEqual(combined.receipt);
+      expect(candidate.authorityPages).toBe(combined.authorityPages);
+      const inventory = buildD1ReadinessSql(JSON.parse(readFileSync('data/data-manifest.json', 'utf8')).expectedCounts);
+      const ids = [...inventory.matchAll(/^\('([a-z0-9._:-]+)', \(/gm)].map(match => match[1]);
+      expect(candidate.checks.sort()).toEqual(ids.sort());
+      expect(candidate.pause.mock.calls[0]).toEqual([12_000]);
+      expect(candidate.pause.mock.calls.at(-1)).toEqual([1_500]);
+    } finally {
+      db.close();
+    }
+  }, 60_000);
+
   it.each(['provider failure', 'missing row', 'wrong check', 'failed predicate'])(
     'stops paced production readiness on the first %s without issuing diagnostics', failure => {
       const pause = vi.fn();
@@ -372,7 +403,7 @@ describe('remote D1 readiness query', () => {
       }, pause);
       expect(run).toThrow(/provider failure|readiness batch|readiness check failed/);
       expect(requests).toBe(2);
-      expect(pause.mock.calls).toEqual([[12_000]]);
+      expect(pause.mock.calls).toEqual([[12_000], [12_000]]);
     },
   );
 

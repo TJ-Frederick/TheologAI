@@ -765,10 +765,11 @@ export function runRemoteD1ReadinessCheck(
 ): RemoteD1ReadinessReceipt {
   const wrangler = options.wrangler ?? join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
   const cwd = options.cwd ?? ROOT;
-  let nextDelayMs = 0;
+  // The final seed file rebuilds full-text indexes on this same D1.
+  let nextDelayMs = 12_000;
   const executeSql = (sql: string, capture = false, delayAfterMs = 1_500): unknown => {
     if (options.pacedCandidate) {
-      if (nextDelayMs) pause(nextDelayMs);
+      pause(nextDelayMs);
       nextDelayMs = delayAfterMs;
     }
     const args = [wrangler, 'd1', 'execute', options.database, '--remote', '--command', sql, '--json'];
