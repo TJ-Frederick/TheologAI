@@ -259,14 +259,14 @@ GitHub deployment. Receipt artifact `9721279150` expires
 `trafficMutation=false`, `d1Mutation=false`, and `previewMutation=false`, and
 the fixed target was inactive before and after. This is dry-run compatibility
 evidence only, not failover evidence. The receipt and runbook preserve the
-before/after identity hashes and target proofs; remaining 30-day/no-binding/
+before/after identity hashes and target proofs; remaining no-binding/
 reconstruction/compatibility/exact-owner gates still apply, and no cleanup is
 authorized.
 
 The retention decision is conservative: active D1, immediate same-D1 Worker
 predecessor, and two newest cross-schema matched generations are retained; no
 automatic deletion. Review eligibility requires two newer matched generations,
-a fresh rehearsal, 30 days of stability, no active binding, reconstruction and
+a fresh rehearsal, no active binding, reconstruction and
 compatibility proof, and exact owner authorization. Quarterly review begins
 with the `2026-11-15` H1 reassessment, independently of H1 artifact expiry.
 
