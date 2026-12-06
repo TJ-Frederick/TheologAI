@@ -261,7 +261,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          trap 'grep "^D1 rehearsal meter: " "$RUNNER_TEMP/pr108-remote-d1.err" >> "$GITHUB_STEP_SUMMARY" || true' EXIT
+          report_meter() {
+            grep -E '^(D1 rehearsal meter: \{"day":"[0-9-]+","limit":[0-9]+,"rowsRead":[0-9]+,"requests":[0-9]+,"unmeteredRequests":[0-9]+\}|PR108 rehearsal stopped: D1 HTTP [0-9]{3})$' \
+              "$RUNNER_TEMP/pr108-remote-d1.err" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          }
+          trap report_meter EXIT
           node "$GITHUB_WORKSPACE/scripts/capture-bounded-command.mjs" \
             --stdout "$RUNNER_TEMP/pr108-remote-d1.out" --stderr "$RUNNER_TEMP/pr108-remote-d1.err" \
             --result "$RUNNER_TEMP/pr108-remote-d1.result.json" \
