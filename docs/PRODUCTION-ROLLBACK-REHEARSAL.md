@@ -63,7 +63,9 @@ rebuilt reference. The remote comparison checks the schema, migration ledger,
 physical integrity, and every canonical cell. This verifies the data behind
 the relational checks in a single pass. It also runs the historical virtual
 table checks against D1 and compares every source-authority page. The protected
-job reports the measured reads in its summary. This path uses the existing
+job pauses for five minutes after a successful physical check before reading
+the first page of data. It reports the meter and any D1 HTTP failure status
+in the log and summary. This path uses the existing
 read-only token.
 
 The workflow captures production and preview deployments and authoritative
