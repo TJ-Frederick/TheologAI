@@ -142,8 +142,17 @@ async function main() {
     return body.result[0];
   });
   const db = new Database(process.argv[2], { fileMustExist: true });
-  try { console.log(JSON.stringify({ ...await verifyRollbackReadiness(root, db, read), ...meter })); }
-  finally {
+  try {
+    const report = await verifyRollbackReadiness(root, db, async query => {
+      const rows = await read(query);
+      // D1 throttled the first page immediately after the 1.68M-row quick_check.
+      if (query.label === 'physical' && rows.length === 1 && rows[0]?.quick_check === 'ok') {
+        await sleep(300_000);
+      }
+      return rows;
+    });
+    console.log(JSON.stringify({ ...report, ...meter }));
+  } finally {
     console.error('D1 rehearsal meter: ' + JSON.stringify(meter));
     db.close();
   }
