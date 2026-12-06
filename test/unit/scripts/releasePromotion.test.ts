@@ -35,7 +35,9 @@ function repo() {
   const productionSource = commit('data/manifest.json', '{}');
   const record = structuredClone(config);
   record.productionSource = productionSource;
-  record.predecessors.production = {...record.predecessors.production, ...record.targets.production};
+  for (const role of ['preview','production']) {
+    record.predecessors[role] = {...record.predecessors[role], ...record.targets[role]};
+  }
   commit('release/serving.json',JSON.stringify(record));
   const mergeCandidate = (base: string, paths: string | readonly string[], contents: string, branchPoint = base) => {
     git('checkout', '--quiet', '--detach', branchPoint);
@@ -632,7 +634,11 @@ sys.stdout.buffer.write(out.getvalue())
       return config;
     }};
   const reviewedBaseline = {
-    productionSource:config.productionSource,targets:config.targets,requireVersionTag:false,
+    productionSource:config.productionSource,targets:Object.fromEntries(
+      Object.entries(config.predecessors).map(([role, value]) => {
+        const {databaseId,databaseName}=value as {databaseId:string;databaseName:string};
+        return [role,{databaseId,databaseName}];
+      })),requireVersionTag:false,
     productionAssignment:config.predecessors.production,
   };
   expect(await resolveProductionBaseline(args)).toEqual(reviewedBaseline);
