@@ -29,6 +29,18 @@ try {
   await copyFile(reference, backing);
   const fixture = new Database(backing);
   try {
+    // The pinned D1 exporter writes sections in primary-key order but builds
+    // the independent FTS table in source order. The local build aligns both.
+    fixture.exec(`
+      CREATE TEMP TABLE ordered_sections AS
+        SELECT * FROM historical_edition_sections ORDER BY edition_id, section_key;
+      DELETE FROM historical_edition_sections;
+      INSERT INTO historical_edition_sections SELECT * FROM ordered_sections ORDER BY rowid;
+      DELETE FROM historical_edition_sections_fts;
+      INSERT INTO historical_edition_sections_fts(edition_id, section_key, heading, content)
+        SELECT edition_id, section_key, heading, content FROM historical_edition_sections
+        ORDER BY edition_id, source_ordinal;
+    `);
     const manifest = JSON.parse(await readFile(join(root, 'data/data-manifest.json'), 'utf8'));
     for (const entry of PROVIDER_CATALOG) fixture.exec(entry.sql);
     const insert = fixture.prepare('INSERT INTO d1_migrations(name) VALUES(?)');

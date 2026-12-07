@@ -22,13 +22,20 @@ function check(value, detail) {
   if (!value) throw new Error('PR108 rehearsal stopped: ' + detail);
 }
 
-// Both pinned queries join an external-content FTS table to its own content
-// table. Use its declared content rowid and keep the original identity tests.
+// PR108 seeds the standalone FTS table in a different order from its sections.
+// Index just the keys once per statement, then fetch each matching FTS body.
 function indexedFtsJoin(sql) {
-  return sql.replace('WHERE f.edition_id = s.edition_id AND f.section_key = s.section_key',
-    'WHERE f.rowid = s.rowid AND f.edition_id = s.edition_id AND f.section_key = s.section_key')
-    .replace('ON edition_fts.edition_id = edition.edition_id AND edition_fts.section_key = edition.section_key',
-      'ON edition_fts.rowid = edition.rowid AND edition_fts.edition_id = edition.edition_id AND edition_fts.section_key = edition.section_key');
+  const keys = 'fts_keys AS MATERIALIZED (SELECT rowid, edition_id, section_key FROM historical_edition_sections_fts)';
+  const lookup = alias => `(SELECT rowid FROM fts_keys WHERE edition_id = ${alias}.edition_id AND section_key = ${alias}.section_key)`;
+  if (sql.includes('WHERE f.edition_id = s.edition_id')) {
+    return sql.replace(/^WITH /, `WITH ${keys}, `)
+      .replace('WHERE f.edition_id', `WHERE f.rowid = ${lookup('s')} AND f.edition_id`);
+  }
+  if (sql.includes('ON edition_fts.edition_id = edition.edition_id')) {
+    return `WITH ${keys} ` + sql.replace('ON edition_fts.edition_id',
+      `ON edition_fts.rowid = ${lookup('edition')} AND edition_fts.edition_id`);
+  }
+  return sql;
 }
 
 export function meteredReader(allowance, execute, now = () => new Date()) {
