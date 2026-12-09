@@ -122,8 +122,20 @@ export function getDonationService(env: Env): DonationService {
 
 // ── Per-request creation (D1-dependent) ──
 
+// Repositories receive only single, read-only prepared statements. All user input is bound.
+export function readOnlyCorpus(binding: Pick<D1Database, 'prepare'>): Pick<D1Database, 'prepare'> {
+  return {
+    prepare(sql) {
+      if (!/^\s*(SELECT|WITH)\b/i.test(sql) || /;|\b(INSERT|DELETE|UPDATE|REPLACE)\b/i.test(sql)) {
+        throw new Error('The Worker corpus is read-only');
+      }
+      return binding.prepare(sql);
+    },
+  };
+}
+
 export function createWorkerCompositionRoot(env: Env): WorkerCompositionRoot {
-  const db = env.THEOLOGAI_DB;
+  const db = readOnlyCorpus(env.THEOLOGAI_DB);
 
   // D1 repositories (per-request — binding is per-request)
   const crossRefRepo = new D1CrossReferenceRepository(db);

@@ -223,6 +223,7 @@ jobs:
       pull-requests: read
     env:
       RELEASE_MODE: ${{ needs.classify-deployment.outputs.mode }}
+      ACCEPTED_PREVIEW_RUN: ${{ needs.verify-preview.outputs.run_id }}
       WORKER_SHA256: ${{ needs.verify-preview.outputs.worker_sha256 }}
       PRODUCTION_BASELINE: ${{ needs.classify-deployment.outputs.baseline }}
       CORPUS_PLAN_SHA256: ${{ needs.verify-preview.outputs.corpus_plan_sha256 }}

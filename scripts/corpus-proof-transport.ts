@@ -46,6 +46,21 @@ export function admitCorpusBudget(usage: number, reserved: number, localKnownRea
   check([usage, reserved, localKnownReads, next].every(count) && Math.max(usage, localKnownReads) + uncertaintyReadMargin + reserved + next + liveAuditReserve <= accountCeiling, 'insufficient account headroom');
 }
 
+// The original UTC day must be present with exactly the four witnessed diagnostics.
+export function verifyWriteHistory(history: Record<string,unknown>[], start: string, end: string, writes: number, groupCount: number) {
+  const seen = new Set<string>();
+  check(groupCount < 1000 && writes === 4, 'incomplete write history');
+  for (const group of history) {
+    const day = row(group.dimensions).date;
+    check(typeof day === 'string' && day >= start && day <= end && !seen.has(day)
+      && row(group.avg).sampleInterval === 1, 'invalid or sampled write history');
+    const expected = day === start ? writes : 0;
+    check(row(group.sum).rowsWritten === expected && row(group.sum).writeQueries === expected, 'intervening writes');
+    seen.add(day);
+  }
+  check(seen.has(start), 'missing verified day');
+}
+
 class ProofReadUnavailable extends Error {
   constructor(readonly cooldownMs = 0) { super('proof read temporarily unavailable'); }
 }
@@ -160,7 +175,7 @@ export class CorpusProofTransport {
     check(accounts.length === 1 && accounts[0]!.accountTag === ACCOUNT, 'analytics scope');
     const groups = list(accounts[0]!.d1AnalyticsAdaptiveGroups); check(groups.length === 1 && row(groups[0]!.avg).sampleInterval === 1, 'analytics incomplete or sampled');
     const sum = row(groups[0]!.sum); check(count(sum.rowsRead) && count(sum.rowsWritten), 'analytics counters');
-    check(Math.max(sum.rowsWritten, this.baselineWrites + this.metering.rowsWritten, this.latestWrites) + (4 - this.metering.integrityCommands) <= 80_000, 'insufficient account write headroom');
+    check(Math.max(sum.rowsWritten, this.baselineWrites + this.metering.rowsWritten, this.latestWrites) + (this.grant().diagnosticCommands - this.metering.integrityCommands) <= 80_000, 'insufficient account write headroom');
     this.latestUsage = Math.max(this.latestUsage, sum.rowsRead); this.latestWrites = Math.max(this.latestWrites, sum.rowsWritten); this.lastUsageAt = Date.now();
     this.event({ kind: 'usage', rowsRead: sum.rowsRead, rowsWritten: sum.rowsWritten, ingestionWatermarkUnavailable: true });
   }
@@ -202,12 +217,30 @@ export class CorpusProofTransport {
     this.candidateWitness=witness; this.inventoryObservedAt=Date.parse(capture.capturedAt);
     this.event({kind:this.boundPreview?'complete-bound-preview-inventory':'complete-unbound-inventory',capture});
   }
+  async verifyWriteHistory(start: string, expectedWrites: number) {
+    const query = `query CorpusWrites($tag: string!, $start: Date!, $end: Date!) {
+      viewer { accounts(filter: {accountTag: $tag}) { accountTag
+        d1AnalyticsAdaptiveGroups(limit: 1000, filter: {date_geq: $start, date_leq: $end}) {
+          dimensions {databaseId date} sum {rowsWritten writeQueries} avg {sampleInterval}
+        }
+      } }
+    }`;
+    const result = await this.request('/graphql', 'POST', { query, variables: {tag: ACCOUNT, start, end: this.day} });
+    check(!result.errors?.length, 'write history errors');
+    const accounts = list(row(row(result.data).viewer).accounts);
+    check(accounts.length === 1 && accounts[0]!.accountTag === ACCOUNT, 'write history account');
+    const groups = list(accounts[0]!.d1AnalyticsAdaptiveGroups);
+    const databaseId = this.targets[this.options.role].databaseId;
+    const history = groups.filter(group => row(group.dimensions).databaseId === databaseId);
+    verifyWriteHistory(history, start, this.day, expectedWrites, groups.length);
+    this.event({kind:'verified-write-history', databaseId, start, end:this.day, history});
+  }
   async start(): Promise<void> {
     this.event({kind:'phase',label:'candidate-admission'});
     await this.captureCandidate(); this.controls = await this.snapshot(); await this.usage(); this.baselineUsage = Math.max(this.latestUsage,this.options.knownRowsRead??0);
     this.baselineWrites = this.latestWrites;
     admitCorpusBudget(this.latestUsage, this.options.readBudget, this.baselineUsage, 0, this.accountCeiling, this.liveAuditReserve);
-    this.event({ kind: 'admitted', readBudget: this.options.readBudget, maxIntegrityCommands: 4,
+    this.event({ kind: 'admitted', readBudget: this.options.readBudget, maxIntegrityCommands: this.grant().diagnosticCommands,
       accountReadCeiling: this.accountCeiling, liveAuditReadReserve: this.liveAuditReserve,
       uncertaintyReadMargin, controls: this.controls });
   }
@@ -216,6 +249,7 @@ export class CorpusProofTransport {
     return {accountReadCeiling:this.accountCeiling,accountReadCeilingDay:this.day,accountId:ACCOUNT,role:this.options.role,day:this.day,observedAt:new Date(this.lastUsageAt).toISOString(),rowsRead:this.latestUsage,rowsWritten:this.latestWrites,sampleInterval:1,readBudget:this.options.readBudget,liveControlReserve:this.liveAuditReserve,inventoryObservedAt:new Date(this.inventoryObservedAt || this.lastUsageAt).toISOString(),controls:this.controls};
   }
   async startIntegrity(admission: ProtectedCorpusAdmission): Promise<void> {
+    check(this.grant().diagnosticCommands === 4, 'diagnostics require a full proof grant');
     check(this.options.readBudget===16_384 && admission.accountId===ACCOUNT && admission.role===this.options.role && admission.day===this.day
       && admission.sampleInterval===1 && count(admission.rowsRead) && admission.rowsRead>=this.grant().accountReadsHeld
       && count(admission.rowsWritten) && admission.rowsWritten>=this.grant().accountWritesHeld && count(admission.readBudget)

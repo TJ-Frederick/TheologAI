@@ -170,7 +170,7 @@ export async function compareCanonicalTable(source: Database.Database, table: st
   } finally { captured?.close(); }
 }
 
-export async function proveCompleteCorpus(source: Database.Database, expected: CorpusProofSource, execute: ProofExecute, expectedLedgerSha256?: string) {
+export async function verifyCorpusIdentity(source: Database.Database, expected: CorpusProofSource, execute: ProofExecute, expectedLedgerSha256?: string) {
   const catalogBefore = await execute({ kind: 'select', label: 'catalog-before', sql: CATALOG_SQL, readCeiling: 4096, writeCeiling: 0 });
   const application = catalogBefore.filter(r => r.name !== '_cf_KV' && r.name !== 'd1_migrations');
   same(comparableSchema(application), comparableSchema(expected.catalog), 'remote schema differs from source');
@@ -188,6 +188,11 @@ export async function proveCompleteCorpus(source: Database.Database, expected: C
     const sql = 'SELECT key,value FROM theologai_metadata ORDER BY key LIMIT 32';
     same(await execute({ kind: 'select', label: 'corpus-identity', sql, readCeiling: 128, writeCeiling: 0 }), source.prepare(sql).all(), 'remote corpus identity differs');
   }
+  return { catalogBefore, ledger };
+}
+
+export async function proveCompleteCorpus(source: Database.Database, expected: CorpusProofSource, execute: ProofExecute, expectedLedgerSha256?: string) {
+  const { catalogBefore, ledger } = await verifyCorpusIdentity(source, expected, execute, expectedLedgerSha256);
   // Meter the one expensive physical query first. Every subsequent bounded
   // read then uses its actual charge when checking remaining account headroom.
   const quick = await execute({ kind: 'quick-check', label: 'physical', sql: 'PRAGMA quick_check', readCeiling: expected.quickCheckReadCeiling, writeCeiling: 0 });

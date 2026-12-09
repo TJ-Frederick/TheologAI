@@ -13,10 +13,8 @@ import { corpusTransportFixture } from './corpusTransportFixture.js';
 
 const cutoverDeployment = '323e4567-e89b-42d3-a456-426614174000';
 const cutoverVersion = '223e4567-e89b-42d3-a456-426614174000';
-const norton = 'calvin-institutes-of-the-christian-religion';
 const hooker = 'hooker-laws-of-ecclesiastical-polity-book-1';
 const wesley = 'wesley-standard-sermons';
-const aquinasUri = 'theologai://documents/summa-theologiae#node-article:prima.1.1';
 const section = (slug: string, key: string) => 'theologai://documents/' + slug + '#section-' + key;
 const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
 const write = (file: string, value: unknown) => writeFileSync(file, JSON.stringify(value) + '\n');
@@ -87,16 +85,21 @@ export function installHostedCorpusFetch(work: string) {
       }
       uri = section(hooker, 'section-001');
     } else if (name === 'classic_text_lookup') {
-      assert.deepEqual(args, { work: norton, browseSections: true });
-      uri = section(norton, 'norton-fixture');
-    } else if (name === 'primary_source_search') {
+      const keys: Record<string,string> = {'westminster-confession':'3','council-of-trent':'34','formula-of-concord':'pages-515-532','luther-bondage-of-the-will':'pages-3-26'};
+      assert(keys[args.work]);
+      return response({content:[], structuredContent:{passage:{passages:[
+        {ref:args.ref, sourceUri:section(args.work, keys[args.work]),text:'one two'},
+      ]}}});
+    } else {
+      assert.equal(name, 'primary_source_search');
       const [query] = args.queries;
       assert.deepEqual(query, { id: 'scope', work: query.work, match: 'all_terms', limit: 8,
-        providers: ['local'], text: query.work === wesley ? 'salvation by faith' : 'latine maister caluin' });
-      uri = query.work === wesley ? section(wesley, 'sermon-01') : section(norton, 'norton-fixture');
-    } else {
-      assert.equal(name, 'historical_hierarchy_lookup');
-      uri = aquinasUri;
+        providers: ['local'], text: query.work === wesley ? 'salvation by faith' : 'penal substitution' });
+      if(query.work==='heidelberg-catechism')return response({content:[],structuredContent:{queries:[{providers:[
+        {provider:'local',notices:['Vocabulary expansion: bore wrath'],hits:[{locator:{uri:section(query.work,'37')}}]},
+      ]}]}});
+      assert.equal(query.work,wesley);
+      uri = section(wesley,'sermon-01');
     }
     return response({ content: [], structuredContent: { resource: { uri } } });
   };
@@ -129,20 +132,21 @@ export async function rehearseHostedRecovery(input: {
   assert.equal(physicalChecks.length, 1);
   const source = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   const { assignments } = read(authority).authorization;
+  const bindings = { preview: POLICY.serving().predecessors.preview, production: TARGETS.production };
   const previous = { databaseId: assignments.production.databaseId, databaseName: 'theologai-production-20260811-schema0009-a' };
   const baselineSource = POLICY.serving().productionSource;
   write(join(work, 'provider.json'), {
-    source, role: 'production', assignments, bindings: TARGETS, production_tag: baselineSource, ambiguous: false,
-    inventory: [TARGETS.preview, TARGETS.production, previous].map(db => ({ uuid: db.databaseId, name: db.databaseName })),
+    source, role: 'production', assignments, bindings, production_tag: baselineSource, ambiguous: false,
+    inventory: [bindings.preview, bindings.production, previous].map(db => ({ uuid: db.databaseId, name: db.databaseName })),
   });
   write(join(work, 'production-baseline.json'), {
-    productionSource: baselineSource, requireVersionTag: true, targets: { preview: TARGETS.preview, production: previous },
+    productionSource: baselineSource, requireVersionTag: true, targets: { preview: bindings.preview, production: previous },
     productionAssignment: { ...previous, versionId: assignments.production.versionId, deploymentId: assignments.production.deploymentId },
   });
   write(join(work, 'verified-preview.json'), assignments.preview);
   const config = (role: 'production' | 'preview') => '[[%PREFIX%d1_databases]]\n'
-    + 'binding = "THEOLOGAI_DB"\ndatabase_name = "' + TARGETS[role].databaseName
-    + '"\ndatabase_id = "' + TARGETS[role].databaseId + '"\nmigrations_dir = "migrations"\n';
+    + 'binding = "THEOLOGAI_DB"\ndatabase_name = "' + bindings[role].databaseName
+    + '"\ndatabase_id = "' + bindings[role].databaseId + '"\nmigrations_dir = "migrations"\n';
   const toml = 'name = "theologai"\n' + config('production').replace('%PREFIX%', '')
     + '[env.preview]\nname = "theologai-preview"\n' + config('preview').replace('%PREFIX%', 'env.preview.');
   writeFileSync(join(work, 'corpus-wrangler.toml'), toml);

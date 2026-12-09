@@ -15,7 +15,8 @@ function serving(root = join(__dirname, '../..')) {
   if (!/^[0-9a-f]{40}$/.test(value.productionSource) || !roles.every(role =>
     validTarget(value.targets?.[role]) && validTarget(value.predecessors?.[role]) &&
     uuid.test(value.predecessors[role].deploymentId) && uuid.test(value.predecessors[role].versionId)
-  ) || value.targets.preview.databaseId === value.targets.production.databaseId) {
+  ) || (value.targets.preview.databaseId === value.targets.production.databaseId)
+    !== (value.targets.preview.databaseName === value.targets.production.databaseName)) {
     throw Error('Corpus policy refused: exact reviewed target and predecessor declarations');
   }
   return value;

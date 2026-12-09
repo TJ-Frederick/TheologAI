@@ -141,6 +141,7 @@ interface RemoteD1ReadinessOptions {
    * workflows continue to use their reviewed configuration.
    */
   configPath?: string;
+  pacedCandidate?: true;
 }
 
 interface ReadinessReceiptComponent {
@@ -730,13 +731,47 @@ function writeReadinessReceipt(path: string, receipt: RemoteD1ReadinessReceipt):
   writeFileSync(path, `${JSON.stringify(receipt, null, 2)}\n`, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
 }
 
+// Schema-column probes only inspect table metadata. Keep scans and integrity checks
+// in separate D1 requests so one expensive predicate cannot exhaust another's CPU.
+function runCandidateReadinessBatches(read: (sql: string) => unknown): void {
+  const contract = buildD1ReadinessQueryContract(MANIFEST.expectedCounts);
+  let offset = 0;
+  while (offset < contract.checks.length) {
+    const start = offset++;
+    while (offset < contract.checks.length && offset - start < 16
+      && contract.checks[start]!.id.startsWith('schema.columns.')
+      && contract.checks[offset]!.id.startsWith('schema.columns.')) offset++;
+    const checks = contract.checks.slice(start, offset);
+    const sql = assertD1ReadinessSqlByteBound('primary', [
+      buildD1ReadinessChecksCte({ ...contract, checks }),
+      'SELECT check_name, passed FROM readiness_checks ORDER BY check_name;',
+    ].join('\n'));
+    const expected = checks.map(check => check.id).sort();
+    const page = parseHistoricalTransform8D1Page(String(read(sql)));
+    if (page.rows.length !== expected.length) throw new Error(`Incomplete readiness batch at ${checks[0]!.id}`);
+    for (const [index, result] of page.rows.entries()) {
+      const row = result as { check_name?: unknown; passed?: unknown } | null;
+      if (row?.check_name !== expected[index] || row?.passed !== 1) {
+        throw new Error(`D1 readiness check failed: ${expected[index]}`);
+      }
+    }
+  }
+}
+
 export function runRemoteD1ReadinessCheck(
   options: RemoteD1ReadinessOptions,
   execute: ReadinessCommandExecutor = execFileSync,
+  pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); },
 ): RemoteD1ReadinessReceipt {
   const wrangler = options.wrangler ?? join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
   const cwd = options.cwd ?? ROOT;
-  const executeSql = (sql: string, capture = false): unknown => {
+  // The final seed file rebuilds full-text indexes on this same D1.
+  let nextDelayMs = 12_000;
+  const executeSql = (sql: string, capture = false, delayAfterMs = 1_500): unknown => {
+    if (options.pacedCandidate) {
+      pause(nextDelayMs);
+      nextDelayMs = delayAfterMs;
+    }
     const args = [wrangler, 'd1', 'execute', options.database, '--remote', '--command', sql, '--json'];
     if (options.env) args.push('--env', options.env);
     if (options.configPath) args.push('--config', options.configPath);
@@ -744,7 +779,8 @@ export function runRemoteD1ReadinessCheck(
   };
 
   try {
-    executeSql(buildD1ReadinessSql(MANIFEST.expectedCounts));
+    if (options.pacedCandidate) runCandidateReadinessBatches(sql => executeSql(sql, true, 12_000));
+    else executeSql(buildD1ReadinessSql(MANIFEST.expectedCounts));
     const audit = auditHistoricalTransform8Authority(ROOT, sql => {
       const result = executeSql(sql, true);
       return parseHistoricalTransform8D1Page(
@@ -768,6 +804,7 @@ export function runRemoteD1ReadinessCheck(
       database: options.database, env: options.env, transform8: audit, transform9: transform9Audit, aquinas,
     });
   } catch (primaryError) {
+    if (options.pacedCandidate) throw primaryError;
     process.stderr.write('Primary D1 readiness gate failed; requesting failed-check diagnostics.\n');
     try {
       executeSql(buildD1ReadinessDiagnosticSql(MANIFEST.expectedCounts));

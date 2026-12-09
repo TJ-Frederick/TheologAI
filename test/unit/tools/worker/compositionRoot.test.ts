@@ -1,6 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createSimpleD1 } from '../../../helpers/mockD1.js';
 
+it('restricts corpus SQL to one read statement, including recursive queries', async () => {
+  const { readOnlyCorpus } = await import('../../../../src/tools/worker/index.js');
+  const prepare = vi.fn();
+  const db = readOnlyCorpus({prepare});
+  db.prepare('SELECT * FROM documents WHERE id = ?');
+  db.prepare('WITH RECURSIVE chain AS (SELECT 1) SELECT * FROM chain');
+  for (const sql of ['DELETE FROM documents', 'WITH t AS (SELECT 1) UPDATE documents SET id = 1',
+    'SELECT 1; INSERT INTO documents VALUES (1)', 'PRAGMA writable_schema=1', 'REPLACE INTO documents VALUES (2)']) {
+    expect(() => db.prepare(sql)).toThrow('read-only');
+  }
+  expect(prepare).toHaveBeenCalledTimes(2);
+  expect(Object.keys(db)).toEqual(['prepare']);
+});
+
 const primarySourceMocks = vi.hoisted(() => ({
   search: vi.fn().mockResolvedValue({
     provider: 'ccel_live', status: 'no_results', searched: true, page: 1,

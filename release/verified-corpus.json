@@ -1,0 +1,231 @@
+{
+  "liveControlReserve": 99989,
+  "releasePolicy": "corpus.v1",
+  "schemaVersion": "theologai-fresh-complete-corpus-proof.v1",
+  "role": "preview",
+  "accountId": "0594ed1e4c9fe35ab7d9f47991e99f3e",
+  "databaseName": "theologai-preview-20261204-historical-228-a",
+  "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824",
+  "sourceCommit": "0f7262dacc9d5ea1a464402fb51948889a5dc524",
+  "sourceTree": "f37283ff5d44560659baf4fb9b7a02fe3fe73338",
+  "corpusIdentity": "d9c0e2d1669ee9b8e7547c30f1655cc24354702c60d108a7412297ac9f52c40c",
+  "schema": "0011_historical_passage_index",
+  "startedAt": "2026-12-05T00:36:09.394Z",
+  "completedAt": "2026-12-05T01:16:50.144Z",
+  "sourcePlanSha256": "3a7d16b50fa76c114a157eb702e952079fc7f99408389c3e1617cd81f6446b85",
+  "approvalSha256": "481bf6c4380256845ad5795d713d1a4c12bbe751e9a123a809e75b3a45a128ca",
+  "operationalAssumption": "owner_reserves_target_data_writes_during_proof_not_an_enforced_provider_lease",
+  "proof": {
+    "method": "fresh_complete_cells_physical_and_rank1_fts.v1",
+    "tables": {
+      "cross_references": {
+        "rows": 344799,
+        "sha256": "27251a2b645757d89975fa69af5bb163a9a7fba51d0ddedabd9af712e83b9766"
+      },
+      "document_sections": {
+        "rows": 5929,
+        "sha256": "d25595bd621010355e3b80a3a6f26600d359a7c09f645678ba312d3739f124d0"
+      },
+      "documents": {
+        "rows": 41,
+        "sha256": "48e905e733d0dc0ae16f09298e8869d8ef762bfc05312a4724909054383826a8"
+      },
+      "historical_corpus_seal": {
+        "rows": 1,
+        "sha256": "044db2054455b04e8f4ff2c564106118bfbba8e55c30dd8a87dda5f78de9ed4b"
+      },
+      "historical_document_delivery_profiles": {
+        "rows": 41,
+        "sha256": "062288f5a4c4d5ddcdab13b9602474b7de4e97fa7a69974f405471d0354b89b1"
+      },
+      "historical_edition_hierarchies": {
+        "rows": 1,
+        "sha256": "14f9599a8f769ebf0a135cf06e3718043a6f5c035883fb1351bc404e49bd7f69"
+      },
+      "historical_edition_hierarchy_bodies": {
+        "rows": 3184,
+        "sha256": "ece924478b01cec9af033f639384772b5f8c80b32db0a984d537fea7fd3e5eb0"
+      },
+      "historical_edition_hierarchy_nodes": {
+        "rows": 3185,
+        "sha256": "6fe68022f12f1703783411a9a75a4d81dc5d883437308fc3f018681fd8a9a83c"
+      },
+      "historical_edition_sections": {
+        "rows": 2875,
+        "sha256": "5bac427dab6f0b515c632b5d77d0e1cf76cfd21aeca28b576488ef381f025367"
+      },
+      "historical_editions": {
+        "rows": 25,
+        "sha256": "d00e0933e5778ab1818139555989ccd1c18d7d118856a7d8a6f3d30ef73c315c"
+      },
+      "historical_hierarchy_publications": {
+        "rows": 1,
+        "sha256": "4fee5f93965bba967227964c34e7a6708f58fe85c07e6bc3567b8f891f1480cf"
+      },
+      "historical_passages": {
+        "rows": 30847,
+        "sha256": "eafc603c7a0675ef5280f8416b4cc8c1f6477ca9276131f9f8c15de8184e1a93"
+      },
+      "historical_scripture_citations": {
+        "rows": 12173,
+        "sha256": "92eb8e989efd3b50588242139b12f910199a03da625de30f73b366a85ec7b37f"
+      },
+      "historical_section_aliases": {
+        "rows": 2821,
+        "sha256": "51586ee04ad48eb811567f5351086c13ad44a6170b745448dfc7cffcd29c8d01"
+      },
+      "historical_section_identities": {
+        "rows": 5929,
+        "sha256": "bec3294a6aa2f8c0f248a08bee68a309d852778abec83c5d4ba355c81eeefc78"
+      },
+      "historical_sectioned_publications": {
+        "rows": 0,
+        "sha256": "eb3e63a656becc8f2b8331c8757306b2f120d88b3b9a2896d518607322501393"
+      },
+      "historical_source_artifacts": {
+        "rows": 53,
+        "sha256": "4c5a531d55cc29dbf24f9588905fddd0f3c6aa6ed72d051405d63235c4b11ade"
+      },
+      "historical_source_packs": {
+        "rows": 6,
+        "sha256": "0c5df5bb5d33e71fdd88e4758db035ec63bebfff8bb1cdd3095a177deb38ccc0"
+      },
+      "historical_works": {
+        "rows": 25,
+        "sha256": "b8a96acb641bf52a80ec1519737b0f409cd4afdf2570c6797748515c28c1d207"
+      },
+      "morph_codes": {
+        "rows": 20,
+        "sha256": "2ed77174eff55db93486c7513320292f1b693b242ecb2fe4799f3647f7e709ab"
+      },
+      "morphology": {
+        "rows": 447748,
+        "sha256": "71520c27fc722c2a0f5397139a1fb2bd8872a1e3d016156bbf500be7388bbb72"
+      },
+      "stepbible_lexicons": {
+        "rows": 19570,
+        "sha256": "f8936515ec99c5804b15a76777566bf4f53becb2cab936f00e7a390dcc44727e"
+      },
+      "strongs": {
+        "rows": 14298,
+        "sha256": "cbc8c382b248403e7b660141f17b62c66a733087127dfdc2509505aab0ef1fe1"
+      },
+      "strongs_book_stats": {
+        "rows": 57781,
+        "sha256": "14603215e51fd53ff5a193e7e7cf181f1d0ce72fa9ac014d17ebc0c99db0fe87"
+      },
+      "strongs_form_stats": {
+        "rows": 138293,
+        "sha256": "07413ba6712a6488762a9146fe04ff9a205bb698c4b78857f407887b11b7278f"
+      },
+      "strongs_fts": {
+        "rows": 14298,
+        "sha256": "1df5dc89ed089cc5f0c9f664df67db0a180881795bb19aeeb2403aae58dd899d"
+      },
+      "strongs_usage_stats": {
+        "rows": 13836,
+        "sha256": "8d57e10374cf5e8cd2f1431cc1bf287dc11885322e9b1c6c2963b7e96889f8bb"
+      },
+      "theologai_metadata": {
+        "rows": 2,
+        "sha256": "486061aa89ef175acb8b2e7b37bb25a0ce3ef2598fc55d8ed7f04306bccb42e2"
+      },
+      "ubs_parallel_groups": {
+        "rows": 2193,
+        "sha256": "39bee8902f787d4c8d689042cc1fcb8be1ac9ca12c0cc86658b48ccff2bd9f39"
+      },
+      "ubs_parallel_members": {
+        "rows": 5266,
+        "sha256": "54ec2ac9342551865fa234e07b7153013d7638d3085ead59b5cc41d6f277a8c3"
+      },
+      "ubs_parallel_segments": {
+        "rows": 5276,
+        "sha256": "598341e7f8aa6ec713bb20b314594c1829570b1a93d2e7c6b098005ab2040b84"
+      },
+      "ubs_parallel_sources": {
+        "rows": 1,
+        "sha256": "1975421c9eaac9a1c8ea858705661a1c4eea2f3c0457feffea24bbdcf933040f"
+      },
+      "ubs_semantic_artifacts": {
+        "rows": 1,
+        "sha256": "2f3d2159f3846b2d9498d9bbe75ea4d6bb5888be3393fdd6bce98489aeaaae86"
+      },
+      "ubs_semantic_domains": {
+        "rows": 411,
+        "sha256": "976fc098da06e15db83bf0716e5c1f9af02290099e6480721fc47ec56b034ffd"
+      },
+      "ubs_semantic_entries": {
+        "rows": 8285,
+        "sha256": "fef33cea7f94ab065259a6148c98292da0b6e5ff6d966ef8f99da087341f1acc"
+      },
+      "ubs_semantic_entry_identities": {
+        "rows": 9981,
+        "sha256": "263ce95728a5cb45ead62bd8e5155817d0c3a228f0a2f0277bee5a05a65d1823"
+      },
+      "ubs_semantic_normalized_coordinates": {
+        "rows": 250393,
+        "sha256": "39fd973d1181f8827970a51c2c7f32e653c121aff421a8aa1376874e56f804ab"
+      },
+      "ubs_semantic_reference_evidence": {
+        "rows": 249901,
+        "sha256": "df1ad5d0f4cdde1bba8983981ab8e63d04f1144104b26133667413098cd67ceb"
+      },
+      "ubs_semantic_sense_domains": {
+        "rows": 15361,
+        "sha256": "bce82646d825e3d02fa34e355e1a5aa87d57d4d2be681a361f2da46a9603b345"
+      },
+      "ubs_semantic_senses": {
+        "rows": 15123,
+        "sha256": "f88fe2a340bfa4ef3e011eb41d23f0cd4b60af6048da555f1c1c8f8e69b0d779"
+      },
+      "ubs_semantic_sources": {
+        "rows": 2,
+        "sha256": "2013d8e0de5eea13b7449318efdf8c5da02b125388f7d67e96c9d2217504d98e"
+      }
+    },
+    "catalogSha256": "0cc03cc39082781cc885855d0ffdd4f9a745281a9407e5796844a03c5bf07bfc",
+    "ledgerSha256": "e29d7011cff2097292c8ca38d9baa4156153cf2ce240ba3409b837750d118ee6",
+    "foreignKeys": {
+      "method": "local_clean_raw_schema_plus_all_child_parent_cells",
+      "witnessSha256": "210de0b6cc3c66d9de6a0779a35a33e0db9926686f60dc85e5092bd5c2ab7936"
+    },
+    "quickCheck": "ok",
+    "ftsIntegrity": [
+      "strongs_fts",
+      "sections_fts",
+      "historical_edition_sections_fts",
+      "historical_edition_hierarchy_bodies_fts"
+    ],
+    "sourceRows": 1679976
+  },
+  "controls": [
+    {
+      "role": "production",
+      "deploymentId": "82e66187-5fa4-4aa7-b80f-878814426b20",
+      "versionId": "6079270a-99aa-4c47-98d7-623ddaeeb260",
+      "databaseId": "74f456e2-6951-4003-bb6f-91951342bf8f"
+    },
+    {
+      "role": "preview",
+      "deploymentId": "9b67c85b-81bf-45c8-b6b3-b1fcd74a47f9",
+      "versionId": "d3f1b4e5-0721-4b3f-92a9-a5c96258a547",
+      "databaseId": "62b871a6-5b4d-4d9b-8f52-301f6c878f48"
+    },
+    {
+      "kind": "unbound-corpus",
+      "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824",
+      "inventorySha256": "ce5b22fb478b727cce46d86f4759b4bf2e1e9c601885da4177deaba5c0b6fd65"
+    }
+  ],
+  "controlsUnchanged": true,
+  "readBudget": 3650000,
+  "metering": {
+    "rowsRead": 3426984,
+    "rowsWritten": 4,
+    "requests": 3439,
+    "retries": 1,
+    "unknownAttempts": 1,
+    "integrityCommands": 4
+  },
+  "operatorIntegritySha256": "3f9677f87a30e6796506522c44d93636d7284af04603d4508eae3e0c08e74f1c"
+}

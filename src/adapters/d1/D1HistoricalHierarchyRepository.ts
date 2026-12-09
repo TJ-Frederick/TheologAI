@@ -120,7 +120,7 @@ function maxDepth(value: HistoricalHierarchyProfile): number {
 
 /** Not exported from Worker composition; this is a deferred persistence seam. */
 export class D1HistoricalHierarchyRepository implements IHistoricalHierarchyRepository {
-  constructor(private readonly db: D1Database) {}
+  constructor(private readonly db: Pick<D1Database, 'prepare'>) {}
 
   async getHierarchyProfile(hierarchyId: string): Promise<HistoricalHierarchyProfile | undefined> {
     const row = await this.db.prepare(`SELECT ${PROFILE_COLUMNS} FROM historical_edition_hierarchies WHERE hierarchy_id = ?`).bind(hierarchyId).first<Record<string, unknown>>();

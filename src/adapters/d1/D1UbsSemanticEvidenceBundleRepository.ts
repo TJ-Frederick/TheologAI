@@ -10,7 +10,7 @@ import type {
 } from '../../kernel/ubsSemanticEvidenceBundle.js';
 
 export class D1UbsSemanticEvidenceBundleRepository implements IUbsSemanticEvidenceBundleRepository {
-  constructor(private readonly db: D1Database) {}
+  constructor(private readonly db: Pick<D1Database, 'prepare'>) {}
 
   async getSemanticEvidenceBundle(
     query: Readonly<UbsSemanticEvidenceBundleRepositoryQuery>,

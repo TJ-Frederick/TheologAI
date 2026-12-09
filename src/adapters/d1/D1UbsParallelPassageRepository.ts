@@ -28,7 +28,7 @@ interface SourceRow {
 interface CursorBoundaryRow { cumulative_group_count: number | string; boundary_group_count: number | string }
 
 export class D1UbsParallelPassageRepository implements ISourceAttestedParallelRepository {
-  constructor(private readonly db: D1Database) {}
+  constructor(private readonly db: Pick<D1Database, 'prepare'>) {}
 
   async getProvenance(): Promise<Readonly<ParallelSourceProvenance>> {
     const row = await this.db.prepare(

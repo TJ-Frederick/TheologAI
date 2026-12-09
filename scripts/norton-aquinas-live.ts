@@ -4,7 +4,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { POLICY, TARGETS, classifyApplicationRelease } from './application-release-policy.mjs';
-import { requireOperatorChallenge, requireLiveOperatorGate, transportAuthorization, verifyOperatorEnvelope } from './operator-corpus-proof.js';
+import { requireOperatorChallenge, requireLiveOperatorGate, transportAuthorization, verifyCutoverEnvelope } from './operator-corpus-proof.js';
 import { CorpusProofTransport } from './corpus-proof-transport.js';
 import { captureCorpusUsage } from './corpus-release-control.js';
 import { createCorpusApi } from './corpus-release-api.js';
@@ -41,10 +41,10 @@ function readCutoverProof(input: CorpusLiveInput) {
   check(challenge.role === input.role && challenge.sourcePlanSha256 === input.planSha256, 'original proof role and plan');
   check(process.env.GITHUB_RUN_ID === challenge.runId && process.env.GITHUB_RUN_ATTEMPT === '1'
     && process.env.GITHUB_EVENT_NAME === challenge.eventName && process.env.GITHUB_REF === challenge.ref, 'original protected operation');
-  const envelope = verifyOperatorEnvelope(json(join(input.outputDirectory, 'operator-proof-envelope.json')), challenge, plan);
+  const journal = readFileSync(input.receiptFile + '.events.jsonl');
+  const envelope = verifyCutoverEnvelope(json(join(input.outputDirectory, 'operator-proof-envelope.json')), challenge, plan, journal);
   const receiptBytes = readFileSync(input.receiptFile);
   const receipt = JSON.parse(receiptBytes.toString());
-  const journal = readFileSync(input.receiptFile + '.events.jsonl');
   check(JSON.stringify(receipt) === JSON.stringify(envelope.receipt) && sha(journal) === envelope.journalSha256, 'retained proof and journal');
   const target = TARGETS[input.role];
   const closingInventory = journal.toString().trim().split('\n').reverse().map(line => JSON.parse(line)).find(event =>

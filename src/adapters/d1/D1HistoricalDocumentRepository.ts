@@ -36,7 +36,7 @@ const DOCUMENT_CATALOG_SQL = `SELECT d.id AS id, d.title, d.type, d.date, d.meta
   ORDER BY d.title, d.id`;
 
 export class D1HistoricalDocumentRepository implements IHistoricalDocumentRepository {
-  constructor(private db: D1Database) {}
+  constructor(private db: Pick<D1Database, 'prepare'>) {}
 
   async passageWindow(work: string, ref: string, radius: number) {
     return (await this.db.prepare(passageWindowSql(work, ref)).bind(radius, radius, work, ref).all<HistoricalPassage>()).results;

@@ -186,6 +186,9 @@ case "$phase" in
         .databaseName == $own[0].candidateD1.databaseName and .sourcePlanSha256 == $plan and
         .controlsUnchanged == true
       ' "$evidence/corpus-readiness.json" > /dev/null || refuse 'complete readiness evidence no longer matches the approved target'
+      if jq -e '.authorization.scope == "promote-verified-preview"' "$RUNNER_TEMP/operator-authorization.json" >/dev/null; then
+        npx --no-install tsx scripts/operator-corpus-proof.ts check-promotion
+      fi
     fi
     test ! -e "$work/mutation-started" || refuse 'mutating request was already attempted'
     # Preserve the existing secret bindings without reading or rotating values.

@@ -81,6 +81,7 @@ describe('Transform 9 ordered authority audit', () => {
       expect(projectionQueries).toHaveLength(45);
       expect(projectionQueries.every(query => query.includes(`LIMIT ${HISTORICAL_TRANSFORM9_AUTHORITY_PAGE_SIZE}`))).toBe(true);
       expect(projectionQueries.every(query => query.includes('LEFT JOIN sections_fts runtime_fts'))).toBe(true);
+      expect(projectionQueries.every(query => query.includes('edition_fts.rowid = edition.rowid'))).toBe(true);
 
       withinSavepoint(database, () => {
         // No matching identity/profile/FTS row is created. A join-driven audit
