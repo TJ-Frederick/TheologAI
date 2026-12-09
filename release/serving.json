@@ -1,6 +1,13 @@
 {
   "productionSource": "9e479e723d96a12c61063e28781f084f0b574fb6",
   "productionRunNumber": 150,
+  "verifiedCorpus": {
+    "runId": "47453232940",
+    "artifactId": "15906940295",
+    "artifactDigest": "sha256:eac1bb5d01e7f64475b659713f91d7f12fba012474f52a0ec9bd072c31347121",
+    "receiptSha256": "fdcc6c04aeb56d3e7fd9addc62e328b21f644922191a69c71b1b1d43e0c5a08b",
+    "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824"
+  },
   "targets": {
     "preview": {
       "databaseName": "theologai-preview-20261204-historical-228-a",

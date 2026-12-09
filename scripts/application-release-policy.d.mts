@@ -5,7 +5,7 @@ export const TARGETS: Readonly<Record<Role, Target>>;
 export const POLICY: {
   policy: 'corpus.v1'; account: string; hardReadCap: number; accountReadCeiling: number;
   uncertaintyMargin: number; controlReads: number; uuid: RegExp;
-  serving(root?: string): {productionSource: string; targets: Record<Role, Target>; predecessors: Record<Role, Target & {deploymentId: string; versionId: string}>};
+  serving(root?: string): {verifiedCorpus?: {runId:string; artifactId:string; artifactDigest:string; receiptSha256:string; databaseId:string}; productionSource: string; targets: Record<Role, Target>; predecessors: Record<Role, Target & {deploymentId: string; versionId: string}>};
 };
 export function classifyApplicationRelease(root: string): {
   schemaVersion: string; releasePolicy: 'corpus.v1'; sourceCommit: string; sourceTree: string;
@@ -18,3 +18,4 @@ export function verifyFreshCorpusReceipt(value: unknown, expected: {
   role: Role; sourceCommit: string; sourceTree: string; sourcePlanSha256: string; tables: unknown;
   foreignKeyWitnessSha256: string; ledgerSha256: string; corpusIdentity: string; schema: string; readBudget: number; liveControlReserve: number;
 }, now?: number): unknown;
+export function verifyCorpusEvidence(value: unknown, expected: Parameters<typeof verifyFreshCorpusReceipt>[1]): unknown;

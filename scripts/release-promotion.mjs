@@ -13,6 +13,15 @@ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const roles = ['preview', 'production'];
 const releaseOperations = new Set([
   'release/serving.json',
+  'release/verified-corpus.json',
+  '.github/actions/operator-corpus-proof/action.yml',
+  '.github/scripts/operator-authorization.cjs',
+  '.github/scripts/corpus-policy.cjs',
+  '.github/scripts/verify-release-operation.ts',
+  'scripts/application-release-policy.mjs',
+  'scripts/application-release-policy.d.mts',
+  'scripts/operator-corpus-proof.ts',
+  'scripts/corpus-proof-transport.ts',
   '.github/scripts/production-baseline.cjs',
   '.github/scripts/release-workers.sh',
   '.github/workflows/deploy.yml',

@@ -7,14 +7,15 @@ import { copyFileSync, appendFileSync, closeSync, existsSync, lstatSync, openSyn
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ACCOUNT, POLICY, TARGETS, verifyFreshCorpusReceipt } from './application-release-policy.mjs';
+import Database from 'better-sqlite3';
+import { ACCOUNT, POLICY, TARGETS, verifyCorpusEvidence, verifyFreshCorpusReceipt } from './application-release-policy.mjs';
 import {selectReleaseProofPolicy,requireSameReleasePolicy} from '../.github/scripts/release-proof-policy.mjs';
 import { runFreshApplicationCorpusCheck } from './application-corpus-check.js';
 import { captureCorpusUsage } from './corpus-release-control.js';
 import { createCorpusApi } from './corpus-release-api.js';
 import { CorpusProofTransport, type ProtectedCorpusAdmission } from './corpus-proof-transport.js';
 
-import { ALL_FTS, type ProofQuery } from './corpus-source-proof.js';
+import { ALL_FTS, verifyCorpusIdentity, type ProofQuery } from './corpus-source-proof.js';
 
 const authority = createRequire(import.meta.url)('../.github/scripts/operator-authorization.cjs');
 const check = (v: unknown, reason: string): void => { if (!v) throw Error('Operator corpus proof refused: ' + reason); };
@@ -100,10 +101,41 @@ export function operatorApproval(c: OperatorChallenge) {
     databaseId:TARGETS[c.role].databaseId, sourceCommit:c.sourceCommit, sourceTree:c.sourceTree,
     expiresAt:c.expiresAt, maxReads:c.hardReadCap, reservedReads:c.reservedReads, integrityCommands:4, exclusiveDataWritesDuringProof:true};
 }
+export function verifiedCorpus(plan: any, ledgerSha256: string) {
+  const pin = POLICY.serving().verifiedCorpus;
+  const bytes = readFileSync('release/verified-corpus.json');
+  if (!pin || pin.databaseId !== TARGETS.preview.databaseId || sha(bytes) !== pin.receiptSha256)
+    throw Error('Verified corpus receipt differs from the reviewed artifact');
+  const prior = JSON.parse(bytes.toString());
+  verifyCorpusEvidence(prior, {
+    role:'preview', sourceCommit:prior.sourceCommit, sourceTree:prior.sourceTree, sourcePlanSha256:prior.sourcePlanSha256,
+    tables:plan.expected.digests, foreignKeyWitnessSha256:plan.expected.foreignKeyWitnessSha256,
+    corpusIdentity:plan.corpusIdentity, schema:plan.classification.schema, ledgerSha256,
+    readBudget:prior.readBudget, liveControlReserve:prior.liveControlReserve,
+  });
+  check(prior.startedAt.slice(0,10) === prior.completedAt.slice(0,10) && prior.metering.rowsWritten === 4,
+    'complete verification day');
+  return {pin, prior};
+}
+
 export function verifyOperatorEnvelope(input: unknown, expectedChallenge: unknown, plan: any, now = Date.now()) {
   const c = requireOperatorChallenge(expectedChallenge, now); const e = object(input);
   check(plan.classification?.sourceCommit === c.sourceCommit && plan.classification?.sourceTree === c.sourceTree
     && integer(plan.readBudget) && plan.readBudget >= c.reservedReads && plan.integrityCommands === 4, 'complete source plan');
+  if (c.authorization.authorization.scope === 'reuse-verified-corpus') {
+    const {pin, prior} = verifiedCorpus(plan, c.authorization.authorization.expectedLedgerSha256);
+    const r = object(e.receipt);
+    check(JSON.stringify(e.challenge) === JSON.stringify(c) && hex(e.journalSha256,64)
+      && r.schemaVersion === 'theologai-corpus-continuity.v1' && r.verifiedReceiptSha256 === pin.receiptSha256
+      && r.role === 'preview' && r.databaseId === prior.databaseId && r.databaseName === prior.databaseName
+      && r.sourcePlanSha256 === c.sourcePlanSha256 && r.proof.ledgerSha256 === prior.proof.ledgerSha256
+      && r.proof.catalogSha256 === prior.proof.catalogSha256 && r.controlsUnchanged === true
+      && r.metering.requests === 3 && integer(r.metering.rowsRead) && r.metering.rowsRead <= c.reservedReads
+      && r.metering.rowsWritten === 0 && r.metering.integrityCommands === 0
+      && Date.parse(r.completedAt) >= Date.parse(c.createdAt) && Date.parse(r.completedAt) <= now + 30000,
+      'read-only corpus continuity');
+    return e;
+  }
   check(Object.keys(e).sort().join(',') === ['schemaVersion','challenge','receipt','journalSha256','budget'].sort().join(',')
     && e.schemaVersion === 'theologai-operator-corpus-envelope.v1', 'envelope shape');
   check(JSON.stringify(e.challenge) === JSON.stringify(c) && hex(e.journalSha256,64), 'challenge/nonce binding');
@@ -153,8 +185,8 @@ export function promotedReceipt(c: OperatorChallenge, plan: any, original: any, 
   const previewPlan = {...plan, classification:{...plan.classification, sourceCommit:head}};
   check(sha(JSON.stringify(previewPlan, null, 2) + '\n') === prior.sourcePlanSha256,
     'only the merge commit may differ');
-  verifyOperatorEnvelope(original, prior, previewPlan, now);
-  check(sha(journal) === original.journalSha256 && original.receipt.databaseId === grant.databaseId
+  verifyCutoverEnvelope(original, prior, previewPlan, journal, now);
+  check(original.receipt.databaseId === grant.databaseId
     && original.receipt.proof.ledgerSha256 === grant.expectedLedgerSha256, 'preview proof identity');
   const before = previous.assignments.production;
   const current = grant.assignments.production;
@@ -178,9 +210,20 @@ export function promotedReceipt(c: OperatorChallenge, plan: any, original: any, 
   };
 }
 
-export function verifyCutoverEnvelope(input: unknown, challenge: OperatorChallenge, plan: any, journal: Buffer) {
+export function verifyCutoverEnvelope(input: unknown, challenge: OperatorChallenge, plan: any, journal: Buffer, now = Date.now()) {
   if (challenge.authorization.authorization.scope !== 'promote-verified-preview') {
-    return verifyOperatorEnvelope(input, challenge, plan);
+    const envelope = verifyOperatorEnvelope(input, challenge, plan, now);
+    check(sha(journal) === envelope.journalSha256, 'verified journal digest');
+    if (challenge.authorization.authorization.scope === 'reuse-verified-corpus') {
+      const entries = journal.toString().trim().split('\n').map(line => JSON.parse(line));
+      const usage = entries.filter(e => e.kind === 'complete-bound-preview-inventory').at(-1)?.capture.exclusiveUsage;
+      const {prior} = verifiedCorpus(plan, challenge.authorization.authorization.expectedLedgerSha256);
+      const expectedWrites = prior.completedAt.slice(0,10) === challenge.accountReadCeilingDay ? prior.metering.rowsWritten : 0;
+      check(usage?.databaseId === prior.databaseId && usage.candidate.rowsWritten === expectedWrites
+        && entries.some(e => e.kind === 'verified-write-history' && e.databaseId === prior.databaseId),
+        'continuity closing inventory');
+    }
+    return envelope;
   }
   const envelope = object(input);
   const expected = promotedReceipt(challenge, plan, envelope.preview, journal);
@@ -468,7 +511,7 @@ async function main() {
     const midnight = Date.parse(new Date(now).toISOString().slice(0,10)+'T00:00:00Z') + 86_400_000;
     check(Date.parse(authorization.authorization.expiresAt)>=now+5_400_000 && now+5_400_000<midnight,'whole authorized UTC window');
     const auth=authorization.authorization;
-    check(auth.releasePolicy === p.releasePolicy && auth.reservedReads <= p.readBudget && (auth.scope === 'promote-verified-preview' || auth.reservedReads >= Math.max(16_384,p.expected.quickCheckReadCeiling)), 'owner-bound source plan reservation');
+    check(auth.releasePolicy === p.releasePolicy && auth.reservedReads <= p.readBudget && (auth.scope !== 'new-additional-operation' || auth.reservedReads >= Math.max(16_384,p.expected.quickCheckReadCeiling)), 'owner-bound source plan reservation');
     check(process.env.GITHUB_ACTIONS==='true' && process.env.GITHUB_REPOSITORY===OPERATOR_PROOF.repository
       && process.env.GITHUB_RUN_ATTEMPT==='1' && process.env.OPERATOR_BASE_COMMIT===auth.baseCommit
       && process.env.GITHUB_EVENT_NAME===(role==='preview'?'pull_request':'workflow_dispatch')
@@ -501,6 +544,39 @@ async function main() {
       && usage.candidate.rowsWritten + usage.otherDatabases.rowsWritten <= 80_000, 'promotion headroom');
     check(Math.min(Date.parse(c.expiresAt), Date.parse(envelope.preview.challenge.expiresAt),
       Date.parse(envelope.preview.receipt.completedAt) + 3_600_000) - Date.now() >= 900_000, 'remaining live verification window');
+    return;
+  }
+  if (command === 'reuse') {
+    check(args.length === 4 && process.env.CLOUDFLARE_ACCOUNT_ID === ACCOUNT && process.env.CLOUDFLARE_API_TOKEN,
+      'protected continuity operation');
+    const [challengeFile, directory, digest, output] = args;
+    const c = requireOperatorChallenge(readJson(challengeFile!));
+    check(c.runId === process.env.GITHUB_RUN_ID && c.sourcePlanSha256 === digest
+      && c.authorization.authorization.scope === 'reuse-verified-corpus', 'authorized continuity check');
+    requireLiveOperatorGate(c);
+    const plan = verifyOperatorLocalSource(directory!, digest!);
+    const {pin, prior} = verifiedCorpus(plan, c.authorization.authorization.expectedLedgerSha256);
+    const journal = output! + '.events.jsonl';
+    const reader = new CorpusProofTransport({role:'preview', token:process.env.CLOUDFLARE_API_TOKEN!,
+      readBudget:c.reservedReads, eventFile:journal, authorization:transportAuthorization(c)});
+    await reader.start();
+    check(JSON.stringify(reader.protectedAdmission().controls) === JSON.stringify(c.admission.controls), 'continuity controls');
+    const source = new Database(resolve(directory!, 'source.db'), {readonly:true});
+    try {
+      const {catalogBefore} = await verifyCorpusIdentity(source, plan.expected, q => reader.execute(q), prior.proof.ledgerSha256);
+      check(sha(JSON.stringify(catalogBefore)) === prior.proof.catalogSha256, 'verified catalog changed');
+    } finally { source.close(); }
+    await reader.verifyWriteHistory(prior.completedAt.slice(0,10), prior.metering.rowsWritten);
+    const controls = await reader.finish();
+    requireLiveOperatorGate(c);
+    const receipt = {schemaVersion:'theologai-corpus-continuity.v1', role:c.role, ...TARGETS.preview,
+      verifiedReceiptSha256:pin.receiptSha256, verifiedRun:pin.runId, sourcePlanSha256:digest,
+      proof:{ledgerSha256:prior.proof.ledgerSha256, catalogSha256:prior.proof.catalogSha256},
+      controlsUnchanged:controls.controlsUnchanged, completedAt:new Date().toISOString(), metering:reader.metering};
+    const envelope = {challenge:c, receipt, journalSha256:sha(readFileSync(journal))};
+    verifyCutoverEnvelope(envelope, c, plan, readFileSync(journal));
+    writeFileSync(resolve(output!, '../operator-proof-envelope.json'), JSON.stringify(envelope) + '\n', {flag:'wx'});
+    writeFileSync(output!, JSON.stringify(receipt) + '\n', {flag:'wx'});
     return;
   }
   if (command === 'promote') {

@@ -7,6 +7,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createOperatorChallenge,requireOperatorChallenge,operatorApproval,promotedReceipt,verifyOperatorEnvelope,verifyOperatorIntegrity,composeReadProof,readLiveOperatorMetadata,readLiveOperatorMetadataAsync,requireLiveOperatorGate,requireLiveOperatorGateParallel,admitOperatorBudget,spentOperatorBudget,OPERATOR_PROOF as APPLICATION_OPERATOR_PROOF} from '../../../scripts/operator-corpus-proof.js';
+import {verifiedCorpus} from '../../../scripts/operator-corpus-proof.js';
+import {verifyWriteHistory} from '../../../scripts/corpus-proof-transport.js';
 import {ACCOUNT,TARGETS} from '../../../scripts/application-release-policy.mjs';
 const CORPUS = 'e'.repeat(64), SCHEMA = 'fixture';
 import {ALL_FTS} from '../../../scripts/corpus-source-proof.js';
@@ -74,13 +76,44 @@ it('promotes only the accepted preview proof under independent zero-SQL producti
   expect(promote()).toMatchObject({role:'production', previewRunId:c.runId, candidateWrites:4,
     databaseId:TARGETS.preview.databaseId, metering:{rowsRead:0, rowsWritten:0}});
   expect(() => promote(now, '456')).toThrow('lineage');
-  expect(() => promote(now, c.runId, Buffer.from('changed'))).toThrow('identity');
+  expect(() => promote(now, c.runId, Buffer.from('changed'))).toThrow('journal digest');
   expect(() => promote(now + 3_600_000)).toThrow('fresh proof time');
   expect(() => authority.requireAuthorization({...production.package.authorization, maxWrites:1},{},now)).toThrow('metadata only');
   expect(() => authority.requireAuthorization({...production.package.authorization,
     assignments:c.authorization.authorization.assignments},{},now)).toThrow('verified preview target');
   envelope.receipt.proof.ledgerSha256 = '0'.repeat(64);
   expect(() => promote()).toThrow('accounting');
+});
+
+describe('retained corpus verification', () => {
+  it('checks durable evidence against the new plan and a separate bounded grant', () => {
+    const proof = JSON.parse(readFileSync('release/verified-corpus.json','utf8'));
+    const plan = {classification:{schema:proof.schema,sourceCommit:'a'.repeat(40)},corpusIdentity:proof.corpusIdentity,
+      expected:{digests:proof.proof.tables,foreignKeyWitnessSha256:proof.proof.foreignKeys.witnessSha256}};
+    const ledger = proof.proof.ledgerSha256;
+    expect(verifiedCorpus(plan,ledger).prior.sourceCommit).toBe(proof.sourceCommit);
+    expect(() => verifiedCorpus(plan,'f'.repeat(64))).toThrow('accounting');
+    expect(() => verifiedCorpus({...plan,classification:{schema:'different'}},ledger)).toThrow('source');
+    expect(() => verifiedCorpus({...plan,corpusIdentity:'0'.repeat(64)},ledger)).toThrow('source');
+    expect(() => verifiedCorpus({...plan,expected:{...plan.expected,digests:{}}},ledger)).toThrow('table digests');
+    const grant = corpusGrant({boundPreview:true, now:start, overrides:{scope:'reuse-verified-corpus',
+      diagnosticCommands:0,maxWrites:0,reservedReads:10000,hardReadCap:10000}}).package.authorization;
+    expect(authority.requireAuthorization(grant,{},start)).toEqual(grant);
+    for (const change of [{role:'production'},{maxWrites:1},{reservedReads:10001},{diagnosticCommands:4}])
+      expect(() => authority.requireAuthorization({...grant,...change},{},start)).toThrow();
+  });
+
+  it('requires the witnessed diagnostics and rejects later writes, sampling and gaps in provenance', () => {
+    const first = '2026-12-05', last = '2026-12-09';
+    const group = (date:string, writes:number, sampleInterval=1) => ({
+      dimensions:{date},avg:{sampleInterval},sum:{rowsWritten:writes,writeQueries:writes},
+    });
+    const anchor = group(first,4);
+    expect(() => verifyWriteHistory([anchor,group(last,0)],first,last,4,2)).not.toThrow();
+    for (const entries of [[],[group(first,3)],[anchor,group(last,1)],[anchor,group(last,0,2)],[anchor,anchor]])
+      expect(() => verifyWriteHistory(entries,first,last,4,entries.length)).toThrow();
+    expect(() => verifyWriteHistory([anchor],first,last,4,1000)).toThrow();
+  });
 });
 
 describe('complete operator proof contract',()=>{

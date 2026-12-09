@@ -18,13 +18,15 @@ function authorizationDraft(expected) {
   const promotion = expected.role === 'production' && databaseId === targets.preview.databaseId;
   check(databaseId && id(expected.targetRunId) && expected.targetRunAttempt === 1, 'draft target run');
   check(['sourceCommit','sourceTree','baseCommit'].every(key => hex(expected[key],40)) && hex(expected.sourcePlanSha256,64), 'draft source identity');
+  const reuse = expected.role === 'preview' && policy.serving().verifiedCorpus?.databaseId === databaseId;
   const assignment = () => ({databaseId:null,deploymentId:null,versionId:null});
   const values = {
-    schemaVersion:'theologai-operator-authorization.v1',scope:promotion ? 'promote-verified-preview' : 'new-additional-operation',repository,ownerActorId,
+    schemaVersion:'theologai-operator-authorization.v1',scope:promotion ? 'promote-verified-preview' : reuse ? 'reuse-verified-corpus' : 'new-additional-operation',repository,ownerActorId,
     role:expected.role,pullRequestNumber:expected.pullRequestNumber,headBranch:expected.headBranch,
     sourceCommit:expected.sourceCommit,sourceTree:expected.sourceTree,baseCommit:expected.baseCommit,
     sourcePlanSha256:expected.sourcePlanSha256,targetRunId:expected.targetRunId,targetRunAttempt:expected.targetRunAttempt,
-    ...(promotion ? {reservedReads:0,hardReadCap:0,diagnosticCommands:0,maxWrites:0} : {diagnosticCommands:4,maxWrites:4}),
+    ...(promotion ? {reservedReads:0,hardReadCap:0,diagnosticCommands:0,maxWrites:0}
+      : reuse ? {reservedReads:10000,hardReadCap:10000,diagnosticCommands:0,maxWrites:0} : {diagnosticCommands:4,maxWrites:4}),
     previousReadsSpentOrReserved:0,previousWritesSpentOrReserved:0,previousDiagnosticCommands:0,
     releasePolicy:policy.policy,databaseId,assignments:{preview:assignment(),production:assignment()},
   };
@@ -34,7 +36,8 @@ function authorizationDraft(expected) {
 function requireAuthorization(a, expected = {}, now = Date.now()) {
   check(a && Object.keys(a).sort().join(',') === [...keys].sort().join(','), 'shape');
   const promotion = a.scope === 'promote-verified-preview';
-  check(a.schemaVersion === 'theologai-operator-authorization.v1' && (promotion || a.scope === 'new-additional-operation')
+  const reuse = a.scope === 'reuse-verified-corpus';
+  check(a.schemaVersion === 'theologai-operator-authorization.v1' && (promotion || reuse || a.scope === 'new-additional-operation')
     && a.releasePolicy === policy.policy && a.repository === repository && a.ownerActorId === ownerActorId
     && a.exclusiveDataWritesDuringWindow === true && a.candidateWriteJobsPaused === true && hex(a.expectedLedgerSha256,64), 'explicit new owner scope');
   check(['preview','production'].includes(a.role) && Number.isSafeInteger(a.pullRequestNumber) && a.pullRequestNumber > 0, 'role and PR');
@@ -52,7 +55,12 @@ function requireAuthorization(a, expected = {}, now = Date.now()) {
   }
   const {preview, production} = a.assignments;
   check(production.databaseId !== a.databaseId, 'active production cannot be prepared');
-  if (promotion) {
+  if (reuse) {
+    check(a.role === 'preview' && preview.databaseId === a.databaseId && policy.serving().verifiedCorpus?.databaseId === a.databaseId,
+      'verified corpus must already serve preview');
+    check(a.reservedReads === 10000 && a.hardReadCap === 10000 && a.diagnosticCommands === 0 && a.maxWrites === 0,
+      'read-only continuity budget');
+  } else if (promotion) {
     check(a.role === 'production' && targets.preview.databaseId === a.databaseId
       && preview.databaseId === a.databaseId, 'verified preview target');
     check(a.reservedReads === 0 && a.hardReadCap === 0 && a.maxWrites === 0 && a.diagnosticCommands === 0,

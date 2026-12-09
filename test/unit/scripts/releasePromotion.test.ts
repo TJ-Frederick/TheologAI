@@ -375,6 +375,8 @@ it('classifies the cumulative delta to the serving release through the actual CL
   for (const path of [
     '.github/scripts/production-baseline.cjs',
     'scripts/release-promotion.mjs',
+    'scripts/operator-corpus-proof.ts',
+    '.github/actions/operator-corpus-proof/action.yml',
     'test/fixtures/release-workers/replay.py',
     'test/unit/scripts/releasePromotion.test.ts',
     'docs/CURRENT-RELEASE.md',
