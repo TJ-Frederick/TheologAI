@@ -7,8 +7,8 @@
       "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824"
     },
     "production": {
-      "databaseName": "theologai-preview-20260811-schema0009-a",
-      "databaseId": "74f456e2-6951-4003-bb6f-91951342bf8f"
+      "databaseName": "theologai-production-20260723-a",
+      "databaseId": "3f7faa0e-689f-47aa-a601-dc662db9a6cf"
     }
   },
   "predecessors": {

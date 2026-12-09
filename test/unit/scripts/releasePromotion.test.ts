@@ -708,6 +708,7 @@ sys.stdout.buffer.write(out.getvalue())
   artifacts = [];
   expect(await resolveProductionBaseline({...args,reviewed:rebaseline})).toEqual({
     ...reviewedBaseline, productionSource:deployed, productionAssignment,
+    targets:{...reviewedBaseline.targets,production:config.targets.production},
   });
 
   history = [docs, validation];
