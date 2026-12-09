@@ -373,6 +373,8 @@ it('classifies the cumulative delta to the serving release through the actual CL
   const f = repo();
   expect(f.run('classify')).toBe('docs');
   for (const path of [
+    'AGENTS.md',
+    'CLAUDE.md',
     '.github/scripts/production-baseline.cjs',
     'scripts/release-promotion.mjs',
     'scripts/operator-corpus-proof.ts',
