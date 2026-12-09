@@ -950,7 +950,7 @@ Historical rollback records do not authorize a rollback.
   `previewMutation=false`. It proves dry-run compatibility only, not failover.
   The active D1, immediate same-D1 Worker predecessor, and two newest
   cross-schema generations remain retained; deletion is never automatic and
-  requires the documented 30-day, fresh-rehearsal, no-binding,
+  requires the documented fresh-rehearsal, no-binding,
   reconstruction, compatibility, and exact-owner gates. No cleanup is
   authorized. The 3B.1 dual-era MCP modernization is complete: protected
   preview run `33441596793` and production run `33443530427` passed against the

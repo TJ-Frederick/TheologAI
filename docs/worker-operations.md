@@ -38,7 +38,7 @@ This fresh rehearsal is satisfied only for that dated execution. A future
 rerun remains manual, main-only, protected-environment approved, and
 serialized with `deploy-production`; it must preserve the fixed target and
 re-prove all identity, readiness, compatibility, no-mutation, and hash-only
-receipt checks. The 30-day/no-active-binding/reconstruction/compatibility and
+receipt checks. The no-active-binding/reconstruction/compatibility and
 exact-owner gates still apply, and no cleanup is authorized.
 
 Provision the dedicated `CLOUDFLARE_READ_ONLY_API_TOKEN` in the protected
@@ -50,8 +50,8 @@ Cloudflare credential.
 
 Retain the active D1, immediate same-D1 Worker predecessor, and two newest
 cross-schema matched generations. Deletion is never automatic and is only
-review-eligible after two newer matched generations, a fresh rehearsal, 30
-stable days, no active bindings, reconstruction/compatibility proof, and exact
+review-eligible after two newer matched generations, a fresh rehearsal,
+no active bindings, reconstruction/compatibility proof, and exact
 owner authorization. Review quarterly with the `2026-11-15` H1 reassessment;
 H1 artifact expiry is separate.
 
@@ -589,7 +589,8 @@ Choose rollback as a matched operational decision:
    inventory to confirm which predecessor databases and Worker revisions still
    exist. If that cannot be verified, describe them as candidate/unverified.
 5. **No destructive cleanup:** do not delete predecessor databases until a
-   separately authorized retention window and rollback review are complete.
+   retention and rollback review is complete and the owner authorizes the
+   exact target.
 
 Use the protected **PR Checks** workflow for preview and **Deploy Production**
 to promote the accepted bundle. The upload uses the rendered configuration for
