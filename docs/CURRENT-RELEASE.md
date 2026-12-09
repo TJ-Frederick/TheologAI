@@ -3,12 +3,65 @@
 <!-- theologai-release-authority v1 role=current-snapshot current=self -->
 
 This dated, sanitized record is the repository's sole present-tense release
-identity authority. The latest November 26 verification established the MCP
-validator reuse release on the Norton and Thomas Aquinas corpus and the
-observed preview control. Earlier releases and custody records below preserve
-dated historical evidence.
+identity authority. Staging and production serve the same verified historical
+research database. The previous production Worker and database are retained for rollback.
 
-## Latest verified production release — November 26, 2026
+## Latest verified production release — December 8, 2026 (Eastern)
+
+Production accepted the historical research release at 9:27 p.m. Eastern.
+The release adds canonical Westminster and Trent references, the Formula of
+Concord, Luther’s *Bondage of the Will*, and disclosed vocabulary expansion
+when a literal search has no hits. [PR #238](https://github.com/TJ-Frederick/TheologAI/pull/238)
+
+| Environment | Deployment | Worker version | D1 |
+| --- | --- | --- | --- |
+| Production — verified serving assignment | `3bc38028-2fcf-40fb-a4e4-0102be40cf8f` | `70a1f83a-96d2-4d63-8943-12b83033f8c0` | `theologai-preview-20261204-historical-228-a` / `8201e0c8-c192-4300-8451-bf6caf0f4824` |
+| Preview — control at production verification | `05077614-110b-40c5-ba71-71846a078238` | `c518ee26-47f8-4c30-84b6-cdc5ecf528d1` | `theologai-preview-20261204-historical-228-a` / `8201e0c8-c192-4300-8451-bf6caf0f4824` |
+
+Preview matched the December 4 proof against all 41 current source table
+digests. Three hosted queries verified the schema catalog, migration ledger,
+and corpus markers for 346 metered row reads and zero writes. The owner confirmed
+custody. Unsampled D1 analytics reported the four original index diagnostics
+and zero subsequent writes. Preview passed 12 hosted checks per MCP protocol version
+on the first pass. [Preview run 48207607696](https://github.com/TJ-Frederick/TheologAI/actions/runs/48207607696)
+
+Production promoted the accepted tree `68f4d0bfd9eb6a0414fd5160e622a6630a9d4e18`
+as merge `d209dbf5dbc395e54bf08e55ad1f749f1a6c093b` under a separate
+grant and environment approval. Production proof reuse issued zero SQL queries.
+All 24 hosted checks passed on the first pass. Final routing confirmed both
+assignments. The production acceptance receipt SHA-256 is
+`c8c4be229b91d02aa41c7bf6f7c9480f8720690339e010f8034e25ec0743247d`.
+[Production run 48211393085](https://github.com/TJ-Frederick/TheologAI/actions/runs/48211393085)
+
+Rollback requires a separate owner decision. The matched predecessor is
+deployment `82e66187-5fa4-4aa7-b80f-878814426b20`, Worker
+`6079270a-99aa-4c47-98d7-623ddaeeb260`, and D1
+`theologai-preview-20260811-schema0009-a` / `74f456e2-6951-4003-bb6f-91951342bf8f`.
+
+## Historical research preview — December 4, 2026 (Eastern)
+
+| Environment | Deployment | Worker version | D1 |
+| --- | --- | --- | --- |
+| Preview | `98b4641e-7904-4aaf-b2b9-0ba0b670dc9c` | `2f791e95-ecb1-499a-a1d0-c51092a8dc18` (#183) | `theologai-preview-20261204-historical-228-a` / `8201e0c8-c192-4300-8451-bf6caf0f4824` |
+| Production control | `82e66187-5fa4-4aa7-b80f-878814426b20` | `6079270a-99aa-4c47-98d7-623ddaeeb260` | `theologai-preview-20260811-schema0009-a` / `74f456e2-6951-4003-bb6f-91951342bf8f` |
+
+The hosted D1 passed all 192 readiness checks and the historical source
+audits, including 6,378 Aquinas rows across 455 pages. After the quota
+reset, the remaining 468 queries read 44,987 rows and wrote zero.
+
+The protected run verified 1,679,976 rows across 41 tables and all four
+search indexes. It accounted for 3,426,984 proof reads and four diagnostic
+writes. After D1 rate-limited one schema read (7429), the verifier retained
+the completed checks, reserved 4,096 reads for the unknown cost and repeated
+that read after its cooldown. All 24 live checks passed on their first pass
+across the two MCP protocol versions. [Protected preview run](https://github.com/TJ-Frederick/TheologAI/actions/runs/47453232940)
+
+The accepted source is `0f7262dacc9d5ea1a464402fb51948889a5dc524`, tree
+`f37283ff5d44560659baf4fb9b7a02fe3fe73338`. The acceptance receipt SHA-256 is
+`d9e58650be5e48292b813a7d57c20575a8a3e40c227bc78020185d37362f0ab1`.
+[Preview PR #230](https://github.com/TJ-Frederick/TheologAI/pull/230)
+
+## Historical production release — November 26, 2026
 
 [PR #223](https://github.com/TJ-Frederick/TheologAI/pull/223) reuses validators
 for three immutable built-in MCP output schema snapshots. Mutable schema edits

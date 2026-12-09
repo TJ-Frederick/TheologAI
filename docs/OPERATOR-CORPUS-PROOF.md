@@ -49,11 +49,17 @@ Approve the protected production job after admission. It uses the original proof
    checks. Use the approved proof reserve within the source plan maximum and
    the 4,600,000-read daily operating ceiling. An owner grant may set a lower
    ceiling. Include expected live traffic through the UTC reset in the allowance.
-4. Use the existing authenticated GitHub owner session and the existing
-   Wrangler OAuth grant. Supply the grant to the process as
-   `CLOUDFLARE_API_TOKEN` through the approved local credential supply.
-   The helper holds it in memory and excludes it from GitHub commands. Create
-   a private directory for this operation's evidence and ledger.
+
+For `reuse-verified-corpus` and `promote-verified-preview`, approve the protected
+job after GitHub admits the grant. The workflow performs the checks directly.
+
+### Local helper for full verification only
+
+Use the existing authenticated GitHub owner session and the existing
+Wrangler OAuth grant. Supply the grant to the process as
+`CLOUDFLARE_API_TOKEN` through the approved local credential supply.
+The helper holds it in memory and excludes it from GitHub commands. Create
+a private directory for this operation's evidence and ledger.
 
 From the prepared checkout, start this command **before** approving the job.
 `OWNER_AUTHORIZATION_JSON` is the path to the exact JSON submitted in step 3.

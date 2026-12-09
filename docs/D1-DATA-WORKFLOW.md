@@ -17,9 +17,23 @@ TheologAI treats database structure and corpus data as separate artifacts:
 Do not put the corpus into a migration. Migrations version structure; the seed
 loads a complete corpus into a new, empty database.
 
+## Choosing a database
+
+Application updates keep the serving D1. For a new corpus, prepare one empty
+database while production serves the previous one. Verify the replacement on
+preview, then promote that same D1 and the accepted Worker bundle. The two
+environments normally share the verified database between corpus releases.
+Keep imports and migrations off the serving and rollback databases.
+
+A verified preview candidate can carry its proof across a deployment grant
+expiry or tooling change. Verify the pinned receipt against the current source,
+confirm custody and reconcile write history, then check the live catalog,
+migration ledger and corpus markers. A mismatch or missing evidence stops reuse.
+[Deployment procedure](ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md) · [Operator instructions](OPERATOR-CORPUS-PROOF.md)
+
 ## Security-release data boundary
 
-The completed SEC-01–05 release preserved both existing D1 bindings and independently verified the full production corpus before deployment. No seed, migration, import, rebuild or corpus activation was performed. [Completion evidence](security/SEC01-05-PRODUCTION-COMPLETE-2026-11-01.md) and the [operator-proof runbook](OPERATOR-CORPUS-PROOF.md) document the exact read/diagnostic split, cumulative allowance and prospective write reservation. Future corpus/incremental-verification process proposals remain deferred and require review; this release does not replace complete validation for changed data.
+The completed SEC-01–05 release preserved both existing D1 bindings and independently verified the full production corpus before deployment. No seed, migration, import, rebuild or corpus activation was performed. [Completion evidence](security/SEC01-05-PRODUCTION-COMPLETE-2026-11-01.md) and the [operator-proof runbook](OPERATOR-CORPUS-PROOF.md) document the exact read/diagnostic split, cumulative allowance and prospective write reservation.
 
 ## Build and verify locally
 
@@ -325,28 +339,17 @@ Failures are intentionally classified differently:
   deployment. Do not repair or retry it in place; preserve the diagnostics and
   use a separately approved replacement plan.
 
-Only after readiness passes should a reviewed PR change the local preview
-`database_name` and `database_id` to that prepared target. The protected
-workflow re-maps that checked-in ID/name through a read-only D1 inventory,
-re-runs readiness by exact name, records whether the candidate changes the D1
-binding, and only then permits a Worker deploy. The generic release workflow
-also supports a same-D1 code-only release; Transform-9 freshness is enforced by
-the current readiness contract, which a predecessor lacking migration `0006`
-cannot satisfy. If any migration or seed import fails or is interrupted, do not
-resume against that partial database. The orchestrator stops at the first
-failed phase and intentionally has no retry, resume, checkpoint, repair,
-binding, or deployment mode. Abandon the partial target, give the next empty
-replacement a new name, and restart only under the next approved
-candidate-preparation operation.
-Preserve the previously bound database through the cutover and initial
-verification window; rollback is restoring its name and ID in `wrangler.toml`
-and redeploying through the normal approval gate. Database creation, binding
-edits, rollback deployments, and eventual deletion remain separately authorized
-operations.
+After preparation passes, nominate the same D1 name and UUID for both targets
+in [the serving configuration](../release/serving.json). The protected workflow
+checks live assignments, verifies the corpus on preview and records the accepted
+tree and Worker. Production requires its own grant and environment approval.
+Preserve the previous production Worker and D1 together. Rollback and database
+retirement each require a separate owner decision.
 
-### Future production candidates
+### Separately authorized production-only preparation
 
-`npm run d1:production:candidate:prepare` is the production-only preparation
+Shared D1 promotion skips this command. For a separately approved isolated
+production database, `npm run d1:production:candidate:prepare` is the dedicated
 path. It requires a literal `--remote`, a fresh
 `theologai-production-YYYYMMDD-suffix` name with a real calendar date, the
 exact canonical UUID, and both repeated confirmations. It resolves that exact

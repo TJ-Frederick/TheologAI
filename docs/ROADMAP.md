@@ -11,15 +11,27 @@ The successor program after PR #122 is defined in
 [Phase 3B](./PHASE-3B-PLAN.md); earlier uses of "Phase 3" below are historical
 names for already-shipped work.
 
+## Historical research shipped — December 8, 2026
+
+The historical reader, `verify-historical-claim` prompt, Scripture citation lookup,
+five additional editions, Westminster and Trent references, and zero-hit
+vocabulary expansion shipped together. Both environments passed 24 live checks
+across the two MCP protocol versions. [Release record](CURRENT-RELEASE.md)
+
+The release reused December 4 verification for all 41 tables. Preview confirmed
+the catalog, migration ledger and corpus markers in 346 row reads. Production
+promoted the same database with zero additional proof queries. Live checks had
+their own read allowance. [Deployment procedure](ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md)
+
 ## Historical research evaluation
 
 Run `node --import tsx scripts/evaluate-historical-research.mjs` against a locally built release database. The original 28 questions included three held-out phrasings. Each specifies fixed search terms, an edition, the expected section or catalog gap, and a reading rubric. Multi-work questions require evidence for each work. `--evidence` supplies the gold texts for a second, retrieval-independent reading. Grade attribution against the rubric separately in each condition; a successful resource read alone earns no attribution score.
 
 On the November 26 corpus, local MCP returned the expected section in the top five for 17 of 29 present-source targets, resolved every gold URI, and reported all five missing-work probes (four distinct works). Rebuilding only the runtime flat FTS index in a disposable copy with `porter unicode61` also yielded 17/29, with two rank changes inside the first five. Of the eleven missed **flat** targets, one ranked below five (at seven) and ten had no literal match. This favors fixing citation and vocabulary mismatches before shipping a tokenizer migration or pagination. Aquinas is served through the existing hierarchy reader and was tested there. Numbers measure retrieval for fixed query plans, not independently generated answers.
 
-### Historical reader candidate
+### Historical reader benchmark at PR #227
 
-The candidate adds Porter stemming and a query-bound cursor to classic text search. Run `node --import tsx scripts/evaluate-historical-research.mjs --expanded-corpus` on its built database. The original 29 present targets still score 17/29 on keyword search. Four former gap probes now have a named evidence section. Across all 33 present targets, keyword search scores 18/33. An exact citation or Scripture lookup places five of eight explicitly cited targets in its first five. Counting a hit from either applicable route gives 20/33. Calvin’s commentary on Romans 5:12 ranks 21st of 28 citations in chronological order. Held-out keyword queries score 2/3 in both runs. Three imported works answer four former gap probes. In the #227 candidate the Formula of Concord was the intentional missing-work control, recognized in 1/1 cases.
+PR #227 added Porter stemming and a query-bound cursor to classic text search. Run `node --import tsx scripts/evaluate-historical-research.mjs --expanded-corpus` on its built database. The original 29 present targets still score 17/29 on keyword search. Four former gap probes now have a named evidence section. Across all 33 present targets, keyword search scores 18/33. An exact citation or Scripture lookup places five of eight explicitly cited targets in its first five. Counting a hit from either applicable route gives 20/33. Calvin’s commentary on Romans 5:12 ranks 21st of 28 citations in chronological order. Held-out keyword queries score 2/3 in both runs. Three imported works answer four former gap probes. In the #227 candidate the Formula of Concord was the intentional missing-work control, recognized in 1/1 cases.
 
 A manual reading of the five attribution traps gave the judgments below. We compared the answers against the fixture rubric in two conditions. With the first five retrieved sources or an explicit catalog miss, the baseline supported three correct source attributions and two justified abstentions. The candidate supported four attributions and one justified abstention. With the specified evidence supplied directly, the same five outcomes were supported in each respective corpus. This is one unblinded reading of five cases. It measures whether the evidence supports the answer. It does not estimate an independent model’s error rate.
 
@@ -33,11 +45,11 @@ A manual reading of the five attribution traps gave the judgments below. We comp
 
 The passage index stores ordinals, roles and character spans over the existing edition text. Calvin’s irregular III.22 remains accessible as a chapter. All 2,669 Aquinas articles have canonical references. The index splits 2,325 into roles and keeps 344 with irregular markers whole. Catena uses the reviewed 1265–1274 composition range for Aquinas. It indexes printed references in section headings and bodies. All 385 verse-labelled Calvin commentary units appear for their heading verses. The five additional units have chapter-only headings. Author discussion without a recognizable citation and references confined to excluded notes or apparatus can be absent. Unknown composition dates sort last.
 
-### Predeployment additions and evaluation
+### Shipped additions and expanded evaluation
 
-The candidate adds 161 numbered Westminster paragraphs and 126 Trent canons. The two editions store 28 source sections covering 649 individually addressable printed pages. Each section contains at most 24 pages and respects the division between the Epitome and Solid Declaration. The Formula includes the Epitome and Solid Declaration (Jacobs, pp. 491–671). Luther’s address to Erasmus and conclusion are included (Vaughan, pp. 3–470). The missing-work control is now the *Apology of the Augsburg Confession*. The expanded 30-question evaluation scored 23/35 on keyword retrieval, 8/11 on explicitly cited routes, 26/35 on either route, 2/3 on the original held-out keyword targets, and 1/1 on the control. Compared with #227, the expanded denominator includes the Formula and Bondage, and the cited routes now include Westminster and Trent. The query “authors” retrieves the section containing the Epitome’s corporate subscription at rank two. This counts a source-section match. The exact subscription page is `page-532`.
+PR #228 added 161 numbered Westminster paragraphs and 126 Trent canons. The two editions store 28 source sections covering 649 individually addressable printed pages. Each section contains at most 24 pages and respects the division between the Epitome and Solid Declaration. The Formula includes the Epitome and Solid Declaration (Jacobs, pp. 491–671). Luther’s address to Erasmus and conclusion are included (Vaughan, pp. 3–470). The missing-work control is now the *Apology of the Augsburg Confession*. The expanded 30-question evaluation scored 23/35 on keyword retrieval, 8/11 on explicitly cited routes, 26/35 on either route, 2/3 on the original held-out keyword targets, and 1/1 on the control. Compared with #227, the expanded denominator includes the Formula and Bondage, and the cited routes now include Westminster and Trent. The query “authors” retrieves the section containing the Epitome’s corporate subscription at rank two. This counts a source-section match. The exact subscription page is `page-532`.
 
-The official pre-compaction capacity audit measured 366,624,768 bytes, leaving 368 KiB under the 350 MiB ceiling. A separate SQLite replay of the 58-file D1 seed measured 366,850,048 bytes after ANALYZE, leaving 148 KiB. The seed contains 1,691,964 logical rows. Hosted allocation and metered operations require a preview run.
+The official pre-compaction capacity audit measured 366,624,768 bytes, leaving 368 KiB under the 350 MiB ceiling. A separate SQLite replay of the 58-file D1 seed measured 366,850,048 bytes after ANALYZE, leaving 148 KiB. The seed contains 1,691,964 logical rows. The hosted D1 measured 366,485,504 bytes at promotion.
 
 Run `node --import tsx scripts/evaluate-historical-research.mjs --held-out-vocabulary` for the separate 12-probe set. The queries, exact sources and attribution rubrics were committed in `2dcf254` before implementing expansion. For the 11 present targets, literal search retrieved 0/11 in its first five. Expansion retrieved 2/11, both first. The missing-work control passed in both conditions. Two literal queries already returned lower-quality evidence and thus never triggered expansion.
 
@@ -750,30 +762,21 @@ content, while malformed or contradictory provider evidence fails closed.
 
 ## Release gates
 
-Code readiness and operational readiness are deliberately separate:
+1. Classify the cumulative change against accepted production. Run the required
+   CI checks and verify the exact candidate tree.
+2. For an application update, keep the serving database. For changed data or
+   schema, prepare one isolated D1 and verify it fully on preview. An existing
+   verified preview candidate can use the bounded continuity check when its
+   contents, schema, ledger, identity and write history are established.
+3. Authorize preview with `deploy-preview` on the ready PR, approve the protected
+   environment and verify the hosted Worker. Preserve the accepted tree at merge.
+4. Promote the accepted bundle and database under separate production approval.
+   Verify both MCP protocol versions and final routing. Retain the previous
+   production Worker and D1 as the matched rollback pair.
 
-1. Each slice receives implementation review, targeted tests, Node and Worker
-   typechecks, build verification, and all required GitHub checks.
-2. Stacked changes are merged or rebased in dependency order; passing a child
-   PR against an unmerged parent is not proof that `main` is releasable.
-3. Preview D1 must have the expected schema and materialization marker before a
-   preview Worker is deployed. Migrations and imports are explicit operations;
-   deployment does not mutate D1.
-4. Preview deployment requires the repository's authorization label and
-   protected environment approval. The live PR must still be open, non-draft,
-   and authorized immediately before deployment.
-5. Preview smoke and a functional audit must cover all eleven tools, the eleven
-   structured-output contracts, UBS default and explicit-source behavior,
-   Strong's extended identities, local primary-source search, language study,
-   resources, all six prompts, and failure/privacy boundaries.
-6. Production D1 corpus changes require explicit owner authorization and a
-   compatible replacement or reviewed incremental migration. A metadata-only
-   transition is valid only when materialized rows are unchanged; it must use a
-   conditional one-row update, immediate read-only readiness verification, and
-   a prepared conditional rollback.
-7. Production merge/deployment occurs only after the integrated Sol review,
-   green required checks, successful preview audit, and protected production
-   approval. Production then receives the same bounded smoke audit.
+The [deployment procedure](ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md) defines
+the checks and the [operator runbook](OPERATOR-CORPUS-PROOF.md) covers proof
+reuse, custody and cumulative budgets.
 
 ## Historical planning and completed milestones
 
