@@ -8,6 +8,7 @@ import { D1_EXPECTED_TABLES } from '../../../scripts/d1-corpus-identity.js';
 import type { SeedManifest } from '../../../scripts/d1-seed-manifest.js';
 import { D1_SEED_EXPORT_ORDER } from '../../../scripts/d1-seed-order.js';
 import {
+  assertUnreservedCandidate,
   createTemporaryPreviewCandidateConfig,
   parsePreviewD1CandidatePreparationArguments,
   parsePristineD1PreflightResult,
@@ -27,6 +28,12 @@ const candidate: PreviewD1CandidatePreparationOptions = {
   confirmedCandidateD1Name: 'theologai-preview-20260725-a',
   confirmedCandidateD1Id: '514dbda0-ba5b-4ac0-826b-0402d2ed825b',
 };
+
+it('rejects a serving corpus by name or UUID before import', () => {
+  const {targets} = JSON.parse(readFileSync(join(ROOT, 'release/serving.json'), 'utf8'));
+  expect(() => assertUnreservedCandidate({...candidate, candidateD1Name:targets.production.databaseName})).toThrow('release or rollback');
+  expect(() => assertUnreservedCandidate({...candidate, candidateD1Id:targets.production.databaseId})).toThrow('release or rollback');
+});
 
 const PRISTINE_RESULT = JSON.stringify([{ success: true, results: [] }]);
 

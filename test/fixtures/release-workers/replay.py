@@ -36,6 +36,8 @@ def replay(case, role, mode, wrong=False, ambiguous=False, stale=False, tamper=F
             "versionId": "d2e2bd87-1213-4ba5-891d-e0f9b3293cb9",
         }
         if role == "production" and mode == "corpus":
+            # Keep the independent, unbound production cutover as a regression case.
+            config["targets"]["production"] = {k: config["predecessors"]["production"][k] for k in ("databaseName", "databaseId")}
             config["predecessors"]["production"] = previous_production
         later_production = {
             **config["predecessors"]["production"],
@@ -51,7 +53,7 @@ def replay(case, role, mode, wrong=False, ambiguous=False, stale=False, tamper=F
                 config["targets"][r] = {k: config["predecessors"][r][k] for k in ("databaseName", "databaseId")}
         (root / "release").mkdir()
         j(root / "release/serving.json", config)
-        (root / ".github").symlink_to(repo / ".github")
+        shutil.copytree(repo / ".github" / "scripts", root / ".github" / "scripts")
         (root / "scripts").mkdir()
         for script in (repo / "scripts").iterdir():
             if script.name in ("worker-release-artifact.mjs", "release-promotion.mjs", "classify-ci-changes.mjs", "classify-production-deployment.mjs", "hosted-corpus-profile.mjs"):

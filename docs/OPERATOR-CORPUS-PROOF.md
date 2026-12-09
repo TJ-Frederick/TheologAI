@@ -5,6 +5,14 @@ Use the following checklist for each separately authorized preview or production
 operation. Prior authorizations, spending and incomplete attempts remain in their
 original records.
 
+## Promoting a shared D1
+
+Use the full proof below on preview. Keep exclusive custody of the database from the start of that operation through production acceptance. Keep the preview deployment and all other writers fixed during promotion.
+
+Dispatch **Deploy Production** with the successful preview run immediately after merging the exact tree. Complete the separate production grant draft with scope `promote-verified-preview`. This grant confirms uninterrupted custody. Use the accepted preview assignment, the current production predecessor and the same ledger digest. Set the proof read reservation, hard read cap, write cap and diagnostic commands to zero. Include at least the preview admission totals plus its full proof and live reservations and four diagnostics in the daily account floors. Include intervening traffic and any other outstanding reservations. Reserve production live checks separately.
+
+Approve the protected production job after admission. It uses the original proof and journal from the pinned preview artifact. The local integrity helper runs only for full proofs. At cutover at least 15 minutes must remain on both challenges and the one-hour freshness limit from preview proof completion. A changed counter, expired proof, lost custody or mismatched assignment stops promotion. Reconcile before requesting another operation.
+
 ## Prepare before approving the protected job
 
 1. Check out the exact source commit in an independent clean clone with complete

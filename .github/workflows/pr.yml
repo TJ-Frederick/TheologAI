@@ -664,6 +664,7 @@ jobs:
           if [[ "$RELEASE_MODE" == corpus ]]; then
             audit="$RUNNER_TEMP/release-evidence/corpus-live.json"
             printf '%s\n' "$CORPUS_PLAN_SHA256" > "$RUNNER_TEMP/accepted-preview/corpus-plan.sha256"
+            cp "$RUNNER_TEMP/release-evidence/"{operator-proof-envelope.json,corpus-readiness.json.events.jsonl} "$RUNNER_TEMP/accepted-preview/"
           fi
           node scripts/release-promotion.mjs record "$RELEASE_MODE" "$WORKER_SHA256" "$audit" \
             "$RUNNER_TEMP/accepted-preview/receipt.json" \

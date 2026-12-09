@@ -132,20 +132,21 @@ export async function rehearseHostedRecovery(input: {
   assert.equal(physicalChecks.length, 1);
   const source = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   const { assignments } = read(authority).authorization;
+  const bindings = { preview: POLICY.serving().predecessors.preview, production: TARGETS.production };
   const previous = { databaseId: assignments.production.databaseId, databaseName: 'theologai-production-20260811-schema0009-a' };
   const baselineSource = POLICY.serving().productionSource;
   write(join(work, 'provider.json'), {
-    source, role: 'production', assignments, bindings: TARGETS, production_tag: baselineSource, ambiguous: false,
-    inventory: [TARGETS.preview, TARGETS.production, previous].map(db => ({ uuid: db.databaseId, name: db.databaseName })),
+    source, role: 'production', assignments, bindings, production_tag: baselineSource, ambiguous: false,
+    inventory: [bindings.preview, bindings.production, previous].map(db => ({ uuid: db.databaseId, name: db.databaseName })),
   });
   write(join(work, 'production-baseline.json'), {
-    productionSource: baselineSource, requireVersionTag: true, targets: { preview: TARGETS.preview, production: previous },
+    productionSource: baselineSource, requireVersionTag: true, targets: { preview: bindings.preview, production: previous },
     productionAssignment: { ...previous, versionId: assignments.production.versionId, deploymentId: assignments.production.deploymentId },
   });
   write(join(work, 'verified-preview.json'), assignments.preview);
   const config = (role: 'production' | 'preview') => '[[%PREFIX%d1_databases]]\n'
-    + 'binding = "THEOLOGAI_DB"\ndatabase_name = "' + TARGETS[role].databaseName
-    + '"\ndatabase_id = "' + TARGETS[role].databaseId + '"\nmigrations_dir = "migrations"\n';
+    + 'binding = "THEOLOGAI_DB"\ndatabase_name = "' + bindings[role].databaseName
+    + '"\ndatabase_id = "' + bindings[role].databaseId + '"\nmigrations_dir = "migrations"\n';
   const toml = 'name = "theologai"\n' + config('production').replace('%PREFIX%', '')
     + '[env.preview]\nname = "theologai-preview"\n' + config('preview').replace('%PREFIX%', 'env.preview.');
   writeFileSync(join(work, 'corpus-wrangler.toml'), toml);

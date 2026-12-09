@@ -25,7 +25,7 @@ describe('source-bound prebuilt Worker handoff', () => {
     const config = JSON.parse(readFileSync(output, 'utf8'));
     expect(config).toMatchObject({
       name: 'theologai', main: join(directory, 'worker.js'), no_bundle: true, find_additional_modules: false,
-      d1_databases: [{ binding: 'THEOLOGAI_DB', database_id: '3f7faa0e-689f-47aa-a601-dc662db9a6cf' }],
+      d1_databases: [{ binding: 'THEOLOGAI_DB', database_id: '8201e0c8-c192-4300-8451-bf6caf0f4824' }],
     });
     expect(config.env).toBeUndefined();
     expect(config.build).toBeUndefined();

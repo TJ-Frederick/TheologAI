@@ -3,13 +3,15 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
-import { appendFileSync, closeSync, existsSync, lstatSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, appendFileSync, closeSync, existsSync, lstatSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ACCOUNT, POLICY, TARGETS, verifyFreshCorpusReceipt } from './application-release-policy.mjs';
 import {selectReleaseProofPolicy,requireSameReleasePolicy} from '../.github/scripts/release-proof-policy.mjs';
 import { runFreshApplicationCorpusCheck } from './application-corpus-check.js';
+import { captureCorpusUsage } from './corpus-release-control.js';
+import { createCorpusApi } from './corpus-release-api.js';
 import { CorpusProofTransport, type ProtectedCorpusAdmission } from './corpus-proof-transport.js';
 
 import { ALL_FTS, type ProofQuery } from './corpus-source-proof.js';
@@ -61,7 +63,7 @@ export function requireOperatorChallenge(input: unknown, now = Date.now()): Oper
   check(c.workflowPath === (preview ? '.github/workflows/pr.yml' : '.github/workflows/deploy.yml')
     && c.eventName === (preview ? 'pull_request' : 'workflow_dispatch')
     && c.ref === (preview ? `refs/pull/${authorization.pullRequestNumber}/merge` : 'refs/heads/main'), 'existing protected route');
-  check(c.liveControlReserve===authorization.liveControlReserve && c.reservedReads===authorization.reservedReads && c.hardReadCap===authorization.hardReadCap && c.diagnosticCommands === 4, 'authorization budget');
+  check(c.liveControlReserve===authorization.liveControlReserve && c.reservedReads===authorization.reservedReads && c.hardReadCap===authorization.hardReadCap && c.diagnosticCommands === authorization.diagnosticCommands, 'authorization budget');
   const start = Date.parse(c.createdAt), end = Date.parse(c.expiresAt);
   check(Number.isFinite(start) && Number.isFinite(end) && start <= now + 30_000 && end > now && end - start === 5_400_000
     && end < Date.parse(new Date(start).toISOString().slice(0,10) + 'T00:00:00Z') + 86_400_000, 'fresh single-UTC-day window');
@@ -86,7 +88,7 @@ export function createOperatorChallenge(role: 'preview' | 'production', classifi
     workflowPath: role === 'preview' ? '.github/workflows/pr.yml' : '.github/workflows/deploy.yml',
     eventName: env.GITHUB_EVENT_NAME, ref: env.GITHUB_REF, baseCommit: env.OPERATOR_BASE_COMMIT,
     nonce: randomBytes(32).toString('hex'), createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 5_400_000).toISOString(),
-    reservedReads: grant.reservedReads, hardReadCap: grant.hardReadCap, diagnosticCommands: 4, admission };
+    reservedReads: grant.reservedReads, hardReadCap: grant.hardReadCap, diagnosticCommands: grant.diagnosticCommands, admission };
   return requireOperatorChallenge(c, now);
 }
 export function transportAuthorization(c: OperatorChallenge) {
@@ -130,6 +132,62 @@ export function verifyOperatorEnvelope(input: unknown, expectedChallenge: unknow
     && b.cumulativeDiagnosticCommands === b.previousDiagnosticCommands + receipt.metering.integrityCommands
     && b.cumulativeDiagnosticCommands <= cumulative.diagnostics, 'cumulative authorization');
   return e;
+}
+
+// The protected preview artifact is pinned by ID and digest in Deploy Production.
+// Its original receipt, challenge, meter and journal remain preview evidence.
+export function promotedReceipt(c: OperatorChallenge, plan: any, original: any, journal: Buffer,
+  now = Date.now(), runId = process.env.ACCEPTED_PREVIEW_RUN,
+  head = execFileSync('git', ['rev-parse', 'HEAD^2'], {encoding:'utf8'}).trim()) {
+  requireOperatorChallenge(c, now);
+  const grant = c.authorization.authorization;
+  const prior = requireOperatorChallenge(original.challenge, now);
+  const previous = prior.authorization.authorization;
+  check(c.role === 'production' && grant.scope === 'promote-verified-preview'
+    && prior.role === 'preview' && prior.runId === runId && prior.sourceCommit === head
+    && previous.pullRequestNumber === grant.pullRequestNumber && prior.baseCommit === c.baseCommit
+    && prior.sourceTree === c.sourceTree && prior.accountReadCeilingDay === c.accountReadCeilingDay
+    && prior.authorizationId !== c.authorizationId && prior.runId !== c.runId, 'accepted preview lineage');
+  check(plan.classification.sourceTree === c.sourceTree && plan.classification.sourceCommit === c.sourceCommit
+    && sha(JSON.stringify(plan, null, 2) + '\n') === c.sourcePlanSha256, 'production source plan');
+  const previewPlan = {...plan, classification:{...plan.classification, sourceCommit:head}};
+  check(sha(JSON.stringify(previewPlan, null, 2) + '\n') === prior.sourcePlanSha256,
+    'only the merge commit may differ');
+  verifyOperatorEnvelope(original, prior, previewPlan, now);
+  check(sha(journal) === original.journalSha256 && original.receipt.databaseId === grant.databaseId
+    && original.receipt.proof.ledgerSha256 === grant.expectedLedgerSha256, 'preview proof identity');
+  const before = previous.assignments.production;
+  const current = grant.assignments.production;
+  check(before.databaseId === current.databaseId && before.versionId === current.versionId
+    && before.deploymentId === current.deploymentId, 'production changed since preview');
+  check(grant.accountReadsHeld >= prior.admission.rowsRead + prior.reservedReads + prior.liveControlReserve
+    && grant.accountWritesHeld >= prior.admission.rowsWritten + prior.diagnosticCommands,
+    'preview reservations missing from account floors');
+  const closing = journal.toString().trim().split('\n').reverse().map(line => JSON.parse(line))
+    .find(event => event.kind === 'complete-bound-preview-inventory' || event.kind === 'complete-unbound-inventory');
+  const usage = closing?.capture.exclusiveUsage;
+  check(usage?.databaseId === grant.databaseId && usage.completeDatabaseGroups === true
+    && usage.windowStart === c.accountReadCeilingDay + 'T00:00:00.000Z'
+    && integer(usage.candidate.rowsWritten) && usage.candidate.rowsWritten >= original.receipt.metering.rowsWritten,
+    'preview closing write counter');
+  return {
+    schemaVersion:'theologai-verified-preview-promotion.v1', role:c.role, ...TARGETS.production,
+    sourceCommit:c.sourceCommit, sourceTree:c.sourceTree, sourcePlanSha256:c.sourcePlanSha256,
+    authorizationId:c.authorizationId, previewRunId:prior.runId, previewEnvelopeSha256:sha(JSON.stringify(original)),
+    candidateWrites:usage.candidate.rowsWritten, controlsUnchanged:true, metering:{rowsRead:0, rowsWritten:0},
+  };
+}
+
+export function verifyCutoverEnvelope(input: unknown, challenge: OperatorChallenge, plan: any, journal: Buffer) {
+  if (challenge.authorization.authorization.scope !== 'promote-verified-preview') {
+    return verifyOperatorEnvelope(input, challenge, plan);
+  }
+  const envelope = object(input);
+  const expected = promotedReceipt(challenge, plan, envelope.preview, journal);
+  check(JSON.stringify(envelope.challenge) === JSON.stringify(challenge)
+    && envelope.journalSha256 === envelope.preview.journalSha256
+    && JSON.stringify(envelope.receipt) === JSON.stringify(expected), 'production promotion receipt');
+  return envelope;
 }
 
 function integrityQueries(): ProofQuery[] {
@@ -410,7 +468,7 @@ async function main() {
     const midnight = Date.parse(new Date(now).toISOString().slice(0,10)+'T00:00:00Z') + 86_400_000;
     check(Date.parse(authorization.authorization.expiresAt)>=now+5_400_000 && now+5_400_000<midnight,'whole authorized UTC window');
     const auth=authorization.authorization;
-    check(auth.releasePolicy === p.releasePolicy && auth.reservedReads <= p.readBudget && auth.reservedReads >= Math.max(16_384,p.expected.quickCheckReadCeiling), 'owner-bound source plan reservation');
+    check(auth.releasePolicy === p.releasePolicy && auth.reservedReads <= p.readBudget && (auth.scope === 'promote-verified-preview' || auth.reservedReads >= Math.max(16_384,p.expected.quickCheckReadCeiling)), 'owner-bound source plan reservation');
     check(process.env.GITHUB_ACTIONS==='true' && process.env.GITHUB_REPOSITORY===OPERATOR_PROOF.repository
       && process.env.GITHUB_RUN_ATTEMPT==='1' && process.env.OPERATOR_BASE_COMMIT===auth.baseCommit
       && process.env.GITHUB_EVENT_NAME===(role==='preview'?'pull_request':'workflow_dispatch')
@@ -423,6 +481,45 @@ async function main() {
     await transport.start();
     const c=createOperatorChallenge(role as 'preview'|'production',p.classification,digest!,process.env,Date.now(),transport.protectedAdmission(),authorization);
     writeFileSync(output!,JSON.stringify(c,null,2)+'\n',{flag:'wx',mode:0o600}); return;
+  }
+  if (command === 'check-promotion') {
+    check(args.length === 0 && process.env.CLOUDFLARE_API_TOKEN, 'metadata-only promotion check');
+    const root = process.env.RUNNER_TEMP!;
+    const c = requireOperatorChallenge(readJson(resolve(root, 'operator-corpus-challenge.json')));
+    check(c.authorization.authorization.scope === 'promote-verified-preview' && c.runId === process.env.GITHUB_RUN_ID,
+      'production promotion grant');
+    const plan = readPlan(resolve(root, 'corpus-source'), c.sourcePlanSha256);
+    const evidence = resolve(root, 'release-evidence');
+    const envelope = verifyCutoverEnvelope(readJson(resolve(evidence, 'operator-proof-envelope.json'), 256_000),
+      c, plan, readFileSync(resolve(evidence, 'corpus-readiness.json.events.jsonl')));
+    const api = createCorpusApi('production', async () => process.env.CLOUDFLARE_API_TOKEN!);
+    const usage = await captureCorpusUsage({role:'production', api});
+    check(usage.windowStart === c.accountReadCeilingDay + 'T00:00:00.000Z'
+      && usage.candidate.rowsWritten === envelope.receipt.candidateWrites, 'writes since preview verification');
+    check(Math.max(c.admission.rowsRead, usage.candidate.rowsRead + usage.otherDatabases.rowsRead)
+      + c.liveControlReserve + POLICY.uncertaintyMargin <= c.accountReadCeiling
+      && usage.candidate.rowsWritten + usage.otherDatabases.rowsWritten <= 80_000, 'promotion headroom');
+    check(Math.min(Date.parse(c.expiresAt), Date.parse(envelope.preview.challenge.expiresAt),
+      Date.parse(envelope.preview.receipt.completedAt) + 3_600_000) - Date.now() >= 900_000, 'remaining live verification window');
+    return;
+  }
+  if (command === 'promote') {
+    check(args.length === 4, 'promotion arguments');
+    const [challengeFile, directory, digest, output] = args;
+    const challenge = requireOperatorChallenge(readJson(challengeFile!));
+    const plan = readPlan(directory!, digest!);
+    check(challenge.runId === process.env.GITHUB_RUN_ID && challenge.sourcePlanSha256 === digest
+      && challenge.authorization.authorization.scope === 'promote-verified-preview', 'protected promotion');
+    requireLiveOperatorGate(challenge);
+    const accepted = resolve(process.env.RUNNER_TEMP!, 'accepted-preview');
+    const original = readJson(resolve(accepted, 'operator-proof-envelope.json'));
+    const journal = resolve(accepted, 'corpus-readiness.json.events.jsonl');
+    const receipt = promotedReceipt(challenge, plan, original, readFileSync(journal));
+    const envelope = {challenge, receipt, preview:original, journalSha256:original.journalSha256};
+    copyFileSync(journal, output! + '.events.jsonl');
+    writeFileSync(resolve(output!, '../operator-proof-envelope.json'), JSON.stringify(envelope) + '\n', {flag:'wx'});
+    writeFileSync(output!, JSON.stringify(receipt) + '\n', {flag:'wx'});
+    return;
   }
   if(command==='complete') {
     check(args.length===5,'complete arguments'); const [challengeFile,integrityFile,directory,digest,output]=args;

@@ -35,7 +35,7 @@ import {
 } from '../shared/morphologyUsage.js';
 
 export class D1MorphologyRepository implements IMorphologyRepository {
-  constructor(private db: D1Database) {}
+  constructor(private db: Pick<D1Database, 'prepare'>) {}
 
   async getVerseMorphology(book: string, chapter: number, verse: number): Promise<MorphWord[]> {
     const { results } = await this.db.prepare(

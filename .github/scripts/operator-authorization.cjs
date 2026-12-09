@@ -13,16 +13,19 @@ const hex = (v, n) => typeof v === 'string' && new RegExp(`^[0-9a-f]{${n}}$`).te
 const id = v => typeof v === 'string' && /^[1-9][0-9]{0,15}$/.test(v) && Number.isSafeInteger(Number(v));
 const keys = ['schemaVersion','scope','repository','ownerActorId','role','pullRequestNumber','headBranch','sourceCommit','sourceTree','baseCommit','sourcePlanSha256','targetRunId','targetRunAttempt','authorizationId','ledgerId','notBefore','expiresAt','reservedReads','hardReadCap','diagnosticCommands','maxWrites','previousReadsSpentOrReserved','previousWritesSpentOrReserved','previousDiagnosticCommands','outstandingPriorReservationsAccepted','exclusiveDataWritesDuringWindow','candidateWriteJobsPaused','liveControlReserve','expectedLedgerSha256','releasePolicy','databaseId','assignments','accountReadCeiling','accountReadCeilingDay','accountReadsHeld','accountWritesHeld'];
 function authorizationDraft(expected) {
-  const databaseId = policy.serving().targets[expected.role]?.databaseId;
+  const {targets} = policy.serving();
+  const databaseId = targets[expected.role]?.databaseId;
+  const promotion = expected.role === 'production' && databaseId === targets.preview.databaseId;
   check(databaseId && id(expected.targetRunId) && expected.targetRunAttempt === 1, 'draft target run');
   check(['sourceCommit','sourceTree','baseCommit'].every(key => hex(expected[key],40)) && hex(expected.sourcePlanSha256,64), 'draft source identity');
   const assignment = () => ({databaseId:null,deploymentId:null,versionId:null});
   const values = {
-    schemaVersion:'theologai-operator-authorization.v1',scope:'new-additional-operation',repository,ownerActorId,
+    schemaVersion:'theologai-operator-authorization.v1',scope:promotion ? 'promote-verified-preview' : 'new-additional-operation',repository,ownerActorId,
     role:expected.role,pullRequestNumber:expected.pullRequestNumber,headBranch:expected.headBranch,
     sourceCommit:expected.sourceCommit,sourceTree:expected.sourceTree,baseCommit:expected.baseCommit,
     sourcePlanSha256:expected.sourcePlanSha256,targetRunId:expected.targetRunId,targetRunAttempt:expected.targetRunAttempt,
-    diagnosticCommands:4,maxWrites:4,previousReadsSpentOrReserved:0,previousWritesSpentOrReserved:0,previousDiagnosticCommands:0,
+    ...(promotion ? {reservedReads:0,hardReadCap:0,diagnosticCommands:0,maxWrites:0} : {diagnosticCommands:4,maxWrites:4}),
+    previousReadsSpentOrReserved:0,previousWritesSpentOrReserved:0,previousDiagnosticCommands:0,
     releasePolicy:policy.policy,databaseId,assignments:{preview:assignment(),production:assignment()},
   };
   return Object.fromEntries(keys.map(key => [key,values[key] ?? null]));
@@ -30,7 +33,8 @@ function authorizationDraft(expected) {
 
 function requireAuthorization(a, expected = {}, now = Date.now()) {
   check(a && Object.keys(a).sort().join(',') === [...keys].sort().join(','), 'shape');
-  check(a.schemaVersion === 'theologai-operator-authorization.v1' && a.scope === 'new-additional-operation'
+  const promotion = a.scope === 'promote-verified-preview';
+  check(a.schemaVersion === 'theologai-operator-authorization.v1' && (promotion || a.scope === 'new-additional-operation')
     && a.releasePolicy === policy.policy && a.repository === repository && a.ownerActorId === ownerActorId
     && a.exclusiveDataWritesDuringWindow === true && a.candidateWriteJobsPaused === true && hex(a.expectedLedgerSha256,64), 'explicit new owner scope');
   check(['preview','production'].includes(a.role) && Number.isSafeInteger(a.pullRequestNumber) && a.pullRequestNumber > 0, 'role and PR');
@@ -46,13 +50,21 @@ function requireAuthorization(a, expected = {}, now = Date.now()) {
     check(assignment && Object.keys(assignment).sort().join(',') === 'databaseId,deploymentId,versionId'
       && Object.values(assignment).every(value=>typeof value==='string' && policy.uuid.test(value)), 'assignment identity');
   }
-  check(a.assignments.production.databaseId !== a.databaseId && a.assignments.preview.databaseId !== a.assignments.production.databaseId
-    && (a.role === 'preview' || a.assignments.preview.databaseId !== a.databaseId), 'isolated target');
+  const {preview, production} = a.assignments;
+  check(production.databaseId !== a.databaseId, 'active production cannot be prepared');
+  if (promotion) {
+    check(a.role === 'production' && targets.preview.databaseId === a.databaseId
+      && preview.databaseId === a.databaseId, 'verified preview target');
+    check(a.reservedReads === 0 && a.hardReadCap === 0 && a.maxWrites === 0 && a.diagnosticCommands === 0,
+      'promotion is metadata only');
+  } else {
+    check(a.role === 'preview' || preview.databaseId !== a.databaseId, 'isolated target');
+    check(Number.isSafeInteger(a.reservedReads) && a.reservedReads > 0 && a.reservedReads <= a.hardReadCap
+      && Number.isSafeInteger(a.hardReadCap) && a.hardReadCap <= policy.hardReadCap
+      && a.diagnosticCommands === 4 && a.maxWrites === 4, 'full proof budget');
+  }
   check(/^operation-[a-z0-9-]{8,80}$/.test(a.authorizationId || '') && a.ledgerId === a.authorizationId, 'single operation ledger');
-  check(Number.isSafeInteger(a.reservedReads) && a.reservedReads > 0 && a.reservedReads <= a.hardReadCap
-    && Number.isSafeInteger(a.hardReadCap) && a.hardReadCap <= policy.hardReadCap
-    && a.diagnosticCommands === 4 && a.maxWrites === 4
-    && Number.isSafeInteger(a.liveControlReserve) && a.liveControlReserve > policy.controlReads
+  check(Number.isSafeInteger(a.liveControlReserve) && a.liveControlReserve > policy.controlReads
     && a.previousReadsSpentOrReserved === 0 && a.previousWritesSpentOrReserved === 0 && a.previousDiagnosticCommands === 0
     && a.outstandingPriorReservationsAccepted === true, 'new allowance and retained prior reservations');
   const start = Date.parse(a.notBefore), end = Date.parse(a.expiresAt);
@@ -69,7 +81,7 @@ function requireAuthorization(a, expected = {}, now = Date.now()) {
 function boundPreviewForPackage(p, context, now = Date.now()) {
   const a = requirePackage(p, {sourceCommit:context.sourceCommit,sourceTree:context.sourceTree,targetRunId:context.runId}, now).authorization;
   const {preview, production} = a.assignments;
-  if (a.role !== 'preview' || preview.databaseId !== a.databaseId) return;
+  if (preview.databaseId !== a.databaseId) return;
   return {mode:'already-bound-preview.v1', databaseId:a.databaseId,
     previewDeploymentId:preview.deploymentId, previewVersionId:preview.versionId,
     productionDatabaseId:production.databaseId, productionDeploymentId:production.deploymentId, productionVersionId:production.versionId};

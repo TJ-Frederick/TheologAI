@@ -105,7 +105,9 @@ export function readReleaseConfiguration(root = process.cwd()) {
     const from = record.predecessors[role];
     requireValue(UUID.test(from.versionId) && UUID.test(from.deploymentId), 'missing predecessor identity');
   }
-  requireValue(record.targets.preview.databaseId !== record.targets.production.databaseId, 'shared target database');
+  const {preview, production} = record.targets;
+  requireValue((preview.databaseId === production.databaseId) === (preview.databaseName === production.databaseName),
+    'inconsistent target database name and ID');
   return record;
 }
 
