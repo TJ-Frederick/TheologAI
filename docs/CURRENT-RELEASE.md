@@ -19,11 +19,11 @@ when a literal search has no hits. [PR #238](https://github.com/TJ-Frederick/The
 | Preview — control at production verification | `05077614-110b-40c5-ba71-71846a078238` | `c518ee26-47f8-4c30-84b6-cdc5ecf528d1` | `theologai-preview-20261204-historical-228-a` / `8201e0c8-c192-4300-8451-bf6caf0f4824` |
 
 Preview matched the December 4 proof against all 41 current source table
-digests. Three hosted reads verified the schema catalog, migration ledger,
-and corpus markers for 346 metered rows and zero writes. The owner confirmed
+digests. Three hosted queries verified the schema catalog, migration ledger,
+and corpus markers for 346 metered row reads and zero writes. The owner confirmed
 custody. Unsampled D1 analytics reported the four original index diagnostics
-and zero subsequent writes. Both MCP protocol versions passed all 24 hosted
-checks on the first pass. [Preview run 48207607696](https://github.com/TJ-Frederick/TheologAI/actions/runs/48207607696)
+and zero subsequent writes. Preview passed 12 hosted checks per MCP protocol version
+on the first pass. [Preview run 48207607696](https://github.com/TJ-Frederick/TheologAI/actions/runs/48207607696)
 
 Production promoted the accepted tree `68f4d0bfd9eb6a0414fd5160e622a6630a9d4e18`
 as merge `d209dbf5dbc395e54bf08e55ad1f749f1a6c093b` under a separate

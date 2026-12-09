@@ -13,12 +13,20 @@ historical works, Strong's dictionaries, and Greek/Hebrew morphology.
 
 ## Current release snapshot
 
-The [current release snapshot](docs/CURRENT-RELEASE.md) is the designated
-current snapshot for this entry document and the named reconciliation documents.
-The historical release records below preserve point-in-time evidence; they are
-not current identity authority.
+The historical research release is live. Use `classic_text_lookup` to open
+Westminster paragraph `3.6` or Trent canon `VI.c9`, browse printed pages in
+the Formula of Concord and Luther’s *On the Bondage of the Will*, or find
+explicit Scripture citations. [Historical lookup examples](#historical-documents-and-external-discovery)
 
-For an application update or a corpus change, follow the [deployment procedure](docs/ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md).
+Preview (staging) and production normally read the same verified D1 database.
+Application updates keep that database. When the corpus changes, prepare one
+isolated replacement, verify it on preview, then promote that exact database
+and Worker bundle with separate production approval. Retain the previous
+production Worker and database together for rollback.
+
+See the [current release snapshot](docs/CURRENT-RELEASE.md) for the deployed assignments
+and the [deployment procedure](docs/ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md)
+for release steps. Earlier deployment records below are historical.
 
 ## Public website and remote endpoints
 
@@ -724,8 +732,7 @@ per-request D1 repositories. Both targets share one MCP registry.
 
 ## Known boundaries and roadmap
 
-- The current tracked roadmap is [docs/ROADMAP.md](docs/ROADMAP.md), beginning
-  after the PR #10 production baseline.
+- [docs/ROADMAP.md](docs/ROADMAP.md) tracks shipped work, evaluation results, and next steps.
 - Live CCEL discovery and search remain gated future work. PR #108 production
   is deployed v6/local-only, and preview is deployed v7/discovery-only with
   CCEL execution disabled before adapter, coordinator, or fetch. The
@@ -737,7 +744,7 @@ per-request D1 repositories. Both targets share one MCP registry.
   license metadata before redistribution claims can be made.
 - Hosted MCP Logging would require a deliberate stateful-session design.
 - Authentication, saved workspaces, completions, and MCP tasks should be added
-  only when a concrete workflow requires them. All eleven tools provide
+  only when a concrete workflow requires them. All twelve tools provide
   versioned structured output beside compatible Markdown. Further contract
   revisions require separate compatibility review.
 - Remote D1 compatibility must be checked before any deployment; migration or

@@ -6,7 +6,12 @@ Use **PR Checks** for preview and **Deploy Production** to promote the accepted 
 | --- | --- | --- |
 | Documentation only or the exact reviewed tooling changes in PRs #203 and #216 | Ordinary CI, including full validation for the tooling changes | No deployment |
 | Application code, existing databases | Build once. Run the Worker locally, then on protected preview. In each MCP version, connect, list tools, read John 3:16 morphology and resolve a Kempis search citation. | Promote the same bundle. Verify the actual Worker and database, repeat eight checks and confirm final routing. |
-| Corpus, schema, database replacement or an unclassified change | Test the source data. Use an independently prepared candidate. Verify its contents, indexes and integrity. Run all 370 acceptance checks in local Workerd, then run the focused checks on protected preview. | Recheck the accepted preview, verify the production candidate under separate authority, switch traffic once, run the focused hosted checks and confirm both environments. |
+| New corpus, changed schema or replacement D1 | Prepare one isolated D1. Run the full corpus proof on preview, 370 local Workerd checks and focused hosted checks. | Promote the accepted database and bundle under independent approval. Verify both environments and retain the previous production pair. |
+| Already verified preview candidate | Confirm custody and write history. Compare the pinned proof to the current source and check three live identity queries under a fresh preview grant. Run the same local and hosted application checks. | Recheck the accepted proof, deployment identity and write counters. Promote with zero additional proof SQL and run the focused live checks. |
+
+If the classifier sends an unclassified change to the corpus path, identify
+the actual data change before preparing a database. A database already serving
+production is ineligible for candidate preparation or a preview reuse grant.
 
 ## Run a release
 
