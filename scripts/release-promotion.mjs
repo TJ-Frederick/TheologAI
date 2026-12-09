@@ -12,6 +12,8 @@ const DIGEST = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const roles = ['preview', 'production'];
 const releaseOperations = new Set([
+  'AGENTS.md',
+  'CLAUDE.md',
   'release/serving.json',
   'release/verified-corpus.json',
   '.github/actions/operator-corpus-proof/action.yml',
