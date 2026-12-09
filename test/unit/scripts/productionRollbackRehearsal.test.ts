@@ -134,3 +134,40 @@ describe('production rollback rehearsal verifier', () => {
     }))).toThrow(/refused/);
   });
 });
+
+describe('rehearsal D1 allowance', () => {
+  const loadReader = () => import(new URL('../../../scripts/pr108-rollback-readiness.mjs', import.meta.url).href);
+  const today = () => new Date('2026-12-05T12:00:00Z');
+  const plan = { label: 'test', sql: 'SELECT 1', readCeiling: 2_000_000, writeCeiling: 0 };
+  const result = { success: true, results: [], meta: { rows_read: 2_000_000, rows_written: 0 } };
+
+  it('uses the measured cost and refuses the next request before dispatch if it cannot fit', async () => {
+    const { meteredReader } = await loadReader();
+    let calls = 0;
+    const { read, meter } = meteredReader('2026-12-05/3650000', () => { calls++; return result; }, today);
+    await read(plan);
+    await expect(read(plan)).rejects.toThrow('insufficient reserved reads');
+    expect(calls).toBe(1);
+    expect(meter.rowsRead).toBe(2_000_000);
+  });
+
+  it('refuses stale, oversized, undersized, and ambiguous allowances', async () => {
+    const { meteredReader } = await loadReader();
+    for (const invalid of ['2026-12-04/3650000', '2026-12-05/5000000', '2026-12-05/1000', '2026-12-05/3650000/1']) {
+      expect(() => meteredReader(invalid, () => result, today)).toThrow('invalid UTC-day');
+    }
+  });
+
+  it('stops on an unknown charge, extra attempt, write, or per-query overrun', async () => {
+    const { meteredReader } = await loadReader();
+    for (const meta of [{}, { rows_written: 1 }, { rows_written: 0, rows_read: 5, total_attempts: 2 },
+      { rows_written: 0, rows_read: 2_000_001 }]) {
+      const { read, meter } = meteredReader('2026-12-05/3650000', () => ({ ...result, meta }), today);
+      await expect(read(plan)).rejects.toThrow('unexpected D1');
+      await expect(read(plan)).rejects.toThrow('previous query failed');
+      expect(meter.requests).toBe(1);
+      expect(meter.rowsRead).toBe(meta.rows_read ?? 0);
+      expect(meter.unmeteredRequests).toBe(meta.rows_read === undefined ? 1 : 0);
+    }
+  });
+});

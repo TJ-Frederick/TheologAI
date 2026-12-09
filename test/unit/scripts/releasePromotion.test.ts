@@ -35,7 +35,9 @@ function repo() {
   const productionSource = commit('data/manifest.json', '{}');
   const record = structuredClone(config);
   record.productionSource = productionSource;
-  record.predecessors.production = {...record.predecessors.production, ...record.targets.production};
+  for (const role of ['preview','production']) {
+    record.predecessors[role] = {...record.predecessors[role], ...record.targets[role]};
+  }
   commit('release/serving.json',JSON.stringify(record));
   const mergeCandidate = (base: string, paths: string | readonly string[], contents: string, branchPoint = base) => {
     git('checkout', '--quiet', '--detach', branchPoint);
@@ -233,6 +235,7 @@ it.each(['preview', 'production'] as const)('keeps a %s binding change on the co
   const f = repo();
   const changed = structuredClone(f.record);
   changed.targets[role].databaseId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  changed.targets[role].databaseName = 'new-corpus';
   const pr = reviewedTransition(f, corpusPreparationEntries, {
     additionalPath: 'release/serving.json',
     additionalContents: JSON.stringify(changed),
@@ -361,7 +364,7 @@ it.each([
   const f = repo();
   f.commit(narrowRuntimePaths, 'runtime changes');
   expect(f.run('classify')).toBe('application');
-  f.record.targets[role][field] = value;
+  f.record.targets[role] = {...config.predecessors[role], [field]:value};
   f.commit('release/serving.json', JSON.stringify(f.record));
   expect(f.run('classify')).toBe('corpus');
 });
@@ -372,6 +375,8 @@ it('classifies the cumulative delta to the serving release through the actual CL
   for (const path of [
     '.github/scripts/production-baseline.cjs',
     'scripts/release-promotion.mjs',
+    'scripts/operator-corpus-proof.ts',
+    '.github/actions/operator-corpus-proof/action.yml',
     'test/fixtures/release-workers/replay.py',
     'test/unit/scripts/releasePromotion.test.ts',
     'docs/CURRENT-RELEASE.md',
@@ -392,10 +397,10 @@ it('uses the last accepted release for a historical-search code fix and detects 
   f.commit('src/services/historical/LocalPrimarySourceSearchProvider.ts','export const limit = 8;');
   f.commit('test/unit/services/historical/localSearch.test.ts','// Regression coverage');
   expect(f.run('classify','previous.json')).toBe('application');
-  f.write('previous.json',JSON.stringify({...baseline,targets:{...baseline.targets,production:baseline.targets.preview}}));
+  f.write('previous.json',JSON.stringify({...baseline,targets:{...baseline.targets,production:config.predecessors.production}}));
   expect(() => f.run('classify','previous.json')).toThrow();
   f.write('previous.json',JSON.stringify(baseline));
-  f.commit('release/serving.json',JSON.stringify({...f.record,targets:{...f.record.targets,production:{...f.record.targets.production,databaseId:'a'.repeat(8)+'-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}}}));
+  f.commit('release/serving.json',JSON.stringify({...f.record,targets:{...f.record.targets,production:{...f.record.targets.production,databaseName:'different-database',databaseId:'a'.repeat(8)+'-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}}}));
   expect(f.run('classify','previous.json')).toBe('corpus');
 });
 
@@ -464,7 +469,7 @@ it('records and consumes a passing protected receipt, refusing a different tree,
   expect(() => f.run('verify','application',sha,'receipt.json',tree)).toThrow();
   expect(() => f.run('verify','corpus','b'.repeat(64),'receipt.json',tree)).toThrow();
   expect(() => f.run('verify','corpus',sha,'receipt.json','0'.repeat(40))).toThrow();
-  f.write('cutover.json',JSON.stringify({...cutover,observedActiveD1:{...db,databaseId:config.targets.production.databaseId}}));
+  f.write('cutover.json',JSON.stringify({...cutover,observedActiveD1:{...db,databaseId:config.predecessors.production.databaseId}}));
   expect(() => record('bad.json')).toThrow();
   f.write('cutover.json',JSON.stringify(cutover));
   for (const invalid of [
@@ -632,7 +637,11 @@ sys.stdout.buffer.write(out.getvalue())
       return config;
     }};
   const reviewedBaseline = {
-    productionSource:config.productionSource,targets:config.targets,requireVersionTag:false,
+    productionSource:config.productionSource,targets:Object.fromEntries(
+      Object.entries(config.predecessors).map(([role, value]) => {
+        const {databaseId,databaseName}=value as {databaseId:string;databaseName:string};
+        return [role,{databaseId,databaseName}];
+      })),requireVersionTag:false,
     productionAssignment:config.predecessors.production,
   };
   expect(await resolveProductionBaseline(args)).toEqual(reviewedBaseline);
@@ -685,8 +694,8 @@ sys.stdout.buffer.write(out.getvalue())
   for (const [patch, message] of [
     [{productionSource:'0'.repeat(40)}, 'source or tree'],
     [{sourceTree:'0'.repeat(40)}, 'source or tree'],
-    [{databaseId:config.targets.preview.databaseId}, 'D1 identity'],
-    [{databaseName:config.targets.preview.databaseName}, 'D1 identity'],
+    [{databaseId:config.predecessors.production.databaseId}, 'D1 identity'],
+    [{databaseName:config.predecessors.production.databaseName}, 'D1 identity'],
     [{deploymentId:'invalid'}, 'Worker or deployment'],
     [{versionId:'invalid'}, 'Worker or deployment'],
   ] as const) {
@@ -702,6 +711,7 @@ sys.stdout.buffer.write(out.getvalue())
   artifacts = [];
   expect(await resolveProductionBaseline({...args,reviewed:rebaseline})).toEqual({
     ...reviewedBaseline, productionSource:deployed, productionAssignment,
+    targets:{...reviewedBaseline.targets,production:config.targets.production},
   });
 
   history = [docs, validation];

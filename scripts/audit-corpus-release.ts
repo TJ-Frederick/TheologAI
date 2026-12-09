@@ -339,10 +339,6 @@ export async function auditCorpusRelease(options: {
                     summaries.push({ role, era, httpExchanges: exchanges, checks: checks.filter(x => x.role === role && x.era === era).length });
 
                     async function focusedChecks() {
-                        const nortonPrefix = 'theologai://documents/' + norton.document_id + '#section-';
-                        const nortonUri = nortonPrefix + norton.section_key;
-                        const aquinasPrefix = 'theologai://documents/' + aquinas.public_slug + '#node-';
-                        const aquinasUri = aquinasPrefix + directNodes[0];
                         const wesley = 'wesley-standard-sermons';
                         const hooker = 'hooker-laws-of-ecclesiastical-polity-book-1';
                         const wesleyFixture = core.probes.find((item: {workId: string}) => item.workId === wesley);
@@ -363,23 +359,27 @@ export async function auditCorpusRelease(options: {
                                 id: 'scope', work, text, match: 'all_terms', limit: 8,
                                 ...(preview ? { searchDepth: 'standard' } : { providers: ['local'] }),
                             }] } }));
-                        const index = await probe('norton-lookup', () => client.callTool({
-                            name: 'classic_text_lookup', arguments: { work: norton.document_id, browseSections: true },
-                        }));
-                        check(uris(index.structuredContent).includes(nortonUri), 'norton_directory_locator_missing');
-                        await exactBody('norton-body', nortonUri);
-                        const nortonSearch = await scopedSearch('norton-search', norton.document_id, 'latine maister caluin');
-                        await exactBody('norton-search-body', locator(nortonSearch.structuredContent, nortonPrefix));
+                        const passage = async (id: string, work: string, ref: string) => {
+                            const source = db.prepare(`SELECT p.source_uri AS uri, substr(d.content, p.start_character, p.characters) AS text
+                                FROM historical_passages p JOIN document_sections d ON d.id = p.section_id
+                                WHERE p.work = ? AND p.ref = ?`).get(work, ref) as {uri: string; text: string} | undefined;
+                            check(source && source.text.length > 0, 'source_passage_missing');
+                            const result = await probe(id, () => client.callTool({name: 'classic_text_lookup', arguments: {work, ref}}));
+                            const [hit] = result.structuredContent?.passage?.passages ?? [];
+                            check(hit?.ref === ref && hit.sourceUri === source.uri && hit.text === source.text, 'historical_passage_mismatch');
+                            return source.uri;
+                        };
+                        await passage('westminster-paragraph', 'westminster-confession', '3.6');
+                        await passage('trent-canon', 'council-of-trent', 'VI.c9');
+                        await exactBody('formula-body', await passage('formula-page', 'formula-of-concord', 'page-532'));
+                        await exactBody('bondage-body', await passage('bondage-page', 'luther-bondage-of-the-will', 'page-3'));
 
-                        const node = await probe('aquinas-node', () => client.callTool({
-                            name: 'historical_hierarchy_lookup', arguments: { slug: aquinas.public_slug, nodeKey: directNodes[0] },
-                        }));
-                        check(uris(node.structuredContent).includes(aquinasUri), 'aquinas_node_locator_missing');
-                        await exactBody('aquinas-node-body', aquinasUri);
-                        const aquinasSearch = await probe('aquinas-search', () => client.callTool({
-                            name: 'historical_hierarchy_lookup', arguments: { slug: aquinas.public_slug, query: 'grace', match: 'all_terms' },
-                        }));
-                        await exactBody('aquinas-search-body', locator(aquinasSearch.structuredContent, aquinasPrefix));
+                        const vocabulary = await scopedSearch('vocabulary-search', 'heidelberg-catechism', 'penal substitution');
+                        const provider = vocabulary.structuredContent?.queries?.[0]?.providers?.find((p: {provider: string}) => p.provider === 'local');
+                        const answer = 'theologai://documents/heidelberg-catechism#section-37';
+                        check(provider?.notices?.some((n: string) => n.includes('bore wrath')) && uris(provider.hits).includes(answer),
+                            'vocabulary_expansion_or_citation_missing');
+                        await exactBody('vocabulary-body', answer);
 
                         const wesleySearch = await scopedSearch('search:' + wesley, wesley, wesleyFixture.query);
                         const wesleyUri = locator(wesleySearch.structuredContent, 'theologai://documents/' + wesley + '#section-');

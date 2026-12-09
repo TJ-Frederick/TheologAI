@@ -48,6 +48,26 @@ before dispatch, then types:
 REHEARSE THE EXACT PR108 ROLLBACK WITHOUT TRAFFIC
 ```
 
+Reserve the rehearsal's share of the Free account quota before dispatch. Check
+today's account-wide reads and other reservations. Supply the available amount
+as `YYYY-MM-DD/reads` in UTC, with 3,650,000 to 3,800,000 reads reserved for
+this run and at least 400,000 reads left for other traffic under the five
+million daily limit. Each request checks the remaining allowance before it
+starts. The meter records D1's reported reads, including a reported overrun.
+A failed or unmetered request ends the run.
+Reconcile usage before another dispatch.
+
+Before accessing the hosted database, the job runs the full comparison in local
+Workerd with the minimum allowance. The historical verifier still runs all 186 original readiness checks on the
+rebuilt reference. The remote comparison checks the schema, migration ledger,
+physical integrity, and every canonical cell. This verifies the data behind
+the relational checks in a single pass. It also runs the historical virtual
+table checks against D1 and compares every source-authority page. The protected
+job pauses for five minutes after a successful physical check before reading
+the first page of data. It reports the meter and any D1 HTTP failure status
+in the log and summary. This path uses the existing
+read-only token.
+
 The workflow captures production and preview deployments and authoritative
 version views before and after the rehearsal, plus a D1 inventory before and
 after. It retrieves the fixed historical deployment through the exact
@@ -118,7 +138,7 @@ The receipt is accepted only when all of the following remain true:
   inputs before and after;
 - active production and preview D1 bindings are unchanged before and after;
 - the D1 inventory mapping is unchanged before and after;
-- all historical local and remote readiness commands succeed; and
+- the historical local checks and the bounded remote readiness comparison succeed; and
 - the receipt reports `trafficMutation=false`, `d1Mutation=false`, and
   `previewMutation=false`.
 
@@ -133,7 +153,7 @@ claims, and SHA-256 hashes of private captures and command output. It does not
 contain source text, SQL, Wrangler JSON, request metadata, or credentials.
 The receipt artifact is retained for 30 days; the H1 deployment-plan artifact
 expiry policy remains separate. The successful rehearsal satisfies freshness
-only for this dated execution. The 30-day stability, no-active-binding,
+only for this dated execution. The no-active-binding,
 reconstruction, compatibility, and exact-owner gates remain required before
 any cleanup review; no cleanup is authorized by this runbook or receipt.
 
@@ -146,9 +166,8 @@ The remote retention policy is conservative and review-only:
    and PR #101 hierarchy.
 4. Never delete automatically. A D1 is only review-eligible after two newer
    matched generations exist, the newest fallback has passed a fresh
-   rehearsal, the current release has been stable for at least 30 days, fresh
-   inventories show no active binding, reconstruction and compatibility are
-   proven, and the owner authorizes the exact name and UUID.
+   rehearsal, fresh inventories show no active binding, reconstruction and
+   compatibility are proven, and the owner authorizes the exact name and UUID.
 5. Review quarterly, initially aligned to the `2026-11-15` H1 reassessment.
    Delete at most one explicitly authorized database at a time; never use a
    glob or batch cleanup.

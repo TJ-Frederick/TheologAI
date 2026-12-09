@@ -6,7 +6,9 @@ import {mkdtempSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {createOperatorChallenge,requireOperatorChallenge,operatorApproval,verifyOperatorEnvelope,verifyOperatorIntegrity,composeReadProof,readLiveOperatorMetadata,readLiveOperatorMetadataAsync,requireLiveOperatorGate,requireLiveOperatorGateParallel,admitOperatorBudget,spentOperatorBudget,OPERATOR_PROOF as APPLICATION_OPERATOR_PROOF} from '../../../scripts/operator-corpus-proof.js';
+import {createOperatorChallenge,requireOperatorChallenge,operatorApproval,promotedReceipt,verifyOperatorEnvelope,verifyOperatorIntegrity,composeReadProof,readLiveOperatorMetadata,readLiveOperatorMetadataAsync,requireLiveOperatorGate,requireLiveOperatorGateParallel,admitOperatorBudget,spentOperatorBudget,OPERATOR_PROOF as APPLICATION_OPERATOR_PROOF} from '../../../scripts/operator-corpus-proof.js';
+import {verifiedCorpus} from '../../../scripts/operator-corpus-proof.js';
+import {verifyWriteHistory} from '../../../scripts/corpus-proof-transport.js';
 import {ACCOUNT,TARGETS} from '../../../scripts/application-release-policy.mjs';
 const CORPUS = 'e'.repeat(64), SCHEMA = 'fixture';
 import {ALL_FTS} from '../../../scripts/corpus-source-proof.js';
@@ -29,13 +31,14 @@ function archiveAuthorization(p:any) {
     const bytes=readFileSync(join(directory,'authorization.zip'));p.provenance.digest='sha256:'+createHash('sha256').update(bytes).digest('hex');return bytes;
   } finally {rmSync(directory,{recursive:true,force:true});}
 }
-function fixture() {
+function fixture(bindPlan = false) {
   const classification={releasePolicy:'corpus.v1',sourceCommit:'a'.repeat(40),sourceTree:'b'.repeat(40),schema:SCHEMA};
   const env={GITHUB_ACTIONS:'true',GITHUB_REPOSITORY:OPERATOR_PROOF.repository,GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'123',GITHUB_EVENT_NAME:'pull_request',GITHUB_REF:'refs/pull/172/merge',OPERATOR_BASE_COMMIT:'c'.repeat(40)};
   const admission={accountId:ACCOUNT,role:'preview' as const,day:new Date(start).toISOString().slice(0,10),inventoryObservedAt:new Date(start).toISOString(),liveControlReserve:100000,accountReadCeiling:4000000,accountReadCeilingDay:new Date(start).toISOString().slice(0,10),observedAt:new Date(start).toISOString(),rowsRead:100,rowsWritten:0,sampleInterval:1 as const,readBudget:3560000,controls:[{role:'preview',databaseId:TARGETS.preview.databaseId}]};
-  const c=createOperatorChallenge('preview',classification,'d'.repeat(64),env,start,admission,authorization());
   const tables=Object.fromEntries(Array.from({length:39},(_,i)=>['table'+i,{rows:1,sha256:'e'.repeat(64)}]));
   const plan={schemaVersion:'theologai-application-corpus-source-plan.v1',releasePolicy:'corpus.v1',classification,corpusIdentity:CORPUS,readBudget:3560000,integrityCommands:4,expected:{digests:tables,foreignKeyWitnessSha256:'2'.repeat(64)}};
+  const digest = bindPlan ? sha(JSON.stringify(plan, null, 2) + '\n') : 'd'.repeat(64);
+  const c=createOperatorChallenge('preview',classification,digest,env,start,admission,authorization('preview',start,{sourcePlanSha256:digest}));
   const receipt={liveControlReserve:100000,schemaVersion:'theologai-fresh-complete-corpus-proof.v1',role:'preview',accountId:ACCOUNT,...TARGETS.preview,
     ...classification,corpusIdentity:CORPUS,schema:SCHEMA,startedAt:new Date(start+1000).toISOString(),completedAt:new Date(start+120_000).toISOString(),
     sourcePlanSha256:c.sourcePlanSha256,approvalSha256:sha(JSON.stringify(operatorApproval(c))),readBudget:3560000,controlsUnchanged:true,
@@ -48,6 +51,71 @@ function fixture() {
     budget:{authorizationId:c.authorizationId,previousReadsSpentOrReserved:0,previousWritesSpentOrReserved:0,previousDiagnosticCommands:0,cumulativeReadsSpentOrReserved:1000,cumulativeWritesSpentOrReserved:4,cumulativeDiagnosticCommands:4}};
   return {env,c,plan,envelope,now:start+180_000};
 }
+it('promotes only the accepted preview proof under independent zero-SQL production authority', () => {
+  const {env, plan, envelope, now, c} = fixture(true);
+  const sourceCommit = '7'.repeat(40);
+  const merged = {...plan, classification:{...plan.classification, sourceCommit}};
+  const digest = sha(JSON.stringify(merged, null, 2) + '\n');
+  const journal = Buffer.from(JSON.stringify({kind:'complete-bound-preview-inventory', capture:{exclusiveUsage:{
+    databaseId:TARGETS.preview.databaseId, completeDatabaseGroups:true, candidate:{rowsWritten:4},
+    windowStart:c.accountReadCeilingDay + 'T00:00:00.000Z',
+  }}}));
+  envelope.journalSha256 = sha(journal.toString());
+  const production = corpusGrant({role:'production', boundPreview:true, now, overrides:{
+    scope:'promote-verified-preview', sourcePlanSha256:digest, sourceCommit, targetRunId:'124',
+    authorizationId:'operation-test-promotion', ledgerId:'operation-test-promotion',
+    accountReadsHeld:3_660_100, accountWritesHeld:4, reservedReads:0, hardReadCap:0, diagnosticCommands:0, maxWrites:0,
+  }});
+  const observedAt = new Date(now).toISOString();
+  const challenge = createOperatorChallenge('production', merged.classification, digest,
+    {...env,GITHUB_RUN_ID:'124', GITHUB_EVENT_NAME:'workflow_dispatch', GITHUB_REF:'refs/heads/main'}, now,
+    {...c.admission, role:'production', observedAt, inventoryObservedAt:observedAt, readBudget:0,
+      rowsRead:3_660_100, rowsWritten:4}, production.package);
+  const promote = (time = now, run = c.runId, bytes = journal) =>
+    promotedReceipt(challenge, merged, envelope, bytes, time, run, c.sourceCommit);
+  expect(promote()).toMatchObject({role:'production', previewRunId:c.runId, candidateWrites:4,
+    databaseId:TARGETS.preview.databaseId, metering:{rowsRead:0, rowsWritten:0}});
+  expect(() => promote(now, '456')).toThrow('lineage');
+  expect(() => promote(now, c.runId, Buffer.from('changed'))).toThrow('journal digest');
+  expect(() => promote(now + 3_600_000)).toThrow('fresh proof time');
+  expect(() => authority.requireAuthorization({...production.package.authorization, maxWrites:1},{},now)).toThrow('metadata only');
+  expect(() => authority.requireAuthorization({...production.package.authorization,
+    assignments:c.authorization.authorization.assignments},{},now)).toThrow('verified preview target');
+  envelope.receipt.proof.ledgerSha256 = '0'.repeat(64);
+  expect(() => promote()).toThrow('accounting');
+});
+
+describe('retained corpus verification', () => {
+  it('checks durable evidence against the new plan and a separate bounded grant', () => {
+    const proof = JSON.parse(readFileSync('release/verified-corpus.json','utf8'));
+    const plan = {classification:{schema:proof.schema,sourceCommit:'a'.repeat(40)},corpusIdentity:proof.corpusIdentity,
+      expected:{digests:proof.proof.tables,foreignKeyWitnessSha256:proof.proof.foreignKeys.witnessSha256}};
+    const ledger = proof.proof.ledgerSha256;
+    expect(verifiedCorpus(plan,ledger).prior.sourceCommit).toBe(proof.sourceCommit);
+    expect(() => verifiedCorpus(plan,'f'.repeat(64))).toThrow('accounting');
+    expect(() => verifiedCorpus({...plan,classification:{schema:'different'}},ledger)).toThrow('source');
+    expect(() => verifiedCorpus({...plan,corpusIdentity:'0'.repeat(64)},ledger)).toThrow('source');
+    expect(() => verifiedCorpus({...plan,expected:{...plan.expected,digests:{}}},ledger)).toThrow('table digests');
+    const grant = corpusGrant({boundPreview:true, now:start, overrides:{scope:'reuse-verified-corpus',
+      diagnosticCommands:0,maxWrites:0,reservedReads:10000,hardReadCap:10000}}).package.authorization;
+    expect(authority.requireAuthorization(grant,{},start)).toEqual(grant);
+    for (const change of [{role:'production'},{maxWrites:1},{reservedReads:10001},{diagnosticCommands:4}])
+      expect(() => authority.requireAuthorization({...grant,...change},{},start)).toThrow();
+  });
+
+  it('requires the witnessed diagnostics and rejects later writes, sampling and gaps in provenance', () => {
+    const first = '2026-12-05', last = '2026-12-09';
+    const group = (date:string, writes:number, sampleInterval=1) => ({
+      dimensions:{date},avg:{sampleInterval},sum:{rowsWritten:writes,writeQueries:writes},
+    });
+    const anchor = group(first,4);
+    expect(() => verifyWriteHistory([anchor,group(last,0)],first,last,4,2)).not.toThrow();
+    for (const entries of [[],[group(first,3)],[anchor,group(last,1)],[anchor,group(last,0,2)],[anchor,anchor]])
+      expect(() => verifyWriteHistory(entries,first,last,4,entries.length)).toThrow();
+    expect(() => verifyWriteHistory([anchor],first,last,4,1000)).toThrow();
+  });
+});
+
 describe('complete operator proof contract',()=>{
   for(const status of [502,503,504])it('retries read-only GitHub HTTP '+status+' once before returning fresh metadata',()=>{
     const invoke=vi.fn().mockImplementationOnce(()=>{throw {stderr:Buffer.from(`gh: Server Error (HTTP ${status})`)};}).mockReturnValue('{"status":"in_progress"}');const pause=vi.fn();
@@ -75,7 +143,7 @@ describe('complete operator proof contract',()=>{
     if(fault==='tree')e.receipt.sourceTree='f'.repeat(40);
     if(fault==='plan')e.receipt.sourcePlanSha256='f'.repeat(64);
     if(fault==='nonce')e.challenge.nonce='f'.repeat(64);
-    if(fault==='target')e.receipt.databaseId=TARGETS.production.databaseId;
+    if(fault==='target')e.receipt.databaseId='00000000-0000-4000-8000-000000000001';
     if(fault==='role')e.receipt.role='production';
     if(fault==='partial')delete e.receipt.proof.tables.table38;
     if(fault==='fts')e.receipt.proof.ftsIntegrity.pop();
@@ -288,7 +356,8 @@ describe('explicit successor operation authorization',()=>{
     expect(Object.keys(draft).sort()).toEqual(Object.keys(f.a).sort());
     expect(draft).toMatchObject({...f.expected,databaseId:TARGETS.production.databaseId,repository:f.a.repository,ownerActorId:40179660,
       assignments:{preview:{databaseId:null,deploymentId:null,versionId:null},production:{databaseId:null,deploymentId:null,versionId:null}},
-      notBefore:null,expiresAt:null,accountReadsHeld:null,accountWritesHeld:null,reservedReads:null,
+      notBefore:null,expiresAt:null,accountReadsHeld:null,accountWritesHeld:null,reservedReads:0,
+      scope:'promote-verified-preview',maxWrites:0,diagnosticCommands:0,
       liveControlReserve:null,expectedLedgerSha256:null,outstandingPriorReservationsAccepted:null});
     expect(()=>authority.requireAuthorization(draft,f.expected,f.now)).toThrow();
     expect(output).not.toHaveBeenCalled();

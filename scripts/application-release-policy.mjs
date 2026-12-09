@@ -32,11 +32,19 @@ export function requireProofApproval(value,expected,now=Date.now()){
  return value;
 }
 export function verifyFreshCorpusReceipt(value,expected,now=Date.now()){
+ const receipt=verifyCorpusEvidence(value,expected);
+ const completed=Date.parse(receipt.completedAt);
+ check(completed<=now+30000&&now-completed<=3600000,'fresh proof time');
+ return receipt;
+}
+
+// A completed proof records data integrity. Only a new grant authorizes a deployment.
+export function verifyCorpusEvidence(value,expected){
  check(value&&value.schemaVersion==='theologai-fresh-complete-corpus-proof.v1'&&value.releasePolicy===POLICY.policy,'fresh complete proof required; prior custody/markers unsupported');
  check(value.role===expected.role&&value.accountId===ACCOUNT&&value.databaseId===TARGETS[expected.role]?.databaseId&&value.databaseName===TARGETS[expected.role]?.databaseName,'fresh proof target');
  check(value.sourceCommit===expected.sourceCommit&&value.sourceTree===expected.sourceTree&&value.corpusIdentity===expected.corpusIdentity&&/^[0-9a-f]{64}$/.test(expected.corpusIdentity)&&value.schema===expected.schema,'fresh proof source');
  const started=Date.parse(value.startedAt),completed=Date.parse(value.completedAt);
- check(Number.isFinite(started)&&Number.isFinite(completed)&&started<=completed&&completed<=now+30000&&now-completed<=3600000&&completed-started<=5400000,'fresh proof time');
+ check(Number.isFinite(started)&&Number.isFinite(completed)&&started<=completed&&completed-started<=5400000,'fresh proof time');
  const proof=value.proof;
  check(expected.sourcePlanSha256===value.sourcePlanSha256&&/^[0-9a-f]{64}$/.test(expected.sourcePlanSha256),'fresh proof plan digest');
  check(expected.tables&&JSON.stringify(proof?.tables)===JSON.stringify(expected.tables),'fresh proof complete source table digests');

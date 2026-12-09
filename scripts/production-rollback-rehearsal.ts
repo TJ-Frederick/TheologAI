@@ -7,6 +7,7 @@
  * the expected current identities that they observed immediately before the
  * rehearsal.
  */
+import { TARGETS } from './application-release-policy.mjs';
 import { createHash } from 'node:crypto';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -379,8 +380,11 @@ export function createRollbackRehearsalReceipt(input: CreateRollbackRehearsalInp
   const previewD1NameAfter = d1NameForId(d1After, previewD1After, 'preview after');
   assert(productionD1NameBefore === productionD1NameAfter && previewD1NameBefore === previewD1NameAfter,
     'active D1 names changed during rehearsal');
-  assert(productionD1Before !== previewD1Before && productionD1NameBefore !== previewD1NameBefore,
-    'production and preview D1 identities must be distinct');
+  if (productionD1Before === previewD1Before || productionD1NameBefore === previewD1NameBefore) {
+    assert(productionD1Before === TARGETS.production.databaseId && previewD1Before === TARGETS.preview.databaseId
+      && productionD1NameBefore === TARGETS.production.databaseName && previewD1NameBefore === TARGETS.preview.databaseName,
+      'shared database differs from the reviewed targets');
+  }
   for (const [text, label] of [
     [input.npmInstallOutputText, 'npm install stdout'], [input.npmInstallStderrText, 'npm install stderr'],
     [input.workerdOutputText, 'Workerd stdout'], [input.workerdStderrText, 'Workerd stderr'],

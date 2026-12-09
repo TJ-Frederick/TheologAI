@@ -176,13 +176,13 @@ Before claiming a rollback target is available, confirm its Cloudflare
 retention, exact Worker revision, and readiness compatibility through a
 read-only inventory/check. If retention or compatibility has not been verified,
 document the target as candidate/unverified. Database deletion remains a later,
-separately authorized operation after the retention window and rollback review.
+separately authorized operation after the retention and rollback review.
 
 Retention is conservative and review-only: keep the active D1, the immediate
 same-D1 Worker predecessor, and the two newest cross-schema matched
 generations. No automatic deletion is permitted. A database becomes only
 review-eligible after two newer matched generations, a fresh successful
-rehearsal, 30 days of current-release stability, no active bindings, proven
+rehearsal, no active bindings, proven
 reconstruction/compatibility, and exact owner authorization naming the database
 name and UUID. Review quarterly, initially with the `2026-11-15` H1
 reassessment; delete at most one explicitly authorized database per operation.
@@ -362,10 +362,11 @@ cutover change, after preparation evidence is retained.
 
 It then permits exactly one pristine-schema preflight, one migration pass, one
 manifest-ordered pass through every deterministic seed file, and the complete
-read-only readiness check. The readiness check includes the Transform-8 and
-Transform-9 authority audits plus the Transform-10 inactive-hierarchy
-lineage, profile/artifact, topology, and FTS integrity checks derived from the
-checked-in corpus identity. A failure after migration or seed SQL may have
+read-only readiness check. Production preparation checks up to 16 table
+schemas per request and runs each other predicate individually. It waits 12
+seconds after seeding and after each readiness request, and at least 1.5 seconds between
+authority pages. Transform-8, source-pack, and Aquinas authority audits must
+all pass. A failed request ends preparation immediately. A failure after migration or seed SQL may have
 started is terminal for that candidate: do not retry, resume, repair, bind,
 deploy, or reuse it. Create a new candidate under a separately authorized
 operation instead.

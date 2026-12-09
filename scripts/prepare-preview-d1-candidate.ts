@@ -11,6 +11,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { POLICY } from './application-release-policy.mjs';
 import { parse as parseToml } from 'smol-toml';
 import {
   applyPreviewD1Seed,
@@ -197,6 +198,15 @@ export function parseUniqueD1Inventory(
     throw new Error('Candidate D1 name/UUID pair does not resolve to exactly one fresh inventory entry');
   }
   return matches[0]!;
+}
+
+export function assertUnreservedCandidate(options: {candidateD1Name: string; candidateD1Id: string}): void {
+  const {targets, predecessors} = POLICY.serving();
+  for (const db of [...Object.values(targets), ...Object.values(predecessors)]) {
+    if (db.databaseId === options.candidateD1Id || db.databaseName === options.candidateD1Name) {
+      throw new Error('Refusing import into a release or rollback database');
+    }
+  }
 }
 
 function assertCandidateIsNotCheckedInPreview(root: string, options: PreviewD1CandidatePreparationOptions): void {
@@ -454,6 +464,7 @@ export function preparePreviewD1Candidate(
   let manifest: SeedManifest;
   try {
     assertCandidateIsNotCheckedInPreview(root, options);
+    assertUnreservedCandidate(options);
     manifest = loadManifest(root, seedRoot);
   } catch (error) {
     throw preSqlFailure('local candidate/manifest validation', error);

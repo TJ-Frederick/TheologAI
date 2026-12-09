@@ -14,7 +14,7 @@ import {
 import { parseStrongsIdentity } from '../../kernel/strongs.js';
 
 export class D1StrongsRepository implements IStrongsRepository {
-  constructor(private db: D1Database) {}
+  constructor(private db: Pick<D1Database, 'prepare'>) {}
 
   async lookup(strongsNumber: string): Promise<StrongsEntry | undefined> {
     const identity = parseStrongsIdentity(strongsNumber);

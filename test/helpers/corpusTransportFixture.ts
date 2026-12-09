@@ -7,7 +7,7 @@ export function corpusTransportFixture(options:{role:'preview'|'production';acti
  let reads=100,writes=0;
  const {predecessors} = POLICY.serving();
  const assignments = {
-   preview: {databaseId:options.role==='preview'&&!options.boundPreview?TARGETS.production.databaseId:TARGETS.preview.databaseId,
+   preview: {databaseId:options.boundPreview ? TARGETS.preview.databaseId : predecessors.preview.databaseId,
      versionId:predecessors.preview.versionId,deploymentId:predecessors.preview.deploymentId},
    // These scenarios prepare a candidate while a distinct database serves production.
    // A reviewed production cutover must not make the fixture's candidate already active.

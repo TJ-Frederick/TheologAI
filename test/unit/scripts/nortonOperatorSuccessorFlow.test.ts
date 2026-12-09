@@ -36,6 +36,7 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
         CREATE TABLE document_sections(id INTEGER PRIMARY KEY,document_id INTEGER REFERENCES documents(id),content TEXT);
         CREATE TABLE historical_edition_sections(id INTEGER PRIMARY KEY,content TEXT);
         CREATE TABLE historical_edition_hierarchy_bodies(id INTEGER PRIMARY KEY,content TEXT,hierarchy_id INTEGER,body_key TEXT);
+        CREATE TABLE historical_passages(work TEXT, ref TEXT, section_id INTEGER, start_character INTEGER, characters INTEGER, source_uri TEXT, PRIMARY KEY(work,ref));
         CREATE TABLE historical_section_identities(id INTEGER PRIMARY KEY,document_id TEXT,section_key TEXT,source_ordinal INTEGER,document_section_id INTEGER);
         CREATE TABLE historical_hierarchy_publications(hierarchy_id INTEGER PRIMARY KEY,public_slug TEXT);
         CREATE TABLE historical_edition_hierarchy_nodes(id INTEGER PRIMARY KEY,node_kind TEXT,node_key TEXT,flat_ordinal INTEGER,hierarchy_id INTEGER,body_key TEXT);
@@ -49,6 +50,14 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
           (1,'calvin-institutes-of-the-christian-religion','norton-fixture',1,1),
           (2,'wesley-standard-sermons','sermon-01',1,1),
           (3,'hooker-laws-of-ecclesiastical-polity-book-1','section-001',1,1);
+        INSERT INTO historical_passages VALUES
+          ('westminster-confession','3.6',1,1,7,'theologai://documents/westminster-confession#section-3'),
+          ('council-of-trent','VI.c9',1,1,7,'theologai://documents/council-of-trent#section-34'),
+          ('formula-of-concord','page-532',1,1,7,'theologai://documents/formula-of-concord#section-pages-515-532'),
+          ('luther-bondage-of-the-will','page-3',1,1,7,'theologai://documents/luther-bondage-of-the-will#section-pages-3-26');
+        INSERT INTO historical_section_identities VALUES
+          (4,'formula-of-concord','pages-515-532',1,1), (5,'luther-bondage-of-the-will','pages-3-26',1,1),
+          (6,'heidelberg-catechism','37',1,1);
         INSERT INTO historical_hierarchy_publications VALUES(1,'summa-theologiae');
         INSERT INTO historical_edition_hierarchy_nodes VALUES
           (1,'article','article:prima.1.1',1,1,'body'),
@@ -57,22 +66,23 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
           (4,'article','article:tertia.1.1',4,1,'body');
         INSERT INTO strongs_fts VALUES('G25','agape','agape','love');`);
       for(const t of ALL_FTS.slice(1))db.exec(`INSERT INTO ${t}(${t}) VALUES('rebuild')`);
-      const tables=['documents','document_sections','historical_edition_sections','historical_edition_hierarchy_bodies',
+      const tables=['documents','document_sections','historical_passages','historical_edition_sections','historical_edition_hierarchy_bodies',
         'strongs_fts','historical_section_identities','historical_hierarchy_publications','historical_edition_hierarchy_nodes'];
-      for(let n=0;n<31;n++){const t=n===0?'cross_references':'fixture_'+String(n).padStart(2,'0');db.exec(`CREATE TABLE ${t}(id INTEGER PRIMARY KEY,value TEXT);INSERT INTO ${t} VALUES(1,'fixture')`);tables.push(t);}
+      for(let n=0;n<30;n++){const t=n===0?'cross_references':'fixture_'+String(n).padStart(2,'0');db.exec(`CREATE TABLE ${t}(id INTEGER PRIMARY KEY,value TEXT);INSERT INTO ${t} VALUES(1,'fixture')`);tables.push(t);}
       tables.sort();
       const expected={tables,catalog:db.prepare(CATALOG_SQL).all(),digests:Object.fromEntries(tables.map(t=>[t,canonicalTableDigest(db,t)])),foreignKeyWitnessSha256:'a'.repeat(64),schemaVersion:'bounded-fixture',migrationNames:['0001.sql'],quickCheckReadCeiling:5000};
       db.close();const sourceHash=sha(readFileSync(join(directory,'source.db')));
       let priorPreview:any;
-      for(const phase of ['preview','production','bound-preview','failed-read','failed-physical','canonical-read-recovery','closing-read-recovery','closing-read-drift','low-cap'] as const) {
-        const role=phase==='production'?'production':'preview',work=join(directory,phase);mkdirSync(work);
+      for(const phase of ['preview','promotion','production','bound-preview','failed-read','failed-physical','canonical-read-recovery','closing-read-recovery','closing-read-drift','low-cap'] as const) {
+        const promotion = phase === 'promotion';
+        const role=phase==='production'||promotion?'production':'preview',work=join(directory,phase);mkdirSync(work);
         if(role==='production') {
           const merge=execFileSync('git',['-c','user.name=Flow fixture','-c','user.email=fixture@example.invalid','commit-tree',tree,'-p',base,'-p',previewSource],{cwd:root,input:'Exact same-tree production merge\n',encoding:'utf8'}).trim();
           git('checkout','--detach',merge);expect(git('rev-parse','HEAD^{tree}')).toBe(priorPreview.sourceTree);
         }
         const source=classifyApplicationRelease(root);
         const plan={schemaVersion:'theologai-application-corpus-source-plan.v1',releasePolicy:'corpus.v1',classification:source,corpusIdentity:'f'.repeat(64),sourceSha256:sourceHash,expected:{...expected,quickCheckReadCeiling:phase==='low-cap'?15_000:expected.quickCheckReadCeiling},readBudget:3560000,integrityCommands:4};
-        const planText=JSON.stringify(plan);let digest=sha(planText);writeFileSync(join(work,'plan.json'),planText);copyFileSync(join(directory,'source.db'),join(work,'source.db'));
+        const planText=JSON.stringify(plan,null,2)+'\n';let digest=sha(planText);writeFileSync(join(work,'plan.json'),planText);copyFileSync(join(directory,'source.db'),join(work,'source.db'));
         if(role==='preview' && !priorPreview) priorPreview={sourceTree:source.sourceTree,sourceCommit:source.sourceCommit,planText,digest};
         if(role==='production') {
           writeFileSync(join(work,'plan.json'),priorPreview.planText);
@@ -85,11 +95,13 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
         }
         const target=join(work,'target.db');copyFileSync(join(directory,'source.db'),target);const remote=new Database(target);for(const row of PROVIDER_CATALOG)remote.exec(String(row.sql));remote.exec("INSERT INTO d1_migrations VALUES(1,'0001.sql','2026-11-01 00:00:00')");remote.close();
         const day=new Date(Date.now()+86400000).toISOString().slice(0,10),now=Date.parse(day+'T00:05:00Z');
-        const runId=role==='production'?'124':phase==='preview'?'123':String(125+['bound-preview','failed-read','failed-physical','canonical-read-recovery','closing-read-recovery','closing-read-drift','low-cap'].indexOf(phase)),branch=role==='production'?'main':'ci/different-successor-flow';
+        const runId=promotion?'140':role==='production'?'124':phase==='preview'?'123':String(125+['bound-preview','failed-read','failed-physical','canonical-read-recovery','closing-read-recovery','closing-read-drift','low-cap'].indexOf(phase)),branch=role==='production'?'main':'ci/different-successor-flow';
         const liveControlReserve=300000, reservedReads=phase==='low-cap'?17_000:3_450_000;
-        const a=corpusGrant({role,now,boundPreview:phase==='bound-preview',overrides:{
+        const a=corpusGrant({role,now,boundPreview:promotion||phase==='bound-preview',overrides:{
           expectedLedgerSha256:sha(JSON.stringify([{id:1,name:'0001.sql',applied_at:'2026-11-01 00:00:00'}])),
           reservedReads,hardReadCap:reservedReads,liveControlReserve,
+          ...(promotion ? {scope:'promote-verified-preview',reservedReads:0,hardReadCap:0,maxWrites:0,diagnosticCommands:0,
+            accountReadsHeld:3_750_100,accountWritesHeld:4,accountReadCeiling:4_600_000} : {}),
           headBranch:branch,sourceCommit:source.sourceCommit,sourceTree:source.sourceTree,baseCommit:base,
           sourcePlanSha256:digest,targetRunId:runId,authorizationId:'operation-flow-'+phase,ledgerId:'operation-flow-'+phase,
         }}).package.authorization;
@@ -120,22 +132,43 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
         writeFileSync(preload,`import Database from ${JSON.stringify(resolve('node_modules/better-sqlite3/lib/index.js'))};import{appendFileSync}from'node:fs';
           import{corpusTransportFixture}from ${JSON.stringify(resolve('test/helpers/corpusTransportFixture.ts'))};
           const N=Date;const now=Number(process.env.FIXTURE_NOW);globalThis.Date=class extends N{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};const timeout=globalThis.setTimeout;globalThis.setTimeout=(fn,ms,...args)=>timeout(fn,ms<3000?0:ms,...args);
-          let catalogReads=0, closingInterrupted=false, canonicalInterrupted=false;const db=new Database(${JSON.stringify(target)});const fetcher=corpusTransportFixture({role:${JSON.stringify(role)},boundPreview:${phase==='bound-preview'},record:()=>appendFileSync(${JSON.stringify(network)},'request\\n'),query:(sql,token)=>{
+          let catalogReads=0, closingInterrupted=false, canonicalInterrupted=false;const db=new Database(${JSON.stringify(target)});const fetcher=corpusTransportFixture({role:${JSON.stringify(role)},boundPreview:${promotion||phase==='bound-preview'},record:()=>appendFileSync(${JSON.stringify(network)},'request\\n'),query:(sql,token)=>{
           const write=sql.startsWith('INSERT');appendFileSync(${JSON.stringify(log)},JSON.stringify({kind:write?'diagnostic':'read',credential:token.includes('integrity')?'operator':'reader'})+'\\n');if(write&&!token.includes('integrity'))throw Error('reader attempted write');if(process.env.FAIL_READ==='true'&&!write)throw Error('ambiguous read fixture');if(process.env.FAIL_PHYSICAL==='true'&&sql==='PRAGMA quick_check')throw new DOMException('synthetic physical interruption','TimeoutError');if(process.env.FAIL_CLOSING==='true'&&sql===${JSON.stringify(CATALOG_SQL)}&&++catalogReads===2){closingInterrupted=true;return Response.json({success:false,errors:[{code:7429}]},{status:429,headers:{'Retry-After':'2'}});}
           if (process.env.FAIL_CANONICAL==='true' && !canonicalInterrupted && sql.includes(' FROM "cross_references" b ORDER BY ')) {
             canonicalInterrupted=true;return Response.json({success:false,errors:[{code:7429}]},{status:429,headers:{'Retry-After':'2'}});
           }
           const rows=write?(db.prepare(sql).run(),[]):db.prepare(sql).all();return{rows,rowsRead:process.env.LOW_CAP==='true'&&sql==='PRAGMA quick_check'?14_000:Math.max(rows.length,1),rowsWritten:write?1:0};}}).fetch;
           globalThis.fetch=async(...args)=>{const response=await fetcher(...args);
-          if(process.argv[2]==='complete'&&String(args[0]).endsWith('/graphql')) {
+          if(['complete','check-promotion'].includes(process.argv[2])&&String(args[0]).endsWith('/graphql')) {
             const body=await response.json();const account=body.data.viewer.accounts[0];
-            for(const group of account.databases??account.d1AnalyticsAdaptiveGroups)group.sum.rowsWritten=4;
+            for(const group of account.databases??account.d1AnalyticsAdaptiveGroups)group.sum.rowsWritten=process.env.WRITE_DRIFT ? 5 : 4;
             return Response.json(body);
           }
           if(process.env.DRIFT_AFTER_CLOSING==='true'&&closingInterrupted&&String(args[0]).endsWith('/settings')){const body=await response.json();body.result.bindings[0].id='wrong';return Response.json(body);}return response;};`);
         const invoke=(args:string[],extra:Record<string,string>={})=>spawnSync(process.execPath,['--import','tsx','--import',preload,'scripts/operator-corpus-proof.ts',...args],{cwd:root,encoding:'utf8',timeout:45000,env:{...env,PATH:join(work,'bin')+':'+process.env.PATH,FIXTURE_NOW:String(now+1000),CLOUDFLARE_ACCOUNT_ID:ACCOUNT,CLOUDFLARE_API_TOKEN:'synthetic-reader',...extra}});
         const challenge=join(work,'challenge.json');let result=invoke(['challenge',role,work,digest,challenge]);expect(result.status,result.stderr).toBe(0);
         const c=JSON.parse(readFileSync(challenge,'utf8')),ledger=join(work,'ledger.json'),integrity=join(work,'integrity.json');
+        if (promotion) {
+          const accepted = join(work, 'accepted-preview');
+          const evidence = join(work, 'release-evidence');
+          mkdirSync(accepted);
+          mkdirSync(evidence);
+          copyFileSync(join(directory,'preview','operator-proof-envelope.json'), join(accepted,'operator-proof-envelope.json'));
+          copyFileSync(join(directory,'preview','complete.json.events.jsonl'), join(accepted,'corpus-readiness.json.events.jsonl'));
+          copyFileSync(challenge,join(work,'operator-corpus-challenge.json'));
+          mkdirSync(join(work,'corpus-source'));
+          copyFileSync(join(work,'plan.json'),join(work,'corpus-source','plan.json'));
+          const receipt = join(evidence,'corpus-readiness.json');
+          const approval = {ACCEPTED_PREVIEW_RUN:'123',FIXTURE_NOW:String(now+5000)};
+          const promotionResult = invoke(['promote',challenge,work,digest,receipt],approval);
+          expect(promotionResult.status,promotionResult.stderr).toBe(0);
+          expect(JSON.parse(readFileSync(receipt,'utf8'))).toMatchObject({previewRunId:'123',candidateWrites:4});
+          const boundary = invoke(['check-promotion'],approval);
+          expect(boundary.status,boundary.stderr).toBe(0);
+          expect(invoke(['check-promotion'],{...approval,WRITE_DRIFT:'1'}).status).toBe(1);
+          expect(existsSync(log)).toBe(false);
+          continue;
+        }
         // A package with genuine native metadata cannot authorize altered IDs or marker forks.
         const beforeNegative=readFileSync(network,'utf8');
         const markerRoute=prefix+'/actions/artifacts?name=operator-ledger-'+a.ledgerId+'&per_page=100';

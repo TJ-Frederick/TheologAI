@@ -25,6 +25,7 @@ import {
 } from './d1-seed-manifest.js';
 import {
   PRISTINE_D1_PREFLIGHT_SQL,
+  assertUnreservedCandidate,
   parsePristineD1PreflightResult,
   parseUniqueD1Inventory,
   type CandidateD1InventoryEntry,
@@ -312,6 +313,7 @@ export function prepareProductionD1Candidate(
     manifest = (dependencies.loadManifest ?? loadAndVerifyD1SeedManifest)(root, seedRoot);
     assertSeedManifestApplicationOrder(manifest);
     assertCandidateIsNotCheckedInProduction(root, options);
+    assertUnreservedCandidate(options);
   } catch (error) {
     throw new Error(`Production D1 candidate preparation refused before any remote command:\n${formatWranglerCommandFailure(error)}`);
   }
@@ -362,7 +364,7 @@ export function prepareProductionD1Candidate(
     }
     candidateConfig.assertIntact();
     const runReadiness = dependencies.runReadiness ?? (input => runRemoteD1ReadinessCheck({
-      database: input.database, configPath: input.configPath, cwd: input.root,
+      database: input.database, configPath: input.configPath, cwd: input.root, pacedCandidate: true,
       wrangler: join(input.root, 'node_modules', 'wrangler', 'bin', 'wrangler.js'),
     }));
     try { runReadiness({ database: CANDIDATE_BINDING, configPath: candidateConfig.path, root }); }

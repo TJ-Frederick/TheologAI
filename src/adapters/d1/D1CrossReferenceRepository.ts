@@ -9,7 +9,7 @@ import type { ICrossReferenceRepository, CrossRefResult, CrossRefOptions } from 
 import { fromOpenBibleKey, toOpenBibleKey } from '../shared/repositoryUtils.js';
 
 export class D1CrossReferenceRepository implements ICrossReferenceRepository {
-  constructor(private db: D1Database) {}
+  constructor(private db: Pick<D1Database, 'prepare'>) {}
 
   async getCrossReferences(reference: string, options: CrossRefOptions = {}): Promise<CrossRefResult> {
     const { maxResults = 5, minVotes = 0 } = options;
