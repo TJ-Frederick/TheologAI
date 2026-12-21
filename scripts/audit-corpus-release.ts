@@ -3,12 +3,18 @@ import Database from 'better-sqlite3';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client, StreamableHTTPClientTransport, SdkError, SdkErrorCode } from '@modelcontextprotocol/client';
-import { versionNegotiationFor } from './audit-dual-era-mcp-preview.js';
 import { assertLanguageReleaseSuccess, assertLanguageReleaseError, type LanguageReleaseFixture } from './original-language-study-release.js';
 import { captureMcpTransportSnapshot, assertMcpTransportContract, fingerprintMcpTransportSnapshot } from '../test/helpers/mcpTransportContract.js';
 import { escapeFrozenEditionSectionContentForMarkdown } from '../src/kernel/editionProvenanceFoundation.js';
 import {createHash} from 'node:crypto';
 import { hostedCorpusProfile } from './hosted-corpus-profile.mjs';
+
+export function versionNegotiationFor(protocolVersion: '2025-11-25' | '2026-07-28') {
+  return protocolVersion === '2025-11-25'
+    ? { versionNegotiation: { mode: 'legacy' as const } }
+    : { versionNegotiation: { mode: { pin: protocolVersion } } };
+}
+
 const sha=(v:string|Buffer)=>createHash('sha256').update(v).digest('hex');
 const hash=(v:unknown)=>sha(JSON.stringify(v));
 export const CORPUS_LIVE_FAILURE_CATEGORIES=['timeout','aborted','guard','network','http_status','response_size','response_read','transport_budget','protocol','tool_error','assertion','cleanup','unknown','diagnostic_boundary'] as const;

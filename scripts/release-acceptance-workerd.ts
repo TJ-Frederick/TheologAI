@@ -8,7 +8,7 @@ import Database from 'better-sqlite3';
 import { escapeFrozenEditionSectionContentForMarkdown } from '../src/kernel/editionProvenanceFoundation.js';
 import { Log, LogLevel, Miniflare } from 'miniflare';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { versionNegotiationFor } from './audit-dual-era-mcp-preview.js';
+import { versionNegotiationFor } from './audit-corpus-release.js';
 import {
   runReleaseAcceptance, RELEASE_PROTOCOLS, WESLEY, workSectionUris, scopedSearchArguments, type AcceptanceOptions,
 } from './release-acceptance.js';

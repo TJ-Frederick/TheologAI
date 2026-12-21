@@ -2,8 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { versionNegotiationFor } from './audit-dual-era-mcp-preview.js';
-import { releaseReadFetch, auditCorpusRelease, createCorpusRequestPacer, type CorpusRequestPacer } from './audit-corpus-release.js';
+import { versionNegotiationFor, releaseReadFetch, auditCorpusRelease, createCorpusRequestPacer, type CorpusRequestPacer } from './audit-corpus-release.js';
 
 import { hasHostedCorpusChecks, hostedCorpusProfile } from './hosted-corpus-profile.mjs';
 

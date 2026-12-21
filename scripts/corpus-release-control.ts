@@ -1,6 +1,5 @@
 /** Bounded control collector reused from the existing release tooling; only the two corpus targets are selectable. */
 import { createHash } from 'node:crypto';
-import { canonicalJson } from './audit-historical-core-preview.js';
 import { TARGETS } from './application-release-policy.mjs';
 export const CORPUS_ACCOUNT_ID = '0594ed1e4c9fe35ab7d9f47991e99f3e';
 export const CORPUS_CONTROL_LIMITS = Object.freeze({
@@ -9,6 +8,19 @@ export const CORPUS_CONTROL_LIMITS = Object.freeze({
     pages: 32, items: 1000, pageSize: 100, pagesPageSize: 10,
 });
 type Row = Record<string, unknown>;
+type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+
+export function canonicalJson(value: unknown): string {
+  const visit = (input: unknown): Json => {
+    if (input === null || typeof input === 'boolean' || typeof input === 'number' || typeof input === 'string') return input;
+    if (Array.isArray(input)) return input.map(visit);
+    if (typeof input !== 'object') throw new Error('canonical JSON received a non-JSON value');
+    const record = input as Row;
+    return Object.fromEntries(Object.keys(record).sort().map(key => [key, visit(record[key])]));
+  };
+  return JSON.stringify(visit(value));
+}
+
 export type CorpusControlApi = {
     get(path: string): Promise<Response>;
     graphql(body: {
