@@ -55,7 +55,7 @@ it('retains the separately reserved discovery reads in the same preparation role
 
 import {createHash} from 'node:crypto';
 import {applyPreparation,checkPreparationBaseline,type JournalEntry,type PreparationPlan,type PreparationSession} from '../../../scripts/norton-aquinas-preparation.js';
-import {canonicalJson} from '../../../scripts/audit-historical-core-preview.js';
+import {canonicalJson} from '../../../scripts/corpus-release-control.js';
 import {comparableSchema,PROVIDER_CATALOG} from '../../../scripts/corpus-source-proof.js';
 function baselineCheckFixture(fault=''){
  const db=new Database(':memory:');db.exec("CREATE TABLE fixture(\n-- imported line comment\nnote TEXT DEFAULT '-- literal', [-- name] TEXT, marker TEXT /* preserve -- block */); CREATE TABLE theologai_metadata(key TEXT,value TEXT); CREATE TABLE historical_corpus_seal(id TEXT);");

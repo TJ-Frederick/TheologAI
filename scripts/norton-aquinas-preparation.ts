@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {unstable_splitSqlQuery as split} from 'wrangler';
-import {canonicalJson} from './audit-historical-core-preview.js';
+import {canonicalJson} from './corpus-release-control.js';
 import {parseDataManifest,verifyD1Migrations} from './d1-corpus-identity.js';
 import {canonicalTableDigest,PROVIDER_CATALOG,comparableSchema} from './corpus-source-proof.js';
 import {ACCOUNT, TARGETS as candidates} from './application-release-policy.mjs';
