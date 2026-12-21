@@ -18,13 +18,13 @@ const packs = [
 ] as const;
 
 describe('reviewed historical-spine source preparation', () => {
-  it('activates only the ten reviewed package, manifest, and sidecar inputs', () => {
+  it('activates only the fourteen reviewed package, manifest, and sidecar inputs', () => {
     const dataManifest = JSON.parse(readFileSync('data/data-manifest.json', 'utf8')) as {
       materializations: { d1: { inputs: string[] } };
     };
     const activeSpineInputs = dataManifest.materializations.d1.inputs
       .filter(path => path.includes('historical-spine-'));
-    expect(activeSpineInputs).toHaveLength(14);
+    expect(activeSpineInputs).toHaveLength(20);
     expect(activeSpineInputs.every(path => path.endsWith('.json') || path.endsWith('.sha256'))).toBe(true);
     expect(activeSpineInputs.some(path => path.includes('source-preparation')
       || path.includes('replay-readiness') || path.includes('replay-receipt'))).toBe(false);

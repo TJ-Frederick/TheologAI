@@ -39,16 +39,22 @@ const CORE_EIGHT_EDITION_IDS = Object.freeze([
   'wesley-standard-sermons-1771',
 ]);
 
+// Preserve both section and passage IDs by inserting these works after the prior catalog.
+export const SPINE_PACK_3_ID = 'theologai-historical-spine-pack-3';
+
 export const REVIEWED_SOURCE_PACK_RELEASE = Object.freeze({
   packIds: [
     'theologai-core-eight',
     'theologai-historical-spine-early',
     'theologai-historical-spine-later',
+    SPINE_PACK_3_ID,
     'theologai-norton-1561',
     'theologai-research-editions',
   ].sort(),
   editionIds: [
     ...CORE_EIGHT_EDITION_IDS,
+    'boethius-consolation-james-1897', 'luther-large-catechism-bente-dau-1921',
+    'edwards-divine-light-gardiner-1904', 'edwards-sinners-gardiner-1904',
     'augustine-on-christian-doctrine-shaw-npnf1-v2-1887',
     'basil-on-the-holy-spirit-jackson-npnf2-v8-1895',
     'gregory-nazianzen-five-theological-orations-browne-swallow-npnf2-v7-1894',
@@ -64,13 +70,13 @@ export const REVIEWED_SOURCE_PACK_RELEASE = Object.freeze({
     'calvin-romans-owen-1849', 'luther-christian-liberty-gutenberg-1911', 'augustine-grace-free-will-npnf-1887',
   ].sort(),
   counts: {
-    packs: 5,
-    works: 24,
-    editions: 24,
-    artifacts: 49,
-    sections: 2875,
-    deliveryProfiles: 24,
-    identities: 2875,
+    packs: 6,
+    works: 28,
+    editions: 28,
+    artifacts: 53,
+    sections: 2988,
+    deliveryProfiles: 28,
+    identities: 2988,
     legacyAliases: 0,
   },
 });
@@ -183,7 +189,9 @@ export function loadHistoricalSourcePacks(
       seenArtifacts.add(artifact.artifactId);
     }
   }
-  return records;
+  // Append this pack after the existing editions to preserve their SQLite section IDs.
+  return records.sort((a, b) => Number(a.packId === SPINE_PACK_3_ID)
+    - Number(b.packId === SPINE_PACK_3_ID));
 }
 
 /** Keep the active Transform-11 source-pack release exact and fail closed. */
@@ -208,7 +216,7 @@ export function assertReviewedSourcePackRelease(
     })
     || JSON.stringify(records.map(record => record.compiled.package.edition.editionId).sort())
       !== JSON.stringify(REVIEWED_SOURCE_PACK_RELEASE.editionIds)) {
-    throw new Error('Active source-pack release no longer matches its reviewed 5/22/22/47/2847 inventory');
+    throw new Error('Active source-pack release no longer matches its reviewed pack, edition, artifact and section inventory');
   }
 }
 

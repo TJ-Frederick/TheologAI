@@ -1,3 +1,9 @@
+import pack from '../../data/historical-source-packs/historical-spine-pack-3/manifest.json';
+import luther from '../../data/historical-source-packs/historical-spine-pack-3/editions/luther-large-catechism-bente-dau-1921.json';
+import sinners from '../../data/historical-source-packs/historical-spine-pack-3/editions/edwards-sinners-gardiner-1904.json';
+import light from '../../data/historical-source-packs/historical-spine-pack-3/editions/edwards-divine-light-gardiner-1904.json';
+import boethius from '../../data/historical-source-packs/historical-spine-pack-3/editions/boethius-consolation-james-1897.json';
+import { checkSpineSearch, spinePack3 } from '../fixtures/spinePack3.js';
 import { describe, expect, it } from 'vitest';
 import { env, SELF } from 'cloudflare:test';
 import { createWorkerCompositionRoot } from '../../src/tools/worker/index.js';
@@ -1254,6 +1260,45 @@ describe('Worker MCP endpoint in workerd', () => {
     const paulineAutoText = textContent(paulineAuto.message);
     expect(paulineAutoText).toContain('Matthew 26:26-29** [thematic]');
     expect(paulineAutoText).not.toContain('[synoptic]');
+  });
+
+  it('opens each pack 3 search hit as an exact passage and section resource', async () => {
+    const db = env.THEOLOGAI_DB;
+    for (const [i, probe] of spinePack3.entries()) {
+      const [work, key] = probe;
+      const source = [boethius, light, sinners, luther].find(item => item.work.workId === work)!;
+      const { edition, sections } = source;
+      const section = sections.find(row => row.sectionKey === key)!;
+      const hash = pack.members.find(member => member.id === edition.editionId)!.packageSha256;
+      const id = i + 500;
+      const uri = 'theologai://documents/' + work + '#section-' + key;
+      // One actual section per edition in the isolated D1 database.
+      await db.batch([
+        db.prepare("INSERT OR IGNORE INTO historical_source_packs VALUES (?, '1', ?, ?, 'fixture')")
+          .bind(pack.packId, pack.schemaVersion, 'f'.repeat(64)),
+        db.prepare("INSERT INTO historical_works VALUES (?, ?, 'reviewed', ?)")
+          .bind(work, source.work.title, JSON.stringify(source.work.creators)),
+        db.prepare("INSERT INTO historical_editions VALUES (?, ?, ?, 'en', ?, ?, ?, 'verified', NULL, ?, '{}', '{}', '{}')")
+          .bind(edition.editionId, work, pack.packId, JSON.stringify(edition.contributorGroups), edition.publication,
+            edition.version, edition.provenance.reviewedAt),
+        db.prepare("INSERT INTO documents VALUES (?, ?, 'historical_work', NULL, '{}')").bind(work, source.work.title),
+        db.prepare("INSERT INTO document_sections VALUES (?, ?, ?, ?, ?, '[]')")
+          .bind(id, work, key, section.heading, section.content),
+        db.prepare("INSERT INTO sections_fts(rowid,title,content,topics) VALUES (?, ?, ?, '[]')")
+          .bind(id, section.heading, section.content),
+        db.prepare(`INSERT INTO historical_document_delivery_profiles VALUES
+          (?, ?, ?, ?, ?, 'sectioned_only', 1, 16384, 32, 1, '{}', '{}')`)
+          .bind(work, work, edition.editionId, hash, hash),
+        db.prepare('INSERT INTO historical_section_identities VALUES (?, ?, 1, ?)').bind(work, key, id),
+        db.prepare(`INSERT INTO historical_passages
+          (work, ref, group_ref, role, ordinal, source_uri, section_id, start_character, characters)
+          VALUES (?, ?, ?, 'source_section', 1, ?, ?, 1, ?)`).bind(work, key, key, uri, id, Array.from(section.content).length),
+      ]);
+      const hit = await checkSpineSearch(probe, async (name, args) =>
+        (await rpc('tools/call', { name, arguments: args })).message.result);
+      const read = await rpc('resources/read', { uri: hit });
+      expect(read.message.result?.contents?.[0]).toMatchObject({ uri, text: expect.stringContaining(probe[2]) });
+    }
   });
 
   it('searches the historical-document FTS fixture through the MCP tool', async () => {

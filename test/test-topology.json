@@ -10,9 +10,9 @@
     "conformance": 1
   },
   "current": {
-    "totalTestTypeScript": 311,
-    "activeVitest": 229,
-    "support": 27,
+    "totalTestTypeScript": 313,
+    "activeVitest": 230,
+    "support": 28,
     "manual": 4,
     "legacyOrphan": 50,
     "conformance": 1
@@ -203,6 +203,7 @@
       "test/unit/scripts/releaseAcceptance.test.ts",
       "test/unit/scripts/releaseCorpusCapacity.test.ts",
       "test/unit/scripts/releasePromotion.test.ts",
+      "test/unit/scripts/spinePack3.test.ts",
       "test/unit/scripts/transform12FtsCorruption.test.ts",
       "test/unit/scripts/ubsHebrewV092AcquisitionInertness.test.ts",
       "test/unit/scripts/ubsHebrewV092SemanticCompiler.test.ts",
@@ -258,6 +259,7 @@
       "test/fixtures/expandedMorphology.ts",
       "test/fixtures/historicalFixtures.ts",
       "test/fixtures/mcpCompositionRoot.ts",
+      "test/fixtures/spinePack3.ts",
       "test/fixtures/ubsParallelCorpus.ts",
       "test/helpers/ccelRetiredContractGuards.ts",
       "test/helpers/cloudflareWorkersShim.ts",
