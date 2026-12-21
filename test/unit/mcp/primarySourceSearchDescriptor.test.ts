@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
+import { Server } from '@modelcontextprotocol/server';
+import { registerToolHandlers } from '../../../src/mcp/tools.js';
+import { createPrimarySourceSearchHandler } from '../../../src/tools/v2/primarySourceSearch.js';
 import { createPrimarySourceSearchDescriptor } from '../../../src/mcp/primarySourceSearchDescriptor.js';
 import { validatorFor } from '../../../src/mcp/validation.js';
 
@@ -11,6 +15,30 @@ describe('primary-source search descriptor', () => {
     });
     expect(JSON.stringify(descriptor)).not.toMatch(/ccel|liveCcel|coordinator/i);
     expect(functionValues(descriptor)).toEqual([]);
+  });
+
+  it('proves a v6 CCEL provider is rejected by input validation before the primary-source handler can execute', async () => {
+    const search = vi.fn();
+    const handler = createPrimarySourceSearchHandler({ search } as never, createPrimarySourceSearchDescriptor());
+    const server = new Server({ name: 'historical-v6-input-boundary-test', version: '1.0.0' }, { capabilities: { tools: {} } });
+    registerToolHandlers(server, [handler], false);
+    const client = new Client({ name: 'historical-v6-input-boundary-client', version: '1.0.0' }, { capabilities: {} });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    try {
+      const result = await client.callTool({
+        name: 'primary_source_search',
+        arguments: { queries: [{ id: 'ccel-boundary', text: 'Lord Supper', providers: ['ccel'] }] },
+      });
+      expect(result).toMatchObject({ isError: true, content: [{ type: 'text', text: expect.stringContaining('Invalid arguments for primary_source_search:') }] });
+      expect(result).not.toHaveProperty('structuredContent');
+      expect(JSON.stringify(result)).not.toContain('ccel_live');
+      expect(search).not.toHaveBeenCalled();
+    } finally {
+      await client.close();
+      await server.close();
+    }
   });
 
   it('switches only public v7 contract facts', () => {

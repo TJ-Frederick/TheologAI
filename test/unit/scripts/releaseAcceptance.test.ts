@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { releaseReadFetch } from '../../../scripts/audit-corpus-release.js';
+import { releaseReadFetch, versionNegotiationFor } from '../../../scripts/audit-corpus-release.js';
 import { describe, expect, it, vi } from 'vitest';
 import { runReleaseAcceptance, type AcceptanceOptions } from '../../../scripts/release-acceptance.js';
 import { assertLanguageReleaseSuccess, type LanguageReleaseFixture } from '../../../scripts/original-language-study-release.js';
@@ -72,6 +72,15 @@ function endpoint(fault?: 'discover' | 'wrong-passage' | 'wrong-citation' | 'lar
 }
 
 describe('shared release acceptance', () => {
+  it('uses legacy negotiation for the 2025 protocol and exact pinning for the modern protocol', () => {
+    expect(versionNegotiationFor('2025-11-25')).toEqual({
+      versionNegotiation: { mode: 'legacy' },
+    });
+    expect(versionNegotiationFor('2026-07-28')).toEqual({
+      versionNegotiation: { mode: { pin: '2026-07-28' } },
+    });
+  });
+
   it('runs the short application MCP smoke in both protocol versions and verifies the selected exact citation', async () => {
     const { fetchImpl, calls } = endpoint();
     const receipt = await runReleaseAcceptance({ ...options, fetch: fetchImpl, search: true });
