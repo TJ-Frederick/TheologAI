@@ -21,12 +21,17 @@ const expectedMaculaPaths = [
   'data/biblical-languages/macula/SOURCE-CONTRACT.json',
   'docs/MACULA-GATE1-SYNTHETIC.md',
   'docs/MACULA-SOURCE-CONTRACT.md',
+  'docs/MACULA-STORAGE-PROTOTYPE.md',
   'scripts/macula-gate1.ts',
   'scripts/macula-gate1/sidecar-schema.sql',
+  'scripts/macula-sidecar/bench.ts',
+  'scripts/macula-sidecar/model.ts',
+  'scripts/macula-sidecar/query.ts',
   'scripts/macula-source-contract.ts',
   'test/fixtures/macula-gate1/greek.synthetic.xml',
   'test/fixtures/macula-gate1/hebrew.synthetic.xml',
   'test/unit/scripts/maculaGate1.test.ts',
+  'test/unit/scripts/maculaSidecar.test.ts',
   'test/unit/scripts/maculaSourceContract.test.ts',
 ].sort();
 const authoritativeAuditOutput = '/private/tmp/theologai-macula-source-audit/audit-output';

@@ -10,8 +10,8 @@
     "conformance": 1
   },
   "current": {
-    "totalTestTypeScript": 311,
-    "activeVitest": 229,
+    "totalTestTypeScript": 312,
+    "activeVitest": 230,
     "support": 27,
     "manual": 4,
     "legacyOrphan": 50,
@@ -171,6 +171,7 @@
       "test/unit/scripts/historicalTransform9AuthorityAudit.test.ts",
       "test/unit/scripts/languageBuildInfrastructure.test.ts",
       "test/unit/scripts/maculaGate1.test.ts",
+      "test/unit/scripts/maculaSidecar.test.ts",
       "test/unit/scripts/maculaSourceContract.test.ts",
       "test/unit/scripts/morphologyLemma.test.ts",
       "test/unit/scripts/morphologyUsageIdentity.test.ts",
