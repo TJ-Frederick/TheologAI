@@ -10,8 +10,8 @@
     "conformance": 1
   },
   "current": {
-    "totalTestTypeScript": 311,
-    "activeVitest": 229,
+    "totalTestTypeScript": 304,
+    "activeVitest": 222,
     "support": 27,
     "manual": 4,
     "legacyOrphan": 50,
