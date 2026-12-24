@@ -74,13 +74,19 @@ describe('shared validation execution guards', () => {
     const r = spawnSync('bash', ['-e', '-c', guard], { encoding: 'utf8', env: { ...process.env, CLASSIFIER_RESULT: 'success', SUITE: suite, MODE: mode, SELECTED: selected } });
     expect(r.status === 0).toBe(pass);
   });
-  for (const failing of ['strict', 'production']) it('stops before expensive suites when ' + failing + ' audit fails', () => {
+  const audits = [
+    'run audit:dependencies:high',
+    'audit --omit=dev',
+    'audit --prefix .github/release-toolchain --package-lock-only --audit-level=high',
+  ];
+  for (const [index, command] of audits.entries()) it('stops before expensive suites on failure of npm ' + command, () => {
     const cwd = mkdtempSync(join(tmpdir(), 'validation-audit-')); try {
       mkdirSync(join(cwd, 'bin')); const log = join(cwd, 'calls');
       writeFileSync(join(cwd, 'bin/npm'), '#!/bin/bash\nprintf "%s\\n" "$*" >> "$CALL_LOG"\nif [[ "$*" == "$FAIL_COMMAND" ]]; then exit 1; fi\n', { mode: 0o755 });
       const core = action.runs.steps.find((s: { name: string }) => s.name === 'Run core validation').run;
-      const r = spawnSync('bash', ['-e', '-c', core], { cwd, env: { ...process.env, PATH: join(cwd, 'bin') + ':' + process.env.PATH, CALL_LOG: log, FAIL_COMMAND: failing === 'strict' ? 'run audit:dependencies:high' : 'audit --omit=dev' } });
-      expect(r.status).toBe(1); expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual(failing === 'strict' ? ['run audit:dependencies:high'] : ['run audit:dependencies:high', 'audit --omit=dev']);
+      const r = spawnSync('bash', ['-e', '-c', core], { cwd, env: { ...process.env, PATH: join(cwd, 'bin') + ':' + process.env.PATH, CALL_LOG: log, FAIL_COMMAND: command } });
+      expect(r.status).toBe(1);
+      expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual(audits.slice(0, index + 1));
     } finally { rmSync(cwd, { recursive: true, force: true }); }
   });
   it('orders checkout preflight before installation and keeps deterministic full data proof', () => {
