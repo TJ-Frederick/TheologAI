@@ -69,6 +69,9 @@ async function sections(spec, bytes) {
         add(key, heading ?? lines[from-1].trim(), prose(range(from, parts[i+1]?.[0] ?? 4516)));
       }
     } else if (spec.filename === '34632.txt') {
+      if (!['edwards-divine-light', 'edwards-sinners'].includes(spec.work)) {
+        throw new Error('Unreviewed sermon selection: ' + spec.work);
+      }
       const parts = spec.work === 'edwards-divine-light' ? [
         [1411,'text'], [1493,'doctrine'], [1510,'doctrine-1'], [1763,'doctrine-2'],
         [1816,'doctrine-3'], [2071,'improvement'], [2158],

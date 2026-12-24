@@ -97,4 +97,6 @@ The [edition records](data/historical-sources/historical-spine-pack-3.json) iden
 
 The text follows these editions. Gardiner modernized spelling and punctuation. The Luther edition includes both prefaces and omits the separate admonition to confession. The Boethius text preserves verse lines and excludes the translator’s summaries and notes.
 
+The Scripture citation index misses comma-separated references such as “Matt. 18, 20” in this Large Catechism transcription. The text remains searchable and available by exact section. A missing citation hit cannot establish that the work omits a verse.
+
 For offline regeneration, place the three original text files in a directory under their recorded filenames and run `node --import tsx scripts/import-historical-research-editions.mjs INPUT_DIRECTORY historical-spine-pack-3`. The importer checks the source digests before using the recorded line boundaries.

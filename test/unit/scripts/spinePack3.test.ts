@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import Database from 'better-sqlite3';
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
 import { createCompositionRoot } from '../../../src/tools/v2/index.js';
 import { loadHistoricalSourcePacks, materializeHistoricalSourcePacks } from '../../../scripts/historical-source-packs.js';
 import { indexHistoricalPassages } from '../../../scripts/index-historical-passages.js';
@@ -18,6 +18,21 @@ it('resolves each pack 3 search through the Node tools on the materialized editi
     indexHistoricalPassages(db);
     db.exec("INSERT INTO sections_fts(sections_fts) VALUES ('rebuild')");
     const { tools } = createCompositionRoot({ database: db });
+    const reader = tools.find(tool => tool.name === 'classic_text_lookup')!;
+    const sections = packs.flatMap(({ compiled }) => compiled.package.sections);
+    expect(sections).toHaveLength(113);
+    for (const { compiled } of packs) {
+      const work = compiled.package.work.workId;
+      for (const { sectionKey: ref, sourceOrdinal, content } of compiled.package.sections) {
+        const result = await reader.handler({ work, ref });
+        const characters = Array.from(content);
+        expect(result).toMatchObject({ structuredContent: { passage: { passages: [{
+          work, ref, ordinal: sourceOrdinal, characters: characters.length,
+          text: characters.slice(0, 8192).join(''),
+          sourceUri: `theologai://documents/${work}#section-${ref}`,
+        }] } } });
+      }
+    }
     for (const probe of spinePack3) {
       await checkSpineSearch(probe, (name, args) => tools.find(tool => tool.name === name)!.handler(args));
     }
