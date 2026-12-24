@@ -92,6 +92,7 @@ runs:
       run: |
         npm run audit:dependencies:high
         npm audit --omit=dev
+        npm audit --prefix .github/release-toolchain --package-lock-only --audit-level=high
         npm run types:worker:check
         npm run types:ccel-coordinator:check
         npm run validate:worker-config
