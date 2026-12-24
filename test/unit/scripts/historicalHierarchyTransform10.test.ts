@@ -90,7 +90,9 @@ function materializeCoreEightAuthorityFixture(db: Database.Database): void {
 }
 
 function readinessFailures(db: Database.Database, check: string): string[] {
-  return (db.prepare(buildD1ReadinessDiagnosticSql({}, undefined, undefined, [check])).all() as Array<{ check_name: string }>)
+  return (db.prepare(buildD1ReadinessDiagnosticSql(
+    JSON.parse(readFileSync('data/data-manifest.json', 'utf8')).expectedCounts, undefined, undefined, [check],
+  )).all() as Array<{ check_name: string }>)
     .map(row => row.check_name);
 }
 

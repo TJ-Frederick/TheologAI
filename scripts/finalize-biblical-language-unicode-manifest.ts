@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 
+import { passageCorpusExpectations } from './passage-corpus-expectations.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -20,7 +21,6 @@ const EXPECTED_IDENTITIES = Object.freeze({
   10: '29a4a7faec2a960f06bfc026a319df8c08b495bb7ad82831fb62d3a3586643a4',
   12: '874bc91e8068d6c70b7ead5e386b043a1b7569e5ef22a68926313b8efd8c3946',
   13: 'ef42dfff4fda29d708f2bd340bbd4463ab4a128408651cea887a97bc28199bb1',
-  14: '8415b7e87c40ca50266c181c6467eb74a0827376deb10b490f291bf8733313a4',
 } as const);
 const HISTORICAL_CATALOG_INPUTS = Object.freeze([
   'data/historical-document-catalog-provenance.json',
@@ -121,8 +121,13 @@ export function buildFinalizedBiblicalLanguageUnicodeManifest(
   const transformVersion = transformFourteen ? 14 : sourceTransformVersion === 13 ? 13 : sourceTransformVersion === 12 ? 12 : sourceTransformVersion === 10 ? 10 : sourceTransformVersion === 9 ? 9 : sourceTransformVersion === 8 ? 8 : sourceTransformVersion === 7 ? 7 : sourceTransformVersion === 6 ? 6 : 5;
   manifest.materializations.d1.transformVersion = transformVersion;
   const identity = computeD1CorpusIdentity(manifest);
-  assert(identity === EXPECTED_IDENTITIES[transformVersion],
-    `Unexpected corrected D1 transform ${transformVersion} identity: ${identity}`);
+  if (transformVersion === 14) {
+    assert(passageCorpusExpectations(manifest.schemaVersion, identity, manifest.expectedCounts),
+      'Missing transform 14 corpus expectations');
+  } else {
+    assert(identity === EXPECTED_IDENTITIES[transformVersion],
+      `Unexpected corrected D1 transform ${transformVersion} identity: ${identity}`);
+  }
   return { manifest, identity, transformVersion, changedPaths: [...changed].sort() };
 }
 

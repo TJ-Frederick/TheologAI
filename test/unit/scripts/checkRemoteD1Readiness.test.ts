@@ -262,12 +262,13 @@ describe('remote D1 readiness query', () => {
       ['identity.schema_version'],
     );
     expect(checkIds(targeted)).toEqual(['identity.schema_version']);
-    expect(() => buildD1ReadinessDiagnosticSql(expectedCounts, undefined, undefined, []))
+    const currentCounts = JSON.parse(readFileSync('data/data-manifest.json', 'utf8')).expectedCounts;
+    expect(() => buildD1ReadinessDiagnosticSql(currentCounts, undefined, undefined, []))
       .toThrow('At least one D1 readiness check is required');
-    expect(() => buildD1ReadinessDiagnosticSql(expectedCounts, undefined, undefined, ['unknown.check']))
+    expect(() => buildD1ReadinessDiagnosticSql(currentCounts, undefined, undefined, ['unknown.check']))
       .toThrow('Unknown D1 readiness check ID: unknown.check');
     expect(() => buildD1ReadinessDiagnosticSql(
-      expectedCounts,
+      currentCounts,
       undefined,
       undefined,
       ['identity.schema_version', 'identity.schema_version'],

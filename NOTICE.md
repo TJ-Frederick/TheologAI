@@ -99,4 +99,6 @@ The text follows these editions. Gardiner modernized spelling and punctuation. T
 
 The Scripture citation index misses comma-separated references such as “Matt. 18, 20” in this Large Catechism transcription. The text remains searchable and available by exact section. A missing citation hit cannot establish that the work omits a verse.
 
+In *A Divine and Supernatural Light*, the pinned Gutenberg 34632 transcription (line 1411) opens with “MATT. xvi.--” without a verse number. The edition preserves that reading. The Scripture index therefore has no Matthew 16:17 entry for this opening quotation. Search the sermon text or read its opening section (`edwards-divine-light`, `text`).
+
 For offline regeneration, place the three original text files in a directory under their recorded filenames and run `node --import tsx scripts/import-historical-research-editions.mjs INPUT_DIRECTORY historical-spine-pack-3`. The importer checks the source digests before using the recorded line boundaries.

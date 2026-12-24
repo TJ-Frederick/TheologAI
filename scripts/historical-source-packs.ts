@@ -1,3 +1,4 @@
+import { PACK_3_CORPUS, SPINE_PACK_3_ID } from './passage-corpus-expectations.js';
 import type Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import { dirname, posix } from 'node:path';
@@ -9,6 +10,7 @@ import {
 import type { D1SourceConsumptionRegistry } from './d1-corpus-identity.js';
 import { isExternalContentFts } from './transform12-candidate-c-storage.js';
 
+export { SPINE_PACK_3_ID };
 export const HISTORICAL_SOURCE_PACK_PREFIX = 'data/historical-source-packs/';
 /**
  * Norton is an immutable EEBO-TCP package whose source identity remains in the
@@ -39,18 +41,8 @@ const CORE_EIGHT_EDITION_IDS = Object.freeze([
   'wesley-standard-sermons-1771',
 ]);
 
-// Preserve both section and passage IDs by inserting these works after the prior catalog.
-export const SPINE_PACK_3_ID = 'theologai-historical-spine-pack-3';
-
 export const REVIEWED_SOURCE_PACK_RELEASE = Object.freeze({
-  packIds: [
-    'theologai-core-eight',
-    'theologai-historical-spine-early',
-    'theologai-historical-spine-later',
-    SPINE_PACK_3_ID,
-    'theologai-norton-1561',
-    'theologai-research-editions',
-  ].sort(),
+  packIds: PACK_3_CORPUS.packIds,
   editionIds: [
     ...CORE_EIGHT_EDITION_IDS,
     'boethius-consolation-james-1897', 'luther-large-catechism-bente-dau-1921',
@@ -72,10 +64,8 @@ export const REVIEWED_SOURCE_PACK_RELEASE = Object.freeze({
   counts: {
     packs: 6,
     works: 28,
-    editions: 28,
+    ...PACK_3_CORPUS.counts,
     artifacts: 53,
-    sections: 2988,
-    deliveryProfiles: 28,
     identities: 2988,
     legacyAliases: 0,
   },
