@@ -13,6 +13,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HistoricalDocumentRepository } from '../src/adapters/data/HistoricalDocumentRepository.js';
 import { D1HistoricalDocumentRepository } from '../src/adapters/d1/D1HistoricalDocumentRepository.js';
+import { parseDataManifest } from './d1-corpus-identity.js';
 import { verifyHistoricalSectionCompatibilityAttestationFromDisk } from './historical-section-compatibility-compiler.js';
 import { EXPECTED_HISTORICAL_SECTION_COLLISIONS } from './historical-section-key-plan.js';
 import { buildLocalDocumentResourceUri } from '../src/kernel/documentResource.js';
@@ -79,13 +80,13 @@ async function assertCorePreviewPrimarySearchLocators(
   if (!Array.isArray(fixture.probes) || fixture.probes.length !== 8) {
     throw new Error('Historical core preview fixture is malformed');
   }
-  // The older preview fixture predates the current FTS corpus. Pin the three
-  // different local BM25 winners while retaining the original preview evidence.
-  const localWinners = new Map<string, [string, number]>([
-    ['john-damascene-exact-exposition', ['book-3-chapter-13', 57]],
-    ['calvin-institutes', ['book-2-chapter-09', 28]],
-    ['athanasius-on-incarnation', ['section-014', 14]],
-  ]);
+  // BM25 uses corpus-wide statistics. Pin the changed winners and the exact
+  // ranks of the original Transform 9 locators without rewriting release evidence.
+  const changed: Record<string, [winner: string, ordinal: number, originalRank: number]> = {
+    'john-damascene-exact-exposition': ['book-3-chapter-13', 57, 3],
+    'calvin-institutes': ['book-2-chapter-09', 28, 3],
+    'athanasius-on-incarnation': ['section-014', 14, 2],
+  };
   for (const probe of fixture.probes) {
     const options = {
       text: probe.query, match: 'all_terms' as const, selection: 'relevance' as const,
@@ -94,13 +95,14 @@ async function assertCorePreviewPrimarySearchLocators(
     const nodeRows = node.searchPrimarySources(options);
     const d1Rows = await d1.searchPrimarySources(options);
     assertEqual(d1Rows, nodeRows, `Transform 9 all-terms primary-search parity for ${probe.workId}`);
+    const [winner, ordinal, originalRank] = changed[probe.workId]
+      ?? [probe.primarySearch.sectionKey, probe.primarySearch.sourceOrdinal, 1];
     const first = nodeRows[0];
-    const [key, ordinal] = localWinners.get(probe.workId) ?? [probe.primarySearch.sectionKey, probe.primarySearch.sourceOrdinal];
-    const expectedUri = localWinners.has(probe.workId)
-      ? `theologai://documents/${probe.workId}#section-${key}` : probe.primarySearch.resourceUri;
-    if (!first || first.document.id !== probe.workId || first.sectionKey !== key
-      || first.sourceOrdinal !== ordinal
-      || buildLocalDocumentResourceUri(first.document.id, first.sectionKey) !== expectedUri) {
+    const original = nodeRows[originalRank - 1];
+    const expectedUri = buildLocalDocumentResourceUri(probe.workId, probe.primarySearch.sectionKey);
+    if (!first || first.document.id !== probe.workId || first.sectionKey !== winner || first.sourceOrdinal !== ordinal
+      || original?.document.id !== probe.workId || original.sectionKey !== probe.primarySearch.sectionKey
+      || original.sourceOrdinal !== probe.primarySearch.sourceOrdinal || expectedUri !== probe.primarySearch.resourceUri) {
       throw new Error(`Transform 9 primary-search relevance locator drifted for ${probe.workId}`);
     }
   }
@@ -116,8 +118,10 @@ export async function verifyHistoricalD1Parity(databasePath: string): Promise<vo
     const aliases = database.prepare(`SELECT document_id AS documentId, legacy_section_id AS legacySectionId,
       section_key AS sectionKey, source_ordinal AS sourceOrdinal FROM historical_section_aliases
       ORDER BY document_id, legacy_section_id`).all() as Transform8Alias[];
-    if (identities.length !== 6042 || aliases.length !== 2821) {
-      throw new Error(`Historical D1 parity corpus count drifted: ${identities.length} identities, ${aliases.length} aliases`);
+    const { expectedCounts } = parseDataManifest(readFileSync(join(ROOT, 'data', 'data-manifest.json')));
+    if (identities.length !== expectedCounts.historical_section_identities
+      || aliases.length !== expectedCounts.historical_section_aliases) {
+      throw new Error(`D1 parity corpus count drifted from the manifest: ${identities.length} identities, ${aliases.length} aliases`);
     }
 
     const compilation = verifyHistoricalSectionCompatibilityAttestationFromDisk(ROOT);

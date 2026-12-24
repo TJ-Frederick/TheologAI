@@ -7,7 +7,7 @@ production and preview-control snapshot, see
 [`docs/CURRENT-RELEASE.md`](docs/CURRENT-RELEASE.md); release identities below
 are dated historical evidence.
 
-The checked-out local release candidate provides twelve tools, seven prompts, eight Bible translations, six commentaries, 45 historical documents and works, Greek/Hebrew language tools, and on-chain donation support. Tools, resources, and prompts are available on every transport; MCP Logging is stdio-only because HTTP is stateless.
+The local candidate provides twelve tools, seven prompts, eight Bible translations, six commentaries, 45 historical documents and works, Greek/Hebrew language tools, and on-chain donation support. Tools, resources, and prompts are available on every transport; MCP Logging is stdio-only because HTTP is stateless.
 
 <!-- theologai-public-contract tools=12 structured=bible_cross_references,bible_lookup,bible_verse_morphology,classic_text_lookup,commentary_lookup,donation_config,historical_hierarchy_lookup,original_language_lookup,original_language_study,parallel_passages,primary_source_search,verify_donation -->
 
@@ -23,9 +23,17 @@ The checked-out local release candidate provides twelve tools, seven prompts, ei
 - Existing authorization carries through narrow corrections only within its terms; an explicit fixed revision, window, or operation limit remains binding. No publishing, deployment, binding/permission change, or credential access is implied by local implementation.
 - Keep the current task summary in an existing brief or status record, link detailed receipts, and report the user-visible result, meaningful limitations, and required decisions in plain English.
 
+## Generalizable research tools and skills
+
+- Before substantial work, use the task brief or PR to describe the reusable capability, the boundary between code, data and research instructions, and how an unfamiliar source will exercise it. Prefer the smallest design demonstrated by representative cases.
+- Compose structure, addressing, roles and citations independently. Keep source-specific parsing and exceptions in reviewed mappings or isolated importers. Another edition of a supported format should need no changes to shared indexing or runtime logic. Preserve explicit release inventories, provenance, rights checks and existing locators.
+- Distinguish a work from its edition and source span, and a Scripture reference from a particular textual witness and token. Verify alignment before linking sources. Expose available evidence and gaps through tools. Teach query formulation, contextual reading, attribution and abstention in prompts and skills.
+- Test shared behavior on contrasting examples, including synthetic works or unfamiliar passages. Where identity should be irrelevant, change identifiers, titles and creators while keeping structure fixed. Check equivalent navigation and retrieval after accounting for changed metadata, locators and legitimate ranking differences.
+- Treat known failures as regression cases. Never tune production branches, boosts or synonyms to benchmark answers. Keep blind questions and rubrics outside implementation workspaces. Evaluate tool behavior separately from agent workflows, including discovery without supplied answers. Label self-review and independent grading separately.
+
 ## Security release and remaining scope
 
-SEC-01–05 are resolved in production through PR #170 / run 41256928054. [Findings and remaining risks](docs/SECURITY-REVIEW-2026-10-22.md), [remediation](docs/RELEASE-SECURITY-REMEDIATION.md) and [completed evidence](docs/security/SEC01-05-PRODUCTION-COMPLETE-2026-11-01.md) record the exact closure. Keep SEC-06 open and paused; preserve the existing Cloudflare account, permissions, bindings and approval process. The deployed release retains 11 tools, 35 flat works and schema 0009. The historical research candidate provides 12 tools, 39 flat works plus the Aquinas hierarchy and schema 0011; preview execution and production preparation/deployment remain separately gated. Broader v9/CCEL work remains deferred.
+SEC-01–05 are resolved in production through PR #170 / run 41256928054. [Findings and remaining risks](docs/SECURITY-REVIEW-2026-10-22.md), [remediation](docs/RELEASE-SECURITY-REMEDIATION.md) and [completed evidence](docs/security/SEC01-05-PRODUCTION-COMPLETE-2026-11-01.md) record the exact closure. Keep SEC-06 open and paused; preserve the existing Cloudflare account, permissions, bindings and approval process. The local candidate uses 45 flat works plus the Aquinas hierarchy on schema 0011. Preview and production normally read the same verified D1. Keep application updates on the serving database. For a corpus change, prepare one isolated replacement, verify it on preview, and promote the exact accepted database and bundle under separate production approval. Retain the previous production Worker and database together for rollback. Follow the [operator instructions](docs/OPERATOR-CORPUS-PROOF.md) for proof reuse and custody. Broader v9/CCEL work remains deferred.
 
 The public rate-limit key is domain-separated IP only, independent of User-Agent; public limiter failures remain fail-open and counts remain location-local. Keep the strict audit gate and its exact dev-only Zod exception/November 22 UTC expiry. Verify complete private Git history, required baseline objects and the exact approved merge/tree before dispatching a release. Preserve cumulative proof budgets and original workspaces; use [CURRENT-RELEASE](docs/CURRENT-RELEASE.md) for assignment identity and require a separate owner decision for rollback.
 
@@ -269,5 +277,5 @@ remains direct.
 > sole 100%; identity SHA-256
 > `a6959d24fb7f50a9848fe2d011f425894718471b8a0609e7833780a291721a44`.
 
-The candidate retains Norton’s CC0 1561 transcription and includes Calvin on Romans, Augustine on grace and free will, the Formula of Concord, and three Luther works, Boethius, and two Edwards sermons in the 45-work flat catalog. Aquinas is a separate active hierarchy with 3,184 direct bodies and 3,185 nodes in four authored parts through Tertia Q90, excluding the traditional Supplement. Local activation is not a deployment; CURRENT-RELEASE remains the authority for the deployed assignment.
+The catalog retains Norton’s CC0 1561 transcription and includes Calvin on Romans, Augustine on grace and free will, the Formula of Concord, and three Luther works, Boethius and two Edwards sermons in the 45-work flat catalog. Aquinas is a separate active hierarchy with 3,184 direct bodies and 3,185 nodes in four authored parts through Tertia Q90, excluding the traditional Supplement. [CURRENT-RELEASE](docs/CURRENT-RELEASE.md) records the verified serving assignments.
 `package.json` is private: npm distribution is unsupported.
