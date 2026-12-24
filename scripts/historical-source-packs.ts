@@ -64,9 +64,11 @@ export const REVIEWED_SOURCE_PACK_RELEASE = Object.freeze({
   counts: {
     packs: 6,
     works: 28,
-    ...PACK_3_CORPUS.counts,
+    editions: PACK_3_CORPUS.counts.editions,
     artifacts: 53,
-    identities: 2988,
+    sections: PACK_3_CORPUS.counts.sections,
+    deliveryProfiles: PACK_3_CORPUS.counts.deliveryProfiles,
+    identities: PACK_3_CORPUS.counts.sections,
     legacyAliases: 0,
   },
 });
