@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 /** Read-only remote D1 compatibility gate used only inside approved deploy jobs. */
 
+import { passageCorpusExpectations } from './passage-corpus-expectations.js';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -326,6 +327,8 @@ function buildD1ReadinessQueryContract(
   if (!/^[a-z0-9_]+$/.test(schemaVersion) || !/^[a-f0-9]{64}$/.test(d1CorpusIdentity)) {
     throw new Error('Invalid schema or D1 corpus identity');
   }
+  const corpus = passageCorpusExpectations(schemaVersion, d1CorpusIdentity, expectedCounts);
+  const release = corpus ?? REVIEWED_SOURCE_PACK_RELEASE;
   const identityChecks: D1ReadinessCheck[] = [
     { id: 'identity.schema_version', predicate: `(SELECT value FROM theologai_metadata WHERE key = 'schema_version') = '${schemaVersion}'` },
     { id: 'identity.corpus_manifest_sha256', predicate: `(SELECT value FROM theologai_metadata WHERE key = 'corpus_manifest_sha256') = '${d1CorpusIdentity}'` },
@@ -376,7 +379,7 @@ function buildD1ReadinessQueryContract(
     },
     {
       id: 'historical.transform9.core_eight_sectioned_profiles',
-      predicate: `(SELECT COUNT(*) FROM historical_document_delivery_profiles p JOIN historical_editions e ON e.edition_id = p.edition_id JOIN historical_works w ON w.work_id = p.work_id WHERE p.delivery_mode = 'sectioned_only' AND p.document_id = p.work_id AND p.work_id = e.work_id AND e.work_id = w.work_id AND e.pack_id IN (${REVIEWED_SOURCE_PACK_RELEASE.packIds.map(sqlLiteral).join(', ')}) AND p.immutable_corpus_identity = p.section_package_identity AND length(p.immutable_corpus_identity) = 64 AND p.section_count > 0 AND p.landing_max_bytes = 16384 AND p.browse_page_size = 32 AND p.cursor_version = 1 AND json_valid(p.provenance_json) = 1 AND json_type(p.provenance_json) = 'object' AND json_valid(p.rights_json) = 1 AND json_type(p.rights_json) = 'object') = ${REVIEWED_SOURCE_PACK_RELEASE.counts.deliveryProfiles} AND (SELECT COUNT(*) FROM historical_document_delivery_profiles WHERE delivery_mode = 'sectioned_only') = ${REVIEWED_SOURCE_PACK_RELEASE.counts.deliveryProfiles}`,
+      predicate: `(SELECT COUNT(*) FROM historical_document_delivery_profiles p JOIN historical_editions e ON e.edition_id = p.edition_id JOIN historical_works w ON w.work_id = p.work_id WHERE p.delivery_mode = 'sectioned_only' AND p.document_id = p.work_id AND p.work_id = e.work_id AND e.work_id = w.work_id AND e.pack_id IN (${release.packIds.map(sqlLiteral).join(', ')}) AND p.immutable_corpus_identity = p.section_package_identity AND length(p.immutable_corpus_identity) = 64 AND p.section_count > 0 AND p.landing_max_bytes = 16384 AND p.browse_page_size = 32 AND p.cursor_version = 1 AND json_valid(p.provenance_json) = 1 AND json_type(p.provenance_json) = 'object' AND json_valid(p.rights_json) = 1 AND json_type(p.rights_json) = 'object') = ${release.counts.deliveryProfiles} AND (SELECT COUNT(*) FROM historical_document_delivery_profiles WHERE delivery_mode = 'sectioned_only') = ${release.counts.deliveryProfiles}`,
     },
     {
       id: 'historical.transform9.identity_coverage',
@@ -406,7 +409,7 @@ function buildD1ReadinessQueryContract(
     },
     {
       id: 'historical.transform9.source_pack_section_projection',
-      predicate: `(SELECT COUNT(*) FROM historical_edition_sections es JOIN historical_editions e ON e.edition_id = es.edition_id JOIN historical_document_delivery_profiles p ON p.edition_id = es.edition_id JOIN historical_section_identities i ON i.document_id = p.document_id AND i.section_key = es.section_key AND i.source_ordinal = es.source_ordinal JOIN document_sections ds ON ds.id = i.document_section_id AND ds.document_id = p.document_id WHERE e.pack_id IN (${REVIEWED_SOURCE_PACK_RELEASE.packIds.map(sqlLiteral).join(', ')}) AND ds.content = es.content AND ds.title = es.heading AND ds.section_number = es.section_key) = ${REVIEWED_SOURCE_PACK_RELEASE.counts.sections}`,
+      predicate: `(SELECT COUNT(*) FROM historical_edition_sections es JOIN historical_editions e ON e.edition_id = es.edition_id JOIN historical_document_delivery_profiles p ON p.edition_id = es.edition_id JOIN historical_section_identities i ON i.document_id = p.document_id AND i.section_key = es.section_key AND i.source_ordinal = es.source_ordinal JOIN document_sections ds ON ds.id = i.document_section_id AND ds.document_id = p.document_id WHERE e.pack_id IN (${release.packIds.map(sqlLiteral).join(', ')}) AND ds.content = es.content AND ds.title = es.heading AND ds.section_number = es.section_key) = ${release.counts.sections}`,
     },
     {
       id: 'historical.transform9.source_pack_fts_backing_content_parity',
@@ -414,9 +417,9 @@ function buildD1ReadinessQueryContract(
     },
     {
       id: 'historical.transform9.source_pack_authority',
-      predicate: `(SELECT COUNT(*) FROM historical_editions WHERE pack_id IN (${REVIEWED_SOURCE_PACK_RELEASE.packIds.map(sqlLiteral).join(', ')})) = ${REVIEWED_SOURCE_PACK_RELEASE.counts.editions}
+      predicate: `(SELECT COUNT(*) FROM historical_editions WHERE pack_id IN (${release.packIds.map(sqlLiteral).join(', ')})) = ${release.counts.editions}
         AND (SELECT COUNT(*) FROM historical_editions e
-          WHERE e.pack_id IN (${REVIEWED_SOURCE_PACK_RELEASE.packIds.map(sqlLiteral).join(', ')}) AND (
+          WHERE e.pack_id IN (${release.packIds.map(sqlLiteral).join(', ')}) AND (
             json_extract(e.normalized_text_rights_json, '$.status') IS NOT 'no_known_conflict'
             OR json_extract(e.normalized_text_rights_json, '$.scope') IS NOT 'normalized_public_domain_text_only'
             OR NOT EXISTS (SELECT 1 FROM historical_source_artifacts a WHERE a.edition_id = e.edition_id AND a.role = 'authority')
@@ -437,7 +440,7 @@ function buildD1ReadinessQueryContract(
       id: 'historical.transform12.actual_fts_match_sentinels',
       predicate: `(SELECT COUNT(*) FROM strongs_fts WHERE strongs_fts MATCH '"love"' AND strongs_number = 'G25') = 1
         AND (SELECT COUNT(*) FROM sections_fts WHERE sections_fts MATCH '"almighty"' AND rowid = 1962) = 1
-        AND (SELECT COUNT(*) FROM historical_edition_sections_fts WHERE historical_edition_sections_fts MATCH '"grace"') = ${schemaVersion === '0011_historical_passage_index' ? 872 : 703}
+        AND (SELECT COUNT(*) FROM historical_edition_sections_fts WHERE historical_edition_sections_fts MATCH '"grace"') = ${corpus?.graceMatches ?? 703}
         AND (SELECT COUNT(*) FROM historical_edition_hierarchy_bodies) = 3184
         AND (SELECT COUNT(*) FROM historical_edition_hierarchy_bodies_fts) = 3184
         AND (SELECT COUNT(*) FROM historical_edition_hierarchy_bodies_fts WHERE historical_edition_hierarchy_bodies_fts MATCH '"God"') > 0`,

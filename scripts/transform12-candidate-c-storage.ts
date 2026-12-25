@@ -1,3 +1,4 @@
+import { passageCorpusExpectations } from './passage-corpus-expectations.js';
 import type Database from 'better-sqlite3';
 
 export const TRANSFORM12_STORAGE_CONTRACT =
@@ -136,6 +137,7 @@ export function assertTransform12CorpusSealed(db: Database.Database): void {
 export function assertCanonicalTransform12FtsMatchSentinels(db: Database.Database): void {
   const sentinels = db.prepare(`SELECT
     (SELECT value FROM theologai_metadata WHERE key = 'schema_version') AS schemaVersion,
+    (SELECT value FROM theologai_metadata WHERE key = 'corpus_manifest_sha256') AS identity,
     (SELECT COUNT(*) FROM strongs_fts
       WHERE strongs_fts MATCH '"love"' AND strongs_number = 'G25') AS strongsMatch,
     (SELECT COUNT(*) FROM sections_fts
@@ -146,9 +148,13 @@ export function assertCanonicalTransform12FtsMatchSentinels(db: Database.Databas
     (SELECT COUNT(*) FROM historical_edition_hierarchy_bodies_fts) AS hierarchyBacking,
     (SELECT COUNT(*) FROM historical_edition_hierarchy_bodies_fts
       WHERE historical_edition_hierarchy_bodies_fts MATCH '"God"') AS hierarchyMatches
-  `).get() as Record<string, number>;
+  `).get() as {
+    schemaVersion: string; identity: string; strongsMatch: number; sectionMatch: number;
+    historicalMatches: number; hierarchyBase: number; hierarchyBacking: number; hierarchyMatches: number;
+  };
+  const corpus = passageCorpusExpectations(sentinels.schemaVersion, sentinels.identity);
   if (sentinels.strongsMatch !== 1 || sentinels.sectionMatch !== 1
-    || sentinels.historicalMatches !== (String(sentinels.schemaVersion) === '0011_historical_passage_index' ? 872 : 703) || sentinels.hierarchyBase !== 3184
+    || sentinels.historicalMatches !== (corpus?.graceMatches ?? 703) || sentinels.hierarchyBase !== 3184
     || sentinels.hierarchyBacking !== 3184 || sentinels.hierarchyMatches < 1) {
     throw new Error(`Transform 12 canonical FTS MATCH sentinel drift: ${JSON.stringify(sentinels)}`);
   }

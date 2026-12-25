@@ -176,6 +176,12 @@
         "data/historical-source-packs/historical-spine-later/editions/pascal-pensees-trotter-1910.json",
         "data/historical-source-packs/historical-spine-later/manifest.json",
         "data/historical-source-packs/historical-spine-later/manifest.sha256",
+        "data/historical-source-packs/historical-spine-pack-3/editions/boethius-consolation-james-1897.json",
+        "data/historical-source-packs/historical-spine-pack-3/editions/edwards-divine-light-gardiner-1904.json",
+        "data/historical-source-packs/historical-spine-pack-3/editions/edwards-sinners-gardiner-1904.json",
+        "data/historical-source-packs/historical-spine-pack-3/editions/luther-large-catechism-bente-dau-1921.json",
+        "data/historical-source-packs/historical-spine-pack-3/manifest.json",
+        "data/historical-source-packs/historical-spine-pack-3/manifest.sha256",
         "data/historical-source-packs/norton-1561/manifest.json",
         "data/historical-source-packs/norton-1561/manifest.sha256",
         "data/historical-source-packs/research-editions/editions/augustine-grace-free-will-npnf-1887.json",
@@ -744,6 +750,30 @@
       "sha256": "d2a32cc3ba174244ee3b11f2de27e2d7decfc247a1287e52a40983a3bd941adb"
     },
     {
+      "path": "data/historical-source-packs/historical-spine-pack-3/editions/boethius-consolation-james-1897.json",
+      "sha256": "997a4f3967a5bff007ce29e9df46f2f289c660b380c21aa6b440de44e3e356ab"
+    },
+    {
+      "path": "data/historical-source-packs/historical-spine-pack-3/editions/edwards-divine-light-gardiner-1904.json",
+      "sha256": "1c3475252f5f5511e1b9562c44a7ecc01061f72234e88608324edab06987b8be"
+    },
+    {
+      "path": "data/historical-source-packs/historical-spine-pack-3/editions/edwards-sinners-gardiner-1904.json",
+      "sha256": "ffbd6099df281e5d8779371ba18ca45b807f7debdb4a7e9019efd080618cd7e7"
+    },
+    {
+      "path": "data/historical-source-packs/historical-spine-pack-3/editions/luther-large-catechism-bente-dau-1921.json",
+      "sha256": "1f0334324ec08c3fb5d80208f3f07a5953be8d1aff9087bcf2a23d21a9e63a29"
+    },
+    {
+      "path": "data/historical-source-packs/historical-spine-pack-3/manifest.json",
+      "sha256": "3e6b2bccadc267152ba4c346405936603e378788480d125afba02d89cf451465"
+    },
+    {
+      "path": "data/historical-source-packs/historical-spine-pack-3/manifest.sha256",
+      "sha256": "828df3c544a13f3a51725f8208c80aea34f2752dbd619034dc69c836b574b47e"
+    },
+    {
       "path": "data/historical-source-packs/norton-1561/manifest.json",
       "sha256": "bea934196e2e5f4be2583a8c699820be083267d9c479153bbadc1b2b270a1756"
     },
@@ -798,6 +828,10 @@
     {
       "path": "data/historical-sources/eebo-tcp/A17662/norton-1561.edition.json",
       "sha256": "3054f4446b2e92af87c1713ee1c44d6745bca42a32aed7c67890d25fedbdff33"
+    },
+    {
+      "path": "data/historical-sources/historical-spine-pack-3.json",
+      "sha256": "8bcf617467625f7580d8f1213441c127485bcb5e3a2812d841ae0c2d33f13a35"
     },
     {
       "path": "data/historical-sources/project-gutenberg/aquinas-english-dominican/LOCAL_ACQUISITION_RECEIPT.json",
@@ -878,24 +912,24 @@
     "strongs_usage_stats": 13836,
     "morphology": 447748,
     "stepbible_lexicons": 19570,
-    "documents": 41,
-    "document_sections": 5929,
-    "historical_document_delivery_profiles": 41,
-    "historical_section_identities": 5929,
+    "documents": 45,
+    "document_sections": 6042,
+    "historical_document_delivery_profiles": 45,
+    "historical_section_identities": 6042,
     "historical_section_aliases": 2821,
-    "historical_source_packs": 6,
-    "historical_works": 25,
-    "historical_editions": 25,
-    "historical_source_artifacts": 53,
-    "historical_edition_sections": 2875,
-    "historical_edition_sections_fts": 2875,
+    "historical_source_packs": 7,
+    "historical_works": 29,
+    "historical_editions": 29,
+    "historical_source_artifacts": 57,
+    "historical_edition_sections": 2988,
+    "historical_edition_sections_fts": 2988,
     "historical_edition_hierarchies": 1,
     "historical_edition_hierarchy_bodies": 3184,
     "historical_edition_hierarchy_nodes": 3185,
     "historical_edition_hierarchy_bodies_fts": 3184,
     "historical_hierarchy_publications": 1,
     "historical_sectioned_publications": 0,
-    "sections_fts": 5929,
+    "sections_fts": 6042,
     "historical_corpus_seal": 1,
     "morph_codes": 20,
     "ubs_parallel_sources": 1,
@@ -911,7 +945,7 @@
     "ubs_semantic_sense_domains": 15361,
     "ubs_semantic_reference_evidence": 249901,
     "ubs_semantic_normalized_coordinates": 250393,
-    "historical_passages": 30847,
-    "historical_scripture_citations": 12173
+    "historical_passages": 30960,
+    "historical_scripture_citations": 12213
   }
 }

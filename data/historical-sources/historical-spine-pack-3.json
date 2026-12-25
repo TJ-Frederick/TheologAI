@@ -1,0 +1,101 @@
+[
+  {
+    "work": "boethius-consolation-of-philosophy",
+    "title": "The Consolation of Philosophy",
+    "edition": "boethius-consolation-james-1897",
+    "author": "Boethius",
+    "translators": [
+      "H. R. James"
+    ],
+    "label": "H. R. James, Elliot Stock, London (1897)",
+    "scope": "Five books in prose and verse. Song headings retained. Omits James’s introductory material, book summaries, notes and epilogue. Approximate date during imprisonment.",
+    "years": [
+      524,
+      524
+    ],
+    "filename": "14328.txt",
+    "url": "https://www.gutenberg.org/cache/epub/14328/pg14328.txt",
+    "sha256": "82257f260aeb9f1f2d197ceb18aec1180c7a831fe6437a642f6ba5b32f44cdbd",
+    "authority": "https://www.gutenberg.org/ebooks/14328",
+    "rights": "H. R. James, Elliot Stock, London (1897). Published before 1928. Project Gutenberg #14328 lists US public domain. Transcribed by Jonathan Ingram, Karina Aleksandrova and Distributed Proofreaders. Only historical text is included, excluding provider material and images.",
+    "acquiredAt": "2026-12-21T15:58:43.349Z",
+    "compositionLabel": "c. 524",
+    "compositionSource": "https://plato.stanford.edu/entries/boethius/",
+    "compositionEvidence": "Stanford Encyclopedia of Philosophy, Boethius, life and works",
+    "aliases": [
+      "Consolation of Philosophy"
+    ]
+  },
+  {
+    "work": "edwards-divine-light",
+    "title": "A Divine and Supernatural Light",
+    "edition": "edwards-divine-light-gardiner-1904",
+    "author": "Jonathan Edwards",
+    "translators": [],
+    "label": "Selected Sermons of Jonathan Edwards, ed. H. Norman Gardiner, Macmillan (1904), sermon II",
+    "scope": "Complete English sermon in Gardiner’s edited spelling and punctuation. Excludes illustrations, introduction, notes and reference marks. Date follows the volume’s contents.",
+    "years": [
+      1733,
+      1733
+    ],
+    "filename": "34632.txt",
+    "url": "https://www.gutenberg.org/cache/epub/34632/pg34632.txt",
+    "sha256": "39f34350045b3d857222e9352a6075272236515ad77eb97769ae46e6fadf9bfa",
+    "authority": "https://www.gutenberg.org/ebooks/34632",
+    "rights": "Selected Sermons of Jonathan Edwards, ed. H. Norman Gardiner, Macmillan (1904), sermon II. Published before 1928. Project Gutenberg #34632 lists US public domain. Distributed Proofreaders transcription from Google Print scans of public-domain material. Only historical text is included, excluding provider material and images.",
+    "acquiredAt": "2026-12-21T15:59:25.527Z",
+    "editor": "H. Norman Gardiner",
+    "aliases": [
+      "The Reality of Spiritual Light"
+    ]
+  },
+  {
+    "work": "edwards-sinners",
+    "title": "Sinners in the Hands of an Angry God",
+    "edition": "edwards-sinners-gardiner-1904",
+    "author": "Jonathan Edwards",
+    "translators": [],
+    "label": "Selected Sermons of Jonathan Edwards, ed. H. Norman Gardiner, Macmillan (1904), sermon V",
+    "scope": "Complete English sermon in Gardiner’s edited spelling and punctuation. Excludes illustrations, introduction, notes and reference marks. Date follows the volume’s contents.",
+    "years": [
+      1741,
+      1741
+    ],
+    "filename": "34632.txt",
+    "url": "https://www.gutenberg.org/cache/epub/34632/pg34632.txt",
+    "sha256": "39f34350045b3d857222e9352a6075272236515ad77eb97769ae46e6fadf9bfa",
+    "authority": "https://www.gutenberg.org/ebooks/34632",
+    "rights": "Selected Sermons of Jonathan Edwards, ed. H. Norman Gardiner, Macmillan (1904), sermon V. Published before 1928. Project Gutenberg #34632 lists US public domain. Distributed Proofreaders transcription from Google Print scans of public-domain material. Only historical text is included, excluding provider material and images.",
+    "acquiredAt": "2026-12-21T15:59:25.527Z",
+    "editor": "H. Norman Gardiner",
+    "aliases": []
+  },
+  {
+    "work": "luther-large-catechism",
+    "title": "The Large Catechism",
+    "edition": "luther-large-catechism-bente-dau-1921",
+    "author": "Martin Luther",
+    "translators": [
+      "F. Bente",
+      "W. H. T. Dau"
+    ],
+    "label": "Triglot Concordia, Concordia Publishing House, St. Louis (1921), pp. 565–773",
+    "scope": "Both prefaces and all five parts, including the joint ninth and tenth commandments. The separate admonition to confession is absent from this Concordia edition. Bracketed translation alternatives retained.",
+    "years": [
+      1529,
+      1530
+    ],
+    "filename": "1722.txt",
+    "url": "https://www.gutenberg.org/cache/epub/1722/pg1722.txt",
+    "sha256": "a1f3497a3e9a6a3024be1419fd588098d0949db9b966108f86750ae04eefd09f",
+    "authority": "https://www.gutenberg.org/ebooks/1722",
+    "rights": "Triglot Concordia, Concordia Publishing House, St. Louis (1921), pp. 565–773. Published before 1928. Project Gutenberg #1722 lists US public domain. Project Wittenberg ASCII conversion by Allen Mulvey explicitly declared public domain, prepared by Rev. Bob Smith. Only historical text is included, excluding provider material and images.",
+    "acquiredAt": "2026-12-21T15:58:43.724Z",
+    "compositionSource": "https://www.gutenberg.org/cache/epub/26909/pg26909.html",
+    "compositionEvidence": "F. Bente, Historical Introductions, editions of the Large Catechism and longer preface",
+    "aliases": [
+      "Large Catechism",
+      "Luther’s Large Catechism"
+    ]
+  }
+]

@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "historical-source-pack-manifest.v1",
+  "packId": "theologai-historical-spine-pack-3",
+  "revision": 1,
+  "rightsScope": "normalized_public_domain_text_only",
+  "members": [
+    {
+      "id": "boethius-consolation-james-1897",
+      "sourcePath": "editions/boethius-consolation-james-1897.json",
+      "packageSha256": "82a9b18b74031259fb014b3ec0d111e9463fa573c119d5e0af8748e21494f79a",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "H. R. James, Elliot Stock, London (1897). Published before 1928. Project Gutenberg #14328 lists US public domain. Transcribed by Jonathan Ingram, Karina Aleksandrova and Distributed Proofreaders. Only historical text is included, excluding provider material and images.",
+        "reviewedAt": "2026-12-21"
+      },
+      "artifacts": [
+        {
+          "artifactId": "boethius-consolation-james-1897-source",
+          "role": "authority",
+          "locator": "https://www.gutenberg.org/cache/epub/14328/pg14328.txt",
+          "sha256": "82257f260aeb9f1f2d197ceb18aec1180c7a831fe6437a642f6ba5b32f44cdbd",
+          "bytes": 275674,
+          "acquiredAt": "2026-12-21T15:58:43.349Z"
+        }
+      ],
+      "catalog": {
+        "presentation": {
+          "displayTitle": "The Consolation of Philosophy",
+          "lookupAliases": [
+            "boethius-consolation-of-philosophy",
+            "The Consolation of Philosophy",
+            "Consolation of Philosophy"
+          ]
+        },
+        "composition": {
+          "label": "c. 524",
+          "startYear": 524,
+          "endYear": 524
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-boethius-consolation-james-1897",
+            "label": "Stanford Encyclopedia of Philosophy, Boethius, life and works",
+            "url": "https://plato.stanford.edu/entries/boethius/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "edwards-divine-light-gardiner-1904",
+      "sourcePath": "editions/edwards-divine-light-gardiner-1904.json",
+      "packageSha256": "b21fef01b38b1a980e7d3d5b01af44139a93282d89f900b4cb81dcd2a7c5cb80",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "Selected Sermons of Jonathan Edwards, ed. H. Norman Gardiner, Macmillan (1904), sermon II. Published before 1928. Project Gutenberg #34632 lists US public domain. Distributed Proofreaders transcription from Google Print scans of public-domain material. Only historical text is included, excluding provider material and images.",
+        "reviewedAt": "2026-12-21"
+      },
+      "artifacts": [
+        {
+          "artifactId": "edwards-divine-light-gardiner-1904-source",
+          "role": "authority",
+          "locator": "https://www.gutenberg.org/cache/epub/34632/pg34632.txt",
+          "sha256": "39f34350045b3d857222e9352a6075272236515ad77eb97769ae46e6fadf9bfa",
+          "bytes": 425290,
+          "acquiredAt": "2026-12-21T15:59:25.527Z"
+        }
+      ],
+      "catalog": {
+        "presentation": {
+          "displayTitle": "A Divine and Supernatural Light",
+          "lookupAliases": [
+            "edwards-divine-light",
+            "A Divine and Supernatural Light",
+            "The Reality of Spiritual Light"
+          ]
+        },
+        "composition": {
+          "label": "1733",
+          "startYear": 1733,
+          "endYear": 1733
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-edwards-divine-light-gardiner-1904",
+            "label": "Selected Sermons of Jonathan Edwards, ed. H. Norman Gardiner, Macmillan (1904), sermon II",
+            "url": "https://www.gutenberg.org/ebooks/34632"
+          }
+        ]
+      }
+    },
+    {
+      "id": "edwards-sinners-gardiner-1904",
+      "sourcePath": "editions/edwards-sinners-gardiner-1904.json",
+      "packageSha256": "f6f920ed18b6cf0d2c40c926b1e035c9fb685d183bbb70f85114c2007a44435d",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "Selected Sermons of Jonathan Edwards, ed. H. Norman Gardiner, Macmillan (1904), sermon V. Published before 1928. Project Gutenberg #34632 lists US public domain. Distributed Proofreaders transcription from Google Print scans of public-domain material. Only historical text is included, excluding provider material and images.",
+        "reviewedAt": "2026-12-21"
+      },
+      "artifacts": [
+        {
+          "artifactId": "edwards-sinners-gardiner-1904-source",
+          "role": "authority",
+          "locator": "https://www.gutenberg.org/cache/epub/34632/pg34632.txt",
+          "sha256": "39f34350045b3d857222e9352a6075272236515ad77eb97769ae46e6fadf9bfa",
+          "bytes": 425290,
+          "acquiredAt": "2026-12-21T15:59:25.527Z"
+        }
+      ],
+      "catalog": {
+        "presentation": {
+          "displayTitle": "Sinners in the Hands of an Angry God",
+          "lookupAliases": [
+            "edwards-sinners",
+            "Sinners in the Hands of an Angry God"
+          ]
+        },
+        "composition": {
+          "label": "1741",
+          "startYear": 1741,
+          "endYear": 1741
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-edwards-sinners-gardiner-1904",
+            "label": "Selected Sermons of Jonathan Edwards, ed. H. Norman Gardiner, Macmillan (1904), sermon V",
+            "url": "https://www.gutenberg.org/ebooks/34632"
+          }
+        ]
+      }
+    },
+    {
+      "id": "luther-large-catechism-bente-dau-1921",
+      "sourcePath": "editions/luther-large-catechism-bente-dau-1921.json",
+      "packageSha256": "77004494807d3e28b5da88ada9db66045f34641f76dc8169d3cbc1feeab9addd",
+      "normalizedTextRights": {
+        "status": "no_known_conflict",
+        "scope": "normalized_public_domain_text_only",
+        "basis": "Triglot Concordia, Concordia Publishing House, St. Louis (1921), pp. 565–773. Published before 1928. Project Gutenberg #1722 lists US public domain. Project Wittenberg ASCII conversion by Allen Mulvey explicitly declared public domain, prepared by Rev. Bob Smith. Only historical text is included, excluding provider material and images.",
+        "reviewedAt": "2026-12-21"
+      },
+      "artifacts": [
+        {
+          "artifactId": "luther-large-catechism-bente-dau-1921-source",
+          "role": "authority",
+          "locator": "https://www.gutenberg.org/cache/epub/1722/pg1722.txt",
+          "sha256": "a1f3497a3e9a6a3024be1419fd588098d0949db9b966108f86750ae04eefd09f",
+          "bytes": 288690,
+          "acquiredAt": "2026-12-21T15:58:43.724Z"
+        }
+      ],
+      "catalog": {
+        "presentation": {
+          "displayTitle": "The Large Catechism",
+          "lookupAliases": [
+            "luther-large-catechism",
+            "The Large Catechism",
+            "Large Catechism",
+            "Luther’s Large Catechism"
+          ]
+        },
+        "composition": {
+          "label": "1529–1530",
+          "startYear": 1529,
+          "endYear": 1530
+        },
+        "compositionProvenanceSources": [
+          {
+            "sourceId": "hist-meta-luther-large-catechism-bente-dau-1921",
+            "label": "F. Bente, Historical Introductions, editions of the Large Catechism and longer preface",
+            "url": "https://www.gutenberg.org/cache/epub/26909/pg26909.html"
+          }
+        ]
+      }
+    }
+  ]
+}

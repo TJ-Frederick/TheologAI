@@ -152,7 +152,9 @@ function boundaries(row: Source, trent: ReadonlyMap<number, string>): Boundary[]
   return whole;
 }
 
-export function indexHistoricalPassages(db: Database.Database, trent: ReadonlyMap<number, string> = new Map()) {
+export function indexHistoricalPassages(
+  db: Database.Database, trent: ReadonlyMap<number, string> = new Map(), appendedWorks: ReadonlySet<string> = new Set(),
+) {
   const sources = db.prepare<[string, number, string, number], Source>(`SELECT d.id AS work, i.section_key AS sourceKey, ds.content, ds.title, ds.id AS sectionId,
       NULL AS hierarchyId, NULL AS bodyKey, json_extract(d.metadata, '$.catalog.composition.startYear') AS compositionStart,
       json_extract(d.metadata, '$.catalog.composition.endYear') AS compositionEnd, i.source_ordinal AS sequence
@@ -163,6 +165,8 @@ export function indexHistoricalPassages(db: Database.Database, trent: ReadonlyMa
       JOIN historical_edition_hierarchy_bodies b ON b.hierarchy_id=n.hierarchy_id AND b.body_key=n.body_key
       WHERE p.activation_state='active' ORDER BY work, sequence`)
     .all(aquinas.publicSlug, aquinas.composition.startYear, aquinas.publicSlug, aquinas.composition.endYear);
+  // Stable partition keeps existing passage IDs and citation foreign keys unchanged.
+  if (appendedWorks.size) sources.sort((a, b) => Number(appendedWorks.has(a.work)) - Number(appendedWorks.has(b.work)));
   const insert = db.prepare('INSERT INTO historical_passages(work,ref,group_ref,role,ordinal,source_uri,section_id,hierarchy_id,body_key,start_character,characters,composition_start,composition_end) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
   const cite = db.prepare('INSERT INTO historical_scripture_citations VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING');
   db.transaction(() => {

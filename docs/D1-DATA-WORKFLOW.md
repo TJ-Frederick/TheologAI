@@ -174,6 +174,15 @@ index, column-signature, and exact manifest-count checks. A predecessor D1
 database that predates those markers cannot pass the current readiness gate,
 even if its older application revision previously used it successfully.
 
+The December 8 corpus and the Pack 3 candidate share schema 0011 and transform
+14. For incident checks, use the reviewed checkout and manifest matching the
+intended database. The CLI verifies that checkout’s identity. It never selects
+a release from the database under test. The [verification profiles](../scripts/passage-corpus-expectations.ts)
+pin the inventory counts and search expectations for each corpus separately.
+When reviewing a new corpus, retain predecessor evidence and verify the new
+profile against the source manifest and a fresh local build. Crossed inventories
+and unknown identities must fail before issuing a readiness query.
+
 Rollback therefore has three distinct forms:
 
 - **Code-only:** restore a known-good Worker revision while retaining the

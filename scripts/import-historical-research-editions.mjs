@@ -10,8 +10,10 @@ import { compileEditionPackage } from '../src/kernel/editionProvenanceFoundation
 
 const input = process.argv[2];
 if (!input) throw new Error('Supply the directory containing the hash-pinned provider files.');
-const specs = JSON.parse(readFileSync('data/historical-sources/research-editions.json','utf8'));
-const destination = 'data/historical-source-packs/research-editions';
+const pack = process.argv[3] ?? 'research-editions';
+if (!['research-editions','historical-spine-pack-3'].includes(pack)) throw new Error('Unexpected pack');
+const specs = JSON.parse(readFileSync('data/historical-sources/'+pack+'.json','utf8'));
+const destination = 'data/historical-source-packs/'+pack;
 const digest = data => createHash('sha256').update(data).digest('hex');
 const json = data => JSON.stringify(data, null, 2) + '\n';
 const attr = (node, name) => node.attrs?.find(a => a.name === name)?.value ?? '';
@@ -32,7 +34,54 @@ async function sections(spec, bytes) {
     if (!content) throw new Error('Empty passage: ' + key);
     results.push({sourceOrdinal: results.length+1, sectionKey: key, displayLabel: key, heading, content});
   };
-  if (spec.format === 'gutenberg-paragraphs') {
+  if (pack === 'historical-spine-pack-3') {
+    // One-based line numbers refer only to the exact SHA-pinned UTF-8 witnesses.
+    const lines = bytes.toString('utf8').replace(/\r\n/g, '\n').split('\n');
+    const range = (from, until) => lines.slice(from - 1, until - 1).join('\n').trim();
+    const prose = text => text.split(/\n\s*\n/).map(clean).join('\n\n');
+    if (spec.filename === '14328.txt') {
+      // Skip each analytical synopsis. The numbered prose and songs interleave.
+      const books = [[283,1003], [1037,1852], [1926,3407], [3442,4623], [4675,5472]];
+      for (const [index, [from, until]] of books.entries()) {
+        const book = range(from, until).replace(/\[[A-S]\]/g, '');
+        const units = [...book.matchAll(/^(SONG )?([IVX]+)\.$/gm)];
+        for (const [i, unit] of units.entries()) {
+          const kind = unit[1] ? 'song' : 'prose';
+          const number = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'].indexOf(unit[2])+1;
+          const body = book.slice(unit.index + unit[0].length, units[i+1]?.index)
+            .split('\nFOOTNOTES:')[0].replaceAll('_','').trim();
+          add(`book-${index+1}-${kind}-${number}`, `Book ${index+1}, ${kind} ${unit[2]}`,
+            unit[1] ? body.replace(/^ +/gm,'').replace(/\n{3,}/g,'\n\n') : prose(body));
+        }
+      }
+      if (results.length !== 78) throw new Error('Expected 39 prose sections and 39 songs');
+    } else if (spec.filename === '1722.txt') {
+      const parts = [
+        [53,'preface'], [239,'short-preface'],
+        ...[409,696,881,1049,1515,1660,1794,2008].map((n,i)=>[n,'commandment-'+(i+1)]),
+        [2253,'commandments-9-10'], [2392,'commandments-conclusion'],
+        [2571,'creed'], [2606,'article-1'], [2696,'article-2'], [2768,'article-3'],
+        [3003,'lords-prayer'],
+        ...[3226,3297,3376,3457,3555,3631,3716].map((n,i)=>[n,'petition-'+(i+1)]),
+        [3772,'baptism','Of Baptism'], [4043,'sacrament-of-the-altar','Of the Sacrament of the Altar'],
+      ];
+      for (const [i,[from,key,heading]] of parts.entries()) {
+        add(key, heading ?? lines[from-1].trim(), prose(range(from, parts[i+1]?.[0] ?? 4516)));
+      }
+    } else if (spec.filename === '34632.txt') {
+      if (!['edwards-divine-light', 'edwards-sinners'].includes(spec.work)) {
+        throw new Error('Unreviewed sermon selection: ' + spec.work);
+      }
+      const parts = spec.work === 'edwards-divine-light' ? [
+        [1411,'text'], [1493,'doctrine'], [1510,'doctrine-1'], [1763,'doctrine-2'],
+        [1816,'doctrine-3'], [2071,'improvement'], [2158],
+      ] : [[3177,'text'], [3221,'observation'], [3424,'application'], [3790]];
+      for (const [i,[from,key]] of parts.slice(0,-1).entries()) {
+        const text = range(from, parts[i+1][0]).replaceAll('_','').replaceAll(' deg.','').replace('[15]','');
+        add(key, key.replace('-', ' '), prose(text));
+      }
+    } else throw new Error('Unexpected witness: ' + spec.filename);
+  } else if (spec.format === 'gutenberg-paragraphs') {
     const raw = bytes.toString('utf8').replace(/\r\n/g,'\n');
     const start = raw.lastIndexOf('\nCONCERNING CHRISTIAN LIBERTY\n');
     const end = raw.indexOf("\nEnd of Project Gutenberg's", start);
@@ -109,14 +158,14 @@ async function sections(spec, bytes) {
 const members = [];
 const files = new Map();
 for (const spec of specs) {
-  const reviewedAt = spec.format === 'djvu-pages' ? spec.acquiredAt.slice(0,10) : '2026-12-03';
+  const reviewedAt = pack === 'historical-spine-pack-3' || spec.format === 'djvu-pages' ? spec.acquiredAt.slice(0,10) : '2026-12-03';
   const raw = readFileSync(join(input,spec.filename));
   if (digest(raw) !== spec.sha256) throw new Error('Source hash mismatch: ' + spec.filename);
   const rightsInstrument = { instrumentId:'edition-public-domain',kind:'public_domain_statement',label:spec.label,url:spec.authority };
   const rights = { status:'public_domain',basis:spec.rights,jurisdiction:'United States',reviewedAt };
   const group = (names,role,empty) => ({metadataStatus:names.length?'reviewed':empty,contributors:names.map(name=>({name,role}))});
   const edition = { editionId:spec.edition, workId:spec.work, language:'en',
-    contributorGroups:{translation:group(spec.translators,'translator','unknown'),editing:group([],'editor','unknown'),
+    contributorGroups:{translation:group(spec.translators,'translator',spec.editor?'none':'unknown'),editing:group(spec.editor?[spec.editor]:[],'editor','unknown'),
       revision:group(spec.reviser?[spec.reviser]:[],'reviser','unknown')},
     publication:spec.label,version:spec.edition+'-normalized-v1',
     source:{locator:spec.url,pin:{kind:'sha256',value:spec.sha256},sha256:spec.sha256,bytes:raw.length,acquiredAt:spec.acquiredAt.slice(0,10)},
@@ -137,9 +186,9 @@ for (const spec of specs) {
     catalog:{...(spec.aliases ? { presentation: {
         displayTitle: spec.displayTitle ?? spec.title, lookupAliases: [spec.work, spec.title, ...spec.aliases],
       } } : {}), composition:{label:spec.compositionLabel ?? (startYear === endYear ? String(startYear) : startYear+'–'+endYear),startYear,endYear},
-      compositionProvenanceSources:[{sourceId:'hist-meta-'+spec.edition,label:spec.label,url:spec.authority}]}});
+      compositionProvenanceSources:[{sourceId:'hist-meta-'+spec.edition,label:spec.compositionEvidence ?? spec.label,url:spec.compositionSource ?? spec.authority}]}});
 }
-const manifest = json({schemaVersion:'historical-source-pack-manifest.v1',packId:'theologai-research-editions',revision:2,
+const manifest = json({schemaVersion:'historical-source-pack-manifest.v1',packId:'theologai-'+pack,revision:pack === 'research-editions' ? 2 : 1,
   rightsScope:'normalized_public_domain_text_only',members});
 files.set('manifest.json', manifest);
 files.set('manifest.sha256', digest(manifest) + '  manifest.json\n');

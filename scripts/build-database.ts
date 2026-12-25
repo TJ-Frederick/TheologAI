@@ -49,6 +49,7 @@ import {
 } from './historical-document-catalog.js';
 import {
   assertReviewedSourcePackRelease,
+  SPINE_PACK_3_ID,
   loadHistoricalSourcePacks,
   materializeHistoricalSourcePacks,
   REVIEWED_SOURCE_PACK_RELEASE,
@@ -303,6 +304,8 @@ const morphTx = db.transaction(() => {
 });
 
 const morphCount = morphTx();
+// Pack the bulk-loaded indexes now so later corpus inserts can reuse the freed pages.
+db.exec('REINDEX morphology');
 log(`  Inserted ${morphCount} morphology words`);
 assertJohnOneOneDatabase(db);
 assertGenesisOneOneDatabase(db);
@@ -696,7 +699,9 @@ const activeAquinasPublication = loadActiveAquinasHierarchyPublication(activeAqu
 materializeHistoricalHierarchyPublication(db, activeAquinasPublication, activeAquinasHierarchy);
 log(`  Inserted ${activeAquinasCounts.bodies} authority bodies and ${activeAquinasCounts.nodes} hierarchy nodes`);
 
-indexHistoricalPassages(db, trentRefs);
+const appendedWorks = historicalSourcePacks.filter(record => record.packId === SPINE_PACK_3_ID)
+  .map(record => record.compiled.package.work.workId);
+indexHistoricalPassages(db, trentRefs, new Set(appendedWorks));
 
 // ── Tier 3: UBS source-attested parallel passages ──
 
