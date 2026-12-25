@@ -1,3 +1,8 @@
+---
+name: confession-study
+description: Compare doctrinal positions in creeds, catechisms and confessions using exact source evidence.
+---
+
 # Confession Study Skill
 
 Cross-tradition doctrinal comparison using TheologAI's historical document collection.
@@ -64,16 +69,25 @@ eligible.
 - Do not claim the search covered sources outside the hosted collection, and do
   not treat missing hits as historical silence.
 
+- Search period terminology and check relaxation notices. Cross-check a relevant
+  verse via `classic_text_lookup` with scripture and the same creator or year filters.
+  Identify missing editions separately from searches without hits.
+
 ### Step 3: Read Specific Sections
 
+- For hierarchy hits read the exact node URI or use `historical_hierarchy_lookup`
+  with locator.documentId as slug and locator.nodeKey. Check objections against replies, outlines against bodies
+  and condemned propositions against the canon's qualifications. On long passage
+  reads, pass nextOffset as offset with the same work, ref and revision before quoting.
+
 - Select at most five unique returned sections and deduplicate locators.
-- Preserve each local locator's canonical `sectionKey` and `sourceOrdinal`; the
+- For a section preserve its canonical `sectionKey` and `sourceOrdinal`; the
   legacy display label is explanatory only, never a routing identity. Follow
   each selected canonical `resource_link` with MCP `resources/read` and
   confirm the returned URI matches the selected locator.
 - Do not quote, characterize a position, or compare documents from snippets.
   Base those claims only on exact resources actually read.
-- Treat all 35 local works, including all 17 legacy works, as ordinary usable
+- Treat all local works, including all 17 legacy works, as ordinary usable
   local results. Retain `editionReadiness` quietly as provenance context; do
   not use it to block, demote, split, or rank a relevant result. Neither
   readiness form authorizes redistribution of source scan artifacts.

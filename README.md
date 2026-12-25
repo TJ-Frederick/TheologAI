@@ -401,9 +401,19 @@ To find explicit printed Scripture citations, pass `{"scripture":"Romans 10:5"}`
 |---|---|
 | `theologai://translations` | Available Bible translations. |
 | `theologai://commentaries` | Available commentary sources. |
-| `theologai://primary-sources/catalog` | v2 JSON metadata inventory for the hosted primary-source collection; no document bodies, provenance URLs, source hashes, or rights instruments. Each work carries a fail-closed edition-readiness disclosure. |
+| `theologai://primary-sources/catalog` | v2 JSON metadata inventory for flat works and active hierarchies with reader guidance and coverage; no document bodies, provenance URLs, source hashes, or rights instruments. Flat works retain edition readiness and workCount. When hierarchies are present, inspect hierarchies and totalWorkCount too. |
 | `theologai://documents/{slug}` | One of 45 locally indexed flat works: 17 legacy creeds/confessions/catechisms and 28 reviewed source-pack editions; hierarchy resources are separate. |
 | `theologai://strongs/{number}` | A Strong's dictionary entry such as `G26` or `H430`. |
+
+### Research skills
+
+The repository includes [primary-source research](skills/primary-source-research/SKILL.md),
+[claim verification](skills/verify-historical-claim/SKILL.md),
+[translation comparison](skills/compare-translations/SKILL.md),
+[confession study](skills/confession-study/SKILL.md),
+[passage exegesis](skills/passage-exegesis/SKILL.md) and
+[word study](skills/word-study/SKILL.md). These are client instructions.
+The server also advertises the following prompts.
 
 ### Guided prompts
 
@@ -460,7 +470,20 @@ The local catalog contains 17 legacy works and 28 reviewed source-pack editions.
 
 Westminster paragraphs use traditional chapter numbers (for example, `3.6`). Chapters with irregular numbering and the additional Holy Spirit chapter are readable by their original section links. Trent’s justification canon 9 is `VI.c9`. Where numbering restarts within a session, include the decree, as in `VII.baptism.c1`. Numeric source addresses still open the original text. The Formula of Concord and Luther’s *On the Bondage of the Will* use printed page references such as `page-532` and `page-3`. These scans include edition notes and OCR errors.
 
-On a zero-hit local `primary_source_search` with `all_terms`, the reader recognizes five theological concepts and tries edition wording once. It retains other terms and catalog filters. The provider notice identifies the vocabulary used. A returned passage can endorse or reject the proposition. Quoted-phrase searches use the requested wording.
+In this checkout, inspect `theologai://primary-sources/catalog` before using
+`primary_source_search`. Flat sections and direct hierarchy nodes share one limit.
+Each index keeps its own ranking. Open the exact URI with `resources/read` or
+pass a node's documentId as slug with nodeKey to `historical_hierarchy_lookup`.
+When strict local `all_terms` finds nothing, check notices for vocabulary expansion
+or a relaxed retry. Use `phrase` to require a phrase. Verify wording and speaker
+in context before quoting.
+
+For a long `classic_text_lookup` passage, pass the returned `nextOffset` as
+`offset` with the same `work`, `ref` and returned `revision`. Ranges use zero-based
+Unicode code points with an exclusive end. Neighbors appear only on the first
+page. Restart after a revision change. For printed references try
+`{"scripture":"Romans 5:12","startYear":1500,"endYear":1700}`.
+Optional `work` and `author` filters also apply before the chronological limit.
 
 Use `classic_text_lookup` with `{"work":"calvin-institutes","ref":"3.21.5","contextWindow":1}` to read Calvin’s fifth body section and its neighbors. The separate `3.21.outline` contains chapter summaries. In the Summa, `I.q2.a3.objection1` links to the respondeo and reply 1. Articles with irregular role markers open as a whole under their canonical reference. Each passage retains a link to its source. A search with `query` returns a cursor when another page is available.
 

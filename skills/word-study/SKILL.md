@@ -1,3 +1,8 @@
+---
+name: word-study
+description: Study a Greek or Hebrew word in context using morphology, lexicons and corpus usage.
+---
+
 # Word Study Skill
 
 Conduct a context-first Greek/Hebrew word study using TheologAI's language tools.
@@ -97,3 +102,11 @@ and `contextualInterpretation` remain guided-prompt responsibilities.
 - Exact source surface variants preserve punctuation, accents, breathing marks,
   and cantillation and are not normalized linguistic forms.
 - Do not infer Aramaic from an H identifier; current source classification is Greek or Hebrew.
+
+## When the question includes reception
+
+Separate a writer's theological use of a term from its verse-local sense. Inspect
+`theologai://primary-sources/catalog`, search period vocabulary with
+`primary_source_search` and cross-check `classic_text_lookup` with the verse as
+`scripture` and appropriate work or creator filters. Read the exact section or node
+and check the speaker before attributing a lexical argument to the author.

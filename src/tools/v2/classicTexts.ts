@@ -39,7 +39,7 @@ import { formatSectionedDocumentDirectory, formatSectionedDocumentLanding } from
 export function createClassicTextsHandler(historicalService: HistoricalDocumentService, hierarchy?: HistoricalHierarchyService): ToolHandler {
   return {
     name: 'classic_text_lookup',
-      description: 'Search and browse the locally indexed historical-document collection. Every public section locator uses its canonical source-first section key and source ordinal. Reviewed sectioned-only editions return a bounded landing or 32-entry metadata directory; canonical passages provide bounded excerpts and exact-section resources provide the complete source. Remote CCEL document bodies are not retrieved or republished.',
+      description: 'Search and browse the locally indexed historical-document collection. Every public section locator uses its canonical source-first section key and source ordinal. Reviewed sectioned-only editions return a bounded landing or 32-entry metadata directory; canonical passages provide bounded excerpts and exact-section resources provide the complete source. Continue a long passage with its revision and nextOffset as offset. Use scripture for filtered printed citations. Remote CCEL document bodies are not retrieved or republished.',
     inputSchema: {
       type: 'object',
       description: 'Flat mode fields are intentionally shown together for client discoverability; choose exactly one mode, with cross-field validity enforced strictly by the handler.',
