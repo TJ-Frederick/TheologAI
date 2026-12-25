@@ -23,11 +23,26 @@ const conceptVocabulary: ReadonlyArray<readonly [RegExp, string]> = [
   [/\b(?:sola fide|justification by faith alone)\b/i, 'justified faith'],
 ];
 
+const stopwords = new Set(
+  'a an and are as at be by did do does for from has have how in is it of on or that the this to was were what when where which who why with'.split(' '),
+);
+
+function relaxation(text: string): string[] | undefined {
+  if (/[\p{N}'’]/u.test(text)) return;
+  const words = text.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
+  // Keep numbers, contractions and negation intact. Avoid single-word retries
+  // and bound punctuation-split input independently of the MCP word limit.
+  if (words.some(word => ['no', 'not', 'never', 'nor', 'without'].includes(word))) return;
+  const terms = [...new Set(words.filter(word => word.length > 1 && !stopwords.has(word)))];
+  if (terms.length < 2 || terms.length > 12 || (terms.length === 2 && terms.length === words.length)) return;
+  return terms;
+}
+
 export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearchPort {
   constructor(
     private readonly repository: IHistoricalDocumentRepository,
     private readonly hierarchy?: HistoricalHierarchyService,
-    private readonly mode: 'literal' | 'legacy' = 'legacy',
+    private readonly mode: 'literal' | 'legacy' | 'general' | 'combined' = 'combined',
   ) {}
 
   private async catalog(): Promise<DocumentInfo[]> {
@@ -71,8 +86,8 @@ export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearc
     const flat = selected.documents.filter(doc => !('hierarchyCoverage' in doc));
     const trees = selected.documents.filter(doc => 'hierarchyCoverage' in doc);
     if (trees.length) selected.notices.push('Hierarchy coverage is limited to published direct bodies. Check the catalog for exclusions. Read node hits with historical_hierarchy_lookup.');
-    const search = async (text: string) => {
-      const options = { text, match: input.match ?? 'all_terms', selection, limit: limit + 1 } as const;
+    const search = async (text: string, relaxed = false) => {
+      const options = { text, ...(relaxed ? { relaxed } : {}), match: input.match ?? 'all_terms', selection, limit: limit + 1 } as const;
       const sections = flat.length ? await this.repository.searchPrimarySources({
         ...options, ...(selected.restricted ? { documentIds: flat.map(doc => doc.id) } : {}),
       }) : [];
@@ -99,7 +114,7 @@ export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearc
     let rows = await search(searchText);
     if (this.mode !== 'literal' && !rows.length && input.match !== 'phrase') {
       const normalized = input.text.normalize('NFC').trim().replace(/\s+/gu, ' ');
-      const expansion = conceptVocabulary.find(([label]) => label.test(normalized));
+      const expansion = (this.mode === 'legacy' || this.mode === 'combined') && conceptVocabulary.find(([label]) => label.test(normalized));
       if (expansion) {
         const [label, terms] = expansion;
         searchText = normalized.replace(label, terms);
@@ -107,6 +122,14 @@ export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearc
         selected.notices.push(rows.length
           ? 'Vocabulary expansion: the original query had zero hits. Returned hits matched all of “' + terms + '” and any remaining query terms.'
           : 'Vocabulary expansion: the original query and the retry using “' + terms + '” had zero hits.');
+      }
+      if (!rows.length && (this.mode === 'general' || this.mode === 'combined')) {
+        const terms = relaxation(normalized);
+        if (terms) {
+          searchText = terms.join(' ');
+          rows = await search(searchText, true);
+          selected.notices.unshift(`Relaxed search after zero strict hits. Required at least ${Math.max(2, terms.length - 1)} of ${terms.length} distinct terms after removing common words. Verify each lead in context.`);
+        }
       }
     }
     const additionalMatchObserved = rows.length > limit;

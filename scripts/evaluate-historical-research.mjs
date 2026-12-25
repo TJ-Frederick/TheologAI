@@ -1,4 +1,5 @@
 // node --import tsx scripts/evaluate-historical-research.mjs --dev [--no-vocabulary]
+// --strategy literal|legacy|general|combined. --no-vocabulary is the literal control.
 // --two-surface reproduces separate discovery with up to five leads per reader.
 // Replace --dev with --fixture /absolute/private.json for reviewer-owned cases.
 // JSON array of { input, expected: [exact URI, ...], attribution?, qualification? }.
@@ -51,12 +52,12 @@ const recording = z.strictObject({
     toolCalls: count, responseBytes: count, attribution: z.boolean().optional(), qualification: z.boolean().optional() })),
 });
 
-function evaluationRoot(twoSurface, noVocabulary) {
+function evaluationRoot(twoSurface, strategy) {
   const root = createCompositionRoot();
   const repo = new HistoricalDocumentRepository(getDatabase());
   const local = new LocalPrimarySourceSearchProvider(repo,
     twoSurface ? undefined : root.services.historicalHierarchyService,
-    noVocabulary ? 'literal' : 'legacy');
+    strategy);
   const service = new PrimarySourceSearchService(local, {}, root.primarySourceContract);
   const binding = bindPrimarySourceSearch(service, root.primarySourceContract);
   root.tools = root.tools.map(tool => tool === root.primarySourceSearch.tool ? binding.tool : tool);
@@ -112,7 +113,7 @@ async function probe(client, { mode, question, work, ref, scripture, supplied },
   return { citations, catalogMiss, toolCalls, resourceCalls, responseBytes };
 }
 
-export async function evaluate(data, { client, inputs, recorded, noVocabulary, twoSurface } = {}) {
+export async function evaluate(data, { client, inputs, recorded, strategy = 'combined', twoSurface } = {}) {
   const rows = cases.parse(data);
   const tasks = rows.map(({ input }) => ({
     id: createHash('sha256').update(JSON.stringify(input)).digest('hex'), input,
@@ -161,7 +162,7 @@ export async function evaluate(data, { client, inputs, recorded, noVocabulary, t
       if (input.mode !== 'reading' && expected.length > 1) mark('multiTarget', covered);
     }
   }
-  return { condition: run?.condition ?? (noVocabulary ? 'literal' : 'baseline'), cases: rows.length,
+  return { condition: run?.condition ?? strategy, cases: rows.length,
     ...(!run && { surface: twoSurface ? 'separate' : 'unified' }),
     toolCalls, ...(!run && { resourceCalls }), responseBytes,
     searchPrecision: [matched, returned], searchRecall: [matched, relevant],
@@ -171,10 +172,13 @@ export async function evaluate(data, { client, inputs, recorded, noVocabulary, t
 async function main() {
   const boolean = { type: 'boolean' }, string = { type: 'string' };
   const { values: flags } = parseArgs({ options: { dev: boolean, fixture: string, inputs: boolean,
-    recorded: string, 'two-surface': boolean, 'no-vocabulary': boolean, 'held-out-vocabulary': boolean, 'expanded-corpus': boolean, evidence: boolean } });
+    recorded: string, strategy: string, 'two-surface': boolean, 'no-vocabulary': boolean, 'held-out-vocabulary': boolean, 'expanded-corpus': boolean, evidence: boolean } });
   const modern = flags.dev || flags.fixture !== undefined;
   const twoSurface = flags['two-surface'];
   const noVocabulary = flags['no-vocabulary'];
+  const strategy = noVocabulary ? 'literal' : flags.strategy ?? (twoSurface ? 'legacy' : 'combined');
+  if (flags.strategy !== undefined && (!modern || noVocabulary || flags.inputs || flags.recorded !== undefined ||
+    !['literal', 'legacy', 'general', 'combined'].includes(flags.strategy))) throw new Error('Invalid strategy');
   if (twoSurface && (!modern || flags.recorded !== undefined || flags.inputs)
     || flags.dev && flags.fixture !== undefined || modern && (flags.evidence || flags['held-out-vocabulary'] || flags['expanded-corpus'])
     || (flags.inputs || flags.recorded !== undefined || noVocabulary) && !modern
@@ -185,13 +189,13 @@ async function main() {
     const recorded = flags.inputs ? undefined : load(flags.recorded);
     return console.log(JSON.stringify(await evaluate(data, { inputs: flags.inputs, recorded }), null, 2));
   }
-  const server = new BibleMCPServer(twoSurface || noVocabulary ? evaluationRoot(twoSurface, noVocabulary) : undefined);
+  const server = new BibleMCPServer(twoSurface || strategy !== 'combined' ? evaluationRoot(twoSurface, strategy) : undefined);
   const client = new Client({ name: 'historical-research-evaluation', version: '1' });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   try {
     await server.connect(serverTransport);
     await client.connect(clientTransport);
-    if (modern) console.log(JSON.stringify(await evaluate(data, { client, noVocabulary, twoSurface }), null, 2));
+    if (modern) console.log(JSON.stringify(await evaluate(data, { client, strategy, twoSurface }), null, 2));
     else await legacy(client);
   } finally {
     await client.close();

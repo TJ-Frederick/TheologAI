@@ -177,7 +177,7 @@ export class HistoricalHierarchyRepository implements IHistoricalHierarchyReposi
   }
 
   searchPrimarySourceNodes(options: PrimarySourceLocalSearchOptions): HierarchySearchLead[] {
-    const query = composeLocalPrimarySourceFtsQuery(options.text, options.match);
+    const query = composeLocalPrimarySourceFtsQuery(options.text, options.match, options.relaxed);
     return this.db.prepare(hierarchyPrimarySourceSql(options.selection ?? 'relevance'))
       .all(query, JSON.stringify(options.documentIds), searchLimit(options.limit)) as HierarchySearchLead[];
   }

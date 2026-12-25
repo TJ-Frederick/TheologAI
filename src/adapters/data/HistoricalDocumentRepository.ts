@@ -240,7 +240,7 @@ export class HistoricalDocumentRepository implements IHistoricalDocumentReposito
 
   searchPrimarySources(options: PrimarySourceLocalSearchOptions): PrimarySourceLocalSearchRow[] {
     validatePrimarySourceOptions(options);
-    const ftsQuery = composeLocalPrimarySourceFtsQuery(options.text, options.match);
+    const ftsQuery = composeLocalPrimarySourceFtsQuery(options.text, options.match, options.relaxed);
     const selection = options.selection ?? 'relevance';
     const sql = localPrimarySourceSearchSql(selection, options.documentIds?.length);
     const statement = selection === 'relevance' && options.documentIds === undefined

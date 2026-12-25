@@ -204,7 +204,7 @@ export class D1HistoricalDocumentRepository implements IHistoricalDocumentReposi
 
   async searchPrimarySources(options: PrimarySourceLocalSearchOptions): Promise<PrimarySourceLocalSearchRow[]> {
     validatePrimarySourceOptions(options);
-    const ftsQuery = composeLocalPrimarySourceFtsQuery(options.text, options.match);
+    const ftsQuery = composeLocalPrimarySourceFtsQuery(options.text, options.match, options.relaxed);
     const statement = this.db.prepare(localPrimarySourceSearchSql(options.selection ?? 'relevance', options.documentIds?.length));
     const bound = options.documentIds
       ? statement.bind(ftsQuery, JSON.stringify(options.documentIds), options.limit)

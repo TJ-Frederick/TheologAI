@@ -89,11 +89,16 @@ function workDiverseSql(scope = ''): string {
 }
 
 /** Compose only quoted FTS5 literals; caller text can never become FTS syntax. */
-export function composeLocalPrimarySourceFtsQuery(text: string, match: PrimarySourceSearchMatch): string {
+export function composeLocalPrimarySourceFtsQuery(text: string, match: PrimarySourceSearchMatch, relaxed = false): string {
   const quote = (value: string): string => `"${value.replaceAll('"', '""')}"`;
   const normalized = text.normalize('NFC').trim().replace(/\s+/gu, ' ');
   if (match === 'phrase') return quote(normalized);
-  return normalized.split(' ').map(quote).join(' AND ');
+  const terms = normalized.split(' ').map(quote);
+  if (!relaxed || terms.length <= 2) return terms.join(' AND ');
+  // At least n-1 matches. At most twelve alternatives in one bound MATCH,
+  // retaining BM25 ordering and the same work filters and lookahead.
+  if (terms.length > 12) throw new Error('Too many terms for relaxed search');
+  return terms.map((_, omit) => '(' + terms.filter((_, i) => i !== omit).join(' AND ') + ')').join(' OR ');
 }
 
 /** Only malformed FTS query syntax is a legitimate empty-search result. */

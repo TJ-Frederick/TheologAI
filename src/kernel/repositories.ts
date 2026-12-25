@@ -268,6 +268,8 @@ export interface HistoricalSectionSummary extends HistoricalSectionBrowseBoundar
 }
 
 export interface PrimarySourceLocalSearchOptions {
+  /** Internal zero-hit retry only. Never accepted as an MCP input. */
+  relaxed?: boolean;
   text: string;
   match: 'all_terms' | 'phrase';
   selection?: 'relevance' | 'work_diversity';
