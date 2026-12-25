@@ -1636,7 +1636,10 @@ describe('unified discovery in Workerd', () => {
       id: slug, title, reader: 'historical_hierarchy_lookup', coverage: expect.objectContaining({ completeness: 'partial' }),
       creators: [{name: author, role: 'author'}], composition: expect.objectContaining({ startYear: 1540, endYear: 1550 }),
     }));
-    const protocols: Array<(method: string, params: JsonRecord, id: number, name: string) => ReturnType<typeof rpc>> = [rpc, modernRpc];
+    const protocols: Array<(method: string, params: JsonRecord, id: number, name: string) => ReturnType<typeof rpc>> = [
+      (method, params, id) => rpc(method, params, id, '192.0.2.36'),
+      (method, params, id, name) => modernRpc(method, params, id, name, '192.0.2.36'),
+    ];
     for (const call of protocols) {
       const result = await call('tools/call', { name: 'primary_source_search', arguments: { queries: [
         { id: 'both', text: 'heaven', limit: 3, searchDepth: 'standard' },
