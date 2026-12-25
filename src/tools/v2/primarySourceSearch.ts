@@ -1,3 +1,4 @@
+import { buildHistoricalHierarchyResourceUri } from '../../kernel/historicalHierarchyResource.js';
 import type { ToolHandler } from '../../kernel/types.js';
 import { handleToolError } from '../../kernel/errors.js';
 import type { PrimarySourceSearchService } from '../../services/historical/PrimarySourceSearchService.js';
@@ -91,7 +92,9 @@ function localSectionResourceLinks(
       for (const candidate of provider.hits) {
         if (candidate.provider !== 'local') continue;
         const { locator } = candidate;
-        const canonical = buildLocalDocumentResourceUri(locator.documentId, locator.sectionKey);
+        const node = locator.kind === 'local_node';
+        const canonical = node ? buildHistoricalHierarchyResourceUri(locator.documentId, locator.nodeKey)
+          : buildLocalDocumentResourceUri(locator.documentId, locator.sectionKey);
         if (!canonical || canonical !== locator.uri || seen.has(canonical)) continue;
         seen.add(canonical);
         const section = candidate.sectionLabel ? ` — ${candidate.sectionLabel}` : '';
@@ -102,17 +105,19 @@ function localSectionResourceLinks(
         links.push({
           type: 'resource_link',
           uri: canonical,
-          name: clip(`local-primary-source/${locator.documentId}/${locator.sectionKey}`, 180),
+          name: clip(`local-primary-source/${locator.documentId}/${node ? locator.nodeKey : locator.sectionKey}`, 180),
           title: clip(`${candidate.title}${section}`, 180),
-          description: clip(`${metadata ? `${metadata}. ` : ''}Exact local section selected by primary-source discovery.`, 180),
+          description: clip(`${metadata ? `${metadata}. ` : ''}Exact local ${node ? 'node' : 'section'} selected by primary-source discovery.`, 180),
           mimeType: 'text/markdown',
           // `size` is the interoperable MCP resource byte hint. Keep the same
           // fact in namespaced metadata for older clients that retain `_meta`
           // but (incorrectly) strip the standard field in transit.
-          size: candidate.resourceSizeBytes,
-          _meta: { 'theologai/resourceSizeBytes': candidate.resourceSizeBytes },
+          ...(node ? {} : {
+            size: candidate.resourceSizeBytes,
+            _meta: { 'theologai/resourceSizeBytes': candidate.resourceSizeBytes },
+          }),
           annotations: { audience: ['assistant'] },
-        } as ResourceLink & { size: number });
+        } as ResourceLink & { size?: number });
         if (links.length === 8) return links;
       }
     }

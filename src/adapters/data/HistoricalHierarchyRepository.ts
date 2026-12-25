@@ -2,7 +2,9 @@
 
 import type Database from 'better-sqlite3';
 import { getDatabase } from '../shared/Database.js';
+import { HIERARCHY_CATALOG_SQL, composeLocalPrimarySourceFtsQuery, hierarchyPrimarySourceSql } from '../shared/primarySourceSearchSql.js';
 import type {
+  HierarchyCatalogRow, HierarchySearchLead, PrimarySourceLocalSearchOptions,
   HistoricalHierarchyArtifact,
   HistoricalHierarchyBody,
   HistoricalHierarchyBodySummary,
@@ -168,6 +170,16 @@ export class HistoricalHierarchyRepository implements IHistoricalHierarchyReposi
     const row = this.db.prepare(`SELECT ${PUBLICATION_COLUMNS} FROM historical_hierarchy_publications WHERE public_slug = ?`)
       .get(publicSlug) as Record<string, unknown> | undefined;
     return row === undefined ? undefined : publication(row);
+  }
+
+  listHierarchyCatalog(): HierarchyCatalogRow[] {
+    return this.db.prepare(HIERARCHY_CATALOG_SQL).all() as HierarchyCatalogRow[];
+  }
+
+  searchPrimarySourceNodes(options: PrimarySourceLocalSearchOptions): HierarchySearchLead[] {
+    const query = composeLocalPrimarySourceFtsQuery(options.text, options.match, options.relaxed);
+    return this.db.prepare(hierarchyPrimarySourceSql(options.selection ?? 'relevance'))
+      .all(query, JSON.stringify(options.documentIds), searchLimit(options.limit)) as HierarchySearchLead[];
   }
 
   listActiveHierarchyPublications(): HistoricalHierarchyPublication[] {

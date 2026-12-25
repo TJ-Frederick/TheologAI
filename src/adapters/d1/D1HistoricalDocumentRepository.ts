@@ -25,7 +25,7 @@ import { findHistoricalDocumentByName, mapDocumentDatabaseRow, mapDocumentSectio
 import { CLASSIC_TEXT_LIMITS } from '../../kernel/classicTextContract.js';
 
 import type { HistoricalPassage, HistoricalCitation } from '../../kernel/historicalPassage.js';
-import { passageWindowSql, EXPLICIT_CITATIONS } from '../shared/historicalPassages.js';
+import { passageWindowSql, explicitCitationsSql, CORPUS_REVISION } from '../shared/historicalPassages.js';
 
 const DOCUMENT_CATALOG_SQL = `SELECT d.id AS id, d.title, d.type, d.date, d.metadata,
   p.document_id AS document_id, p.work_id, p.edition_id, p.immutable_corpus_identity,
@@ -38,12 +38,20 @@ const DOCUMENT_CATALOG_SQL = `SELECT d.id AS id, d.title, d.type, d.date, d.meta
 export class D1HistoricalDocumentRepository implements IHistoricalDocumentRepository {
   constructor(private db: Pick<D1Database, 'prepare'>) {}
 
-  async passageWindow(work: string, ref: string, radius: number) {
-    return (await this.db.prepare(passageWindowSql(work, ref)).bind(radius, radius, work, ref).all<HistoricalPassage>()).results;
+  async passageWindow(work: string, ref: string, radius: number, offset = 0) {
+    const args = offset ? [offset, offset, 0, 0, work, ref] : [radius, radius, work, ref];
+    const sql = passageWindowSql(work, ref, offset > 0);
+    return (await this.db.prepare(sql).bind(...args).all<HistoricalPassage>()).results;
   }
 
-  async explicitCitations(book: number, chapter: number, first: number, last: number) {
-    return (await this.db.prepare(EXPLICIT_CITATIONS).bind(book, chapter, last, first).all<HistoricalCitation>()).results;
+  async corpusRevision() {
+    return (await this.db.prepare(CORPUS_REVISION).first<string>('value')) ?? undefined;
+  }
+
+  async explicitCitations(book: number, chapter: number, first: number, last: number, works?: string[]) {
+    const args = [book, chapter, last, first, ...(works ? [JSON.stringify(works)] : [])];
+    const sql = explicitCitationsSql(works !== undefined);
+    return (await this.db.prepare(sql).bind(...args).all<HistoricalCitation>()).results;
   }
 
   async listDocuments(): Promise<DocumentInfo[]> {
@@ -196,7 +204,7 @@ export class D1HistoricalDocumentRepository implements IHistoricalDocumentReposi
 
   async searchPrimarySources(options: PrimarySourceLocalSearchOptions): Promise<PrimarySourceLocalSearchRow[]> {
     validatePrimarySourceOptions(options);
-    const ftsQuery = composeLocalPrimarySourceFtsQuery(options.text, options.match);
+    const ftsQuery = composeLocalPrimarySourceFtsQuery(options.text, options.match, options.relaxed);
     const statement = this.db.prepare(localPrimarySourceSearchSql(options.selection ?? 'relevance', options.documentIds?.length));
     const bound = options.documentIds
       ? statement.bind(ftsQuery, JSON.stringify(options.documentIds), options.limit)
