@@ -725,7 +725,7 @@ describe('classic_text_lookup handler', () => {
     historical.readPassage.mockResolvedValue({ work, ref, passages: [], relatedRefs: [] });
     const result = await handler.handler({ work: name, ref, contextWindow: 1 });
     expect(result.isError).toBeFalsy();
-    expect(historical.readPassage).toHaveBeenCalledWith(work, ref, 1);
+    expect(historical.readPassage).toHaveBeenCalledWith(work, ref, 1, 0, undefined);
     if (calvin) expect(historical.findDocument).toHaveBeenCalledWith(name);
   });
 

@@ -1,3 +1,4 @@
+import { buildHistoricalHierarchyResourceUri } from '../kernel/historicalHierarchyResource.js';
 import { buildLocalDocumentResourceUri } from '../kernel/documentResource.js';
 import { CLASSIC_TEXT_LIMITS } from '../kernel/classicTextContract.js';
 import { projectPrimarySourceCoverage, type ServerObservedCoverage } from '../services/historical/primarySourceCoverage.js';
@@ -48,8 +49,9 @@ type LocalHit = {
   queryId: string; title: string; author?: string; sectionLabel?: string; snippet: string;
   rankWithinProvider: number; page: number; snippetOnly: true; attribution: string;
   provider: 'local';
-  locator: { kind: 'mcp_resource'; uri: string; documentId: string; sectionKey: string; sourceOrdinal: number };
-  resourceSizeBytes: number;
+  locator: { kind: 'mcp_resource'; uri: string; documentId: string; sectionKey: string; sourceOrdinal: number }
+    | { kind: 'local_node'; uri: string; documentId: string; nodeKey: string; reader: 'historical_hierarchy_lookup' };
+  resourceSizeBytes?: number;
   editionReadiness: LocalEditionReadiness;
   documentType?: string; documentDate?: string;
   creators?: Array<{ name: string; role: 'author' | 'issuing_body' | 'drafting_body' | 'revising_body' | 'compiler' }>;
@@ -453,11 +455,22 @@ function presentHit(
     };
   }
 
-  if (hit.provider !== 'local' || hit.locator.kind !== 'local_section') return undefined;
-  const uri = buildLocalDocumentResourceUri(hit.locator.documentId, hit.locator.sectionKey);
-  if (!uri || uri !== hit.locator.url || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(hit.locator.sectionKey)
-    || !Number.isSafeInteger(hit.locator.sourceOrdinal) || hit.locator.sourceOrdinal < 1
-    || !Number.isSafeInteger(hit.resourceSizeBytes) || hit.resourceSizeBytes < 0) return undefined;
+  if (hit.provider !== 'local') return undefined;
+  const { documentId } = hit.locator;
+  let locator: LocalHit['locator'];
+  if (hit.locator.kind === 'local_node') {
+    const { nodeKey } = hit.locator;
+    const uri = buildHistoricalHierarchyResourceUri(documentId, nodeKey);
+    if (!nodeKey || !uri || uri !== hit.locator.url) return undefined;
+    locator = { kind: 'local_node', documentId, nodeKey, uri, reader: 'historical_hierarchy_lookup' };
+  } else {
+    const { sectionKey, sourceOrdinal } = hit.locator;
+    const uri = buildLocalDocumentResourceUri(documentId, sectionKey);
+    if (hit.locator.kind !== 'local_section' || !uri || uri !== hit.locator.url || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/.test(sectionKey)
+      || !Number.isSafeInteger(sourceOrdinal) || sourceOrdinal < 1
+      || hit.resourceSizeBytes === undefined || !Number.isSafeInteger(hit.resourceSizeBytes) || hit.resourceSizeBytes < 0) return undefined;
+    locator = { kind: 'mcp_resource', uri, documentId, sectionKey, sourceOrdinal };
+  }
   const creators = hit.creators?.slice(0, 8).flatMap(creator => {
     const name = boundedText(creator.name, 160);
     return name && CREATOR_ROLES.has(creator.role) ? [{ name, role: creator.role }] : [];
@@ -475,11 +488,8 @@ function presentHit(
     hit: {
       ...common,
       provider,
-      locator: {
-        kind: 'mcp_resource', uri, documentId: hit.locator.documentId,
-        sectionKey: hit.locator.sectionKey, sourceOrdinal: hit.locator.sourceOrdinal,
-      },
-      resourceSizeBytes: hit.resourceSizeBytes,
+      locator,
+      ...(locator.kind === 'mcp_resource' ? { resourceSizeBytes: hit.resourceSizeBytes! } : {}),
       editionReadiness,
       ...(documentType ? { documentType } : {}),
       ...(documentDate ? { documentDate } : {}),

@@ -163,7 +163,7 @@ export function createWorkerCompositionRoot(env: Env): WorkerCompositionRoot {
   const historicalHierarchyService = new HistoricalHierarchyService(historicalHierarchyRepo);
   const primarySourceContract = readPrimarySourceFeatureFlags(env);
   const primarySourceSearchService = new PrimarySourceSearchService(
-    new LocalPrimarySourceSearchProvider(historicalRepo),
+    new LocalPrimarySourceSearchProvider(historicalRepo, historicalHierarchyService),
     ccelSearchAdapter,
     primarySourceContract,
     primarySourceContract.liveCcelEnabled ? createWorkerCcelUpstreamCoordinator(env, primarySourceContract) : undefined,
