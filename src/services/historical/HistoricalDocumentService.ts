@@ -11,6 +11,13 @@ import type { HistoricalPassage, HistoricalCitation } from '../../kernel/histori
 import { parseReference } from '../../kernel/reference.js';
 import { ValidationError, NotFoundError } from '../../kernel/errors.js';
 
+interface PassagePage extends HistoricalPassage {
+  offset: number;
+  endOffset: number;
+  revision?: string;
+  nextOffset?: number;
+}
+
 interface HistoricalCatalogEntry {
   document: DocumentInfo;
   profile: HistoricalDocumentDeliveryProfile;
@@ -22,32 +29,53 @@ interface StoredHistoricalCatalogEntry {
 }
 
 type HistoricalCatalogRepository = IHistoricalDocumentRepository & {
-  passageWindow?(work: string, ref: string, radius: number): HistoricalPassage[] | Promise<HistoricalPassage[]>;
-  explicitCitations?(book: number, chapter: number, first: number, last: number): HistoricalCitation[] | Promise<HistoricalCitation[]>;
+  passageWindow?(work: string, ref: string, radius: number, offset?: number): HistoricalPassage[] | Promise<HistoricalPassage[]>;
+  corpusRevision?(): string | undefined | Promise<string | undefined>;
+  explicitCitations?(book: number, chapter: number, first: number, last: number, works?: string[]): HistoricalCitation[] | Promise<HistoricalCitation[]>;
   listDocumentsWithProfiles?(): StoredHistoricalCatalogEntry[] | Promise<StoredHistoricalCatalogEntry[]>;
 };
 
 export class HistoricalDocumentService {
   constructor(private repo: HistoricalCatalogRepository) {}
 
-  async readPassage(work: string, ref: string, radius: number) {
-    const rows = await this.repo.passageWindow?.(work, ref, radius);
+  async readPassage(work: string, ref: string, radius: number, offset = 0, revision?: string) {
+    if (!Number.isSafeInteger(offset) || offset < 0 || (offset > 0 && !revision)) {
+      throw new ValidationError('offset', 'Use a nonnegative code-point offset and the same passage revision when continuing.');
+    }
+    const rows = await this.repo.passageWindow?.(work, ref, offset ? 0 : radius, offset);
     const selected = rows?.find(row => row.ref === ref);
     if (!rows || !selected) throw new NotFoundError('passage', 'No exact passage for this work and reference.');
+    if (offset >= selected.characters) throw new ValidationError('offset', 'Offset is outside this passage.');
+    const corpus = rows.some(row => row.characters > 8192) ? await this.repo.corpusRevision?.() : undefined;
+    const passages = await Promise.all(rows.map(async (row): Promise<PassagePage> => {
+      const endOffset = offset + Array.from(row.text).length;
+      if (endOffset !== Math.min(row.characters, offset + 8192)) throw new Error('Incomplete passage span');
+      const page = { ...row, offset, endOffset };
+      if (row.characters <= 8192) return page;
+      if (!corpus || !/^[a-f0-9]{64}$/.test(corpus)) throw new Error('Missing corpus revision');
+      const binding = JSON.stringify([corpus, row.work, row.ref, row.sourceUri, row.characters]);
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(binding));
+      const revision = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+      return { ...page, revision, ...(endOffset < row.characters ? { nextOffset: endOffset } : {}) };
+    }));
+    const anchor = passages.find(row => row.ref === ref)!;
+    if (revision !== undefined && revision !== anchor.revision) {
+      throw new ValidationError('revision', 'This passage revision has changed. Read the first page again.');
+    }
     const relatedRefs: string[] = [];
     if (selected.role === 'objection' || selected.role === 'reply') {
       const number = /\d+$/.exec(ref)?.[0];
       relatedRefs.push(selected.groupRef + '.respondeo');
       if (number) relatedRefs.push(selected.groupRef + (selected.role === 'reply' ? '.objection' : '.reply') + number);
     }
-    return { work, ref, passages: rows, relatedRefs };
+    return { work, ref, passages, relatedRefs };
   }
 
-  async scriptureCitations(reference: string) {
+  async scriptureCitations(reference: string, works?: string[]) {
     const { book, chapter, startVerse, endVerse } = parseReference(reference);
     if (!startVerse) throw new ValidationError('scripture', 'Supply a verse or a same-chapter verse range.');
     if (!this.repo.explicitCitations) throw new Error('Historical citation index unavailable');
-    const rows = await this.repo.explicitCitations(book.number, chapter, startVerse, endVerse ?? startVerse);
+    const rows = await this.repo.explicitCitations(book.number, chapter, startVerse, endVerse ?? startVerse, works);
     return { reference, hits: rows.slice(0, 50), more: rows.length > 50 };
   }
 

@@ -29,7 +29,7 @@ import { CLASSIC_TEXT_LIMITS } from '../../kernel/classicTextContract.js';
 export type { DocumentInfo, DocumentSection } from '../../kernel/repositories.js';
 
 import type { HistoricalPassage, HistoricalCitation } from '../../kernel/historicalPassage.js';
-import { passageWindowSql, EXPLICIT_CITATIONS } from '../shared/historicalPassages.js';
+import { passageWindowSql, explicitCitationsSql, CORPUS_REVISION } from '../shared/historicalPassages.js';
 
 const DOCUMENT_CATALOG_SQL = `SELECT d.id AS id, d.title, d.type, d.date, d.metadata,
   p.document_id AS document_id, p.work_id, p.edition_id, p.immutable_corpus_identity,
@@ -109,13 +109,20 @@ export class HistoricalDocumentRepository implements IHistoricalDocumentReposito
     this.stmtPrimarySourceSearch = this.db.prepare(LOCAL_PRIMARY_SOURCE_SEARCH_SQL);
   }
 
-  /** List all available documents */
-  passageWindow(work: string, ref: string, radius: number) {
-    return this.db.prepare<[number, number, string, string], HistoricalPassage>(passageWindowSql(work, ref)).all(radius, radius, work, ref);
+  passageWindow(work: string, ref: string, radius: number, offset = 0) {
+    const args = offset ? [offset, offset, 0, 0, work, ref] : [radius, radius, work, ref];
+    const sql = passageWindowSql(work, ref, offset > 0);
+    return this.db.prepare<typeof args, HistoricalPassage>(sql).all(...args);
   }
 
-  explicitCitations(book: number, chapter: number, first: number, last: number) {
-    return this.db.prepare<[number, number, number, number], HistoricalCitation>(EXPLICIT_CITATIONS).all(book, chapter, last, first);
+  corpusRevision() {
+    return this.db.prepare<[], { value: string }>(CORPUS_REVISION).get()?.value;
+  }
+
+  explicitCitations(book: number, chapter: number, first: number, last: number, works?: string[]) {
+    const args = [book, chapter, last, first, ...(works ? [JSON.stringify(works)] : [])];
+    const sql = explicitCitationsSql(works !== undefined);
+    return this.db.prepare<typeof args, HistoricalCitation>(sql).all(...args);
   }
 
   listDocuments(): DocumentInfo[] {

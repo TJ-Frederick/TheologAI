@@ -4,7 +4,7 @@ import luther from '../../data/historical-source-packs/historical-spine-pack-3/e
 import sinners from '../../data/historical-source-packs/historical-spine-pack-3/editions/edwards-sinners-gardiner-1904.json';
 import light from '../../data/historical-source-packs/historical-spine-pack-3/editions/edwards-divine-light-gardiner-1904.json';
 import boethius from '../../data/historical-source-packs/historical-spine-pack-3/editions/boethius-consolation-james-1897.json';
-import { checkSpineSearch, spinePack3 } from '../fixtures/spinePack3.js';
+import { checkPassageWindows, checkSpineSearch, spinePack3 } from '../fixtures/spinePack3.js';
 import { describe, expect, it } from 'vitest';
 import { env, SELF } from 'cloudflare:test';
 import { createWorkerCompositionRoot } from '../../src/tools/worker/index.js';
@@ -81,6 +81,7 @@ async function rpc(
   method: string,
   params?: Record<string, unknown>,
   id: number = 1,
+  clientIp?: string,
 ): Promise<{ response: Response; message: JsonRpcResponse }> {
   const response = await SELF.fetch(MCP_URL, {
     method: 'POST',
@@ -89,6 +90,7 @@ async function rpc(
       'Content-Type': 'application/json',
       Origin: ALLOWED_ORIGIN,
       'Mcp-Protocol-Version': '2025-11-25',
+      ...(clientIp ? { 'CF-Connecting-IP': clientIp } : {}),
     },
     body: JSON.stringify({ jsonrpc: '2.0', id, method, ...(params ? { params } : {}) }),
   });
@@ -100,6 +102,7 @@ async function modernRpc(
   params: Record<string, unknown> = {},
   id: number | string = 1,
   nameHeader?: string,
+  clientIp?: string,
 ): Promise<{ response: Response; message: JsonRpcResponse }> {
   const headers = new Headers({
     Accept: 'application/json, text/event-stream',
@@ -108,6 +111,7 @@ async function modernRpc(
     'Mcp-Method': method,
     'Mcp-Protocol-Version': '2026-07-28',
   });
+  if (clientIp) headers.set('CF-Connecting-IP', clientIp);
   if (nameHeader) headers.set('Mcp-Name', nameHeader);
   const response = await SELF.fetch(MCP_URL, {
     method: 'POST',
@@ -1263,8 +1267,21 @@ describe('Worker MCP endpoint in workerd', () => {
     expect(paulineAutoText).not.toContain('[synoptic]');
   });
 
+  it('continues scoped historical passages under both 2025-11-25 and 2026-07-28', async () => {
+    await checkPassageWindows(async (sql, ...args) => { await env.THEOLOGAI_DB.prepare(sql).bind(...args).run(); },
+      async args => {
+        const params = { name: 'classic_text_lookup', arguments: args };
+        // Keep this burst independent of the shared anonymous rate-limit bucket.
+        const classic = await rpc('tools/call', params, 1, '192.0.2.35');
+        const modern = await modernRpc('tools/call', params, 1, params.name, '192.0.2.35');
+        expect(modern.message.result).toMatchObject(classic.message.result!);
+        return classic.message.result;
+      });
+  });
+
   it('opens each pack 3 search hit as an exact passage and section resource', async () => {
     const db = env.THEOLOGAI_DB;
+    await db.prepare("INSERT OR IGNORE INTO theologai_metadata VALUES ('corpus_manifest_sha256', ?)").bind('f'.repeat(64)).run();
     for (const [i, probe] of spinePack3.entries()) {
       const [work, key] = probe;
       const source = [boethius, light, sinners, luther].find(item => item.work.workId === work)!;

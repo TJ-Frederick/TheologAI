@@ -4,6 +4,8 @@
  * Local historical-document search and browsing.
  */
 
+import { selectCatalogScope } from '../../services/historical/LocalPrimarySourceSearchProvider.js';
+import type { HistoricalHierarchyService } from '../../services/historical/HistoricalHierarchyService.js';
 import type { ToolHandler } from '../../kernel/types.js';
 import type { HistoricalDocumentService } from '../../services/historical/HistoricalDocumentService.js';
 import {
@@ -34,7 +36,7 @@ import {
 } from '../../kernel/historicalSectionedDelivery.js';
 import { formatSectionedDocumentDirectory, formatSectionedDocumentLanding } from '../../formatters/historicalFormatter.js';
 
-export function createClassicTextsHandler(historicalService: HistoricalDocumentService): ToolHandler {
+export function createClassicTextsHandler(historicalService: HistoricalDocumentService, hierarchy?: HistoricalHierarchyService): ToolHandler {
   return {
     name: 'classic_text_lookup',
       description: 'Search and browse the locally indexed historical-document collection. Every public section locator uses its canonical source-first section key and source ordinal. Reviewed sectioned-only editions return a bounded landing or 32-entry metadata directory; canonical passages provide bounded excerpts and exact-section resources provide the complete source. Remote CCEL document bodies are not retrieved or republished.',
@@ -45,7 +47,12 @@ export function createClassicTextsHandler(historicalService: HistoricalDocumentS
       properties: {
         ref: { type: 'string', minLength: 1, maxLength: 160, description: 'Exact edition passage. Examples: work calvin-institutes, ref 3.21.5; work summa-theologiae, ref I.q2.a3.objection1. Use relatedRefs to read the answer or corresponding reply.' },
         contextWindow: { type: 'integer', minimum: 0, maximum: 1, description: 'Include one preceding and following passage when set to 1.' },
-        scripture: { type: 'string', minLength: 1, maxLength: 100, description: 'Find printed verse citations, ordered by reviewed composition date with undated works last. Use alone.' },
+        offset: { type: 'integer', minimum: 0, description: 'Zero-based Unicode code-point offset within an exact passage. Use nextOffset with revision to continue. Neighbors are returned only at offset zero.' },
+        revision: { type: 'string', pattern: '^[a-f0-9]{64}$', description: 'Copy the selected passage revision unchanged when continuing.' },
+        scripture: { type: 'string', minLength: 1, maxLength: 100, description: 'Find explicit printed citations by composition date, undated last. Optionally filter by exact work, author and inclusive overlapping composition years.' },
+        author: { type: 'string', minLength: 1, maxLength: 100, description: 'Exact catalog creator name for scripture lookup.' },
+        startYear: { type: 'integer', minimum: -5000, maximum: 3000, description: 'First composition year for scripture lookup.' },
+        endYear: { type: 'integer', minimum: -5000, maximum: 3000, description: 'Last composition year for scripture lookup.' },
         work: { type: 'string', minLength: 1, maxLength: 256, description: 'Named local document slug or title (e.g., "nicene-creed").' },
         query: { type: 'string', minLength: 1, maxLength: 500, description: 'Stemmed all-term search across local historical documents. Use the returned cursor to continue the same query; returned snippets are discovery-only.' },
         listWorks: { type: 'boolean', const: true, description: 'List locally indexed historical documents. Use alone and set true.' },
@@ -65,22 +72,30 @@ export function createClassicTextsHandler(historicalService: HistoricalDocumentS
         validateMode(params);
         if (typeof params.ref === 'string') {
           const name = (params.work as string).trim();
-          const work = /^(?:ST|Summa[ -]Theologiae)$/i.test(name)
-            ? 'summa-theologiae' : (await historicalService.findDocument(name))?.id;
+          const hierarchyWork = hierarchy && selectCatalogScope(await hierarchy.listCatalogDocuments(), { work: name }).documents[0];
+          const work = hierarchyWork?.id ?? (/^(?:ST|Summa[ -]Theologiae)$/i.test(name)
+            ? 'summa-theologiae' : (await historicalService.findDocument(name))?.id);
           if (!work) throw new ValidationError('work', 'No locally indexed historical document matches "' + name + '".');
-          const passage = await historicalService.readPassage(work, params.ref, Number(params.contextWindow ?? 0));
+          const radius = Number(params.contextWindow ?? 0);
+          const passage = await historicalService.readPassage(work, params.ref, radius,
+            Number(params.offset ?? 0), params.revision as string | undefined);
           return {
             structuredContent: { schemaVersion: '2', kind: 'classic_text_lookup', mode: 'passage', evidencePolicy: { ...MIXED_CLASSIC_TEXT_EVIDENCE_POLICY, selectedContentAccess: 'passage_and_mcp_resource_read' }, passage },
             content: [{ type: 'text', text: passage.passages.map(row => [row.work + ' ' + row.ref + ' (' + row.role + ')', row.text.split('\n').map(line => '    ' + line).join('\n'),
-                ...(Array.from(row.text).length < row.characters ? ['Excerpt. Open the source for the complete passage.'] : []), row.sourceUri].join('\n\n')).join('\n\n') },
+                ...(row.revision ? ['Excerpt [' + row.offset + ', ' + row.endOffset + ') of ' + row.characters + ' code points.',
+                  ...(row.nextOffset ? ['Continue with offset ' + row.nextOffset + ' and revision ' + row.revision + '.'] : [])] : []), row.sourceUri].join('\n\n')).join('\n\n') },
               ...passage.passages.map(row => ({ type: 'resource_link' as const, name: row.work + ' ' + row.ref, uri: 'theologai://passages/' + row.work + '/' + row.ref, mimeType: 'application/json' }))],
           };
         }
         if (typeof params.scripture === 'string') {
-          const catena = await historicalService.scriptureCitations(params.scripture);
+          const scope = Object.keys(params).length > 1 ? selectCatalogScope([
+            ...await historicalService.listDocuments(), ...(await hierarchy?.listCatalogDocuments() ?? []),
+          ], params) : undefined;
+          const citations = await historicalService.scriptureCitations(params.scripture, scope?.documents.map(doc => doc.id));
+          const catena = { ...citations, ...(scope?.notices.length ? { notices: scope.notices } : {}) };
           const lines = catena.hits.map(hit => hit.work + ' ' + hit.ref + ' — ' + hit.printed + ' — ' + hit.passageUri);
           return { structuredContent: { schemaVersion: '2', kind: 'classic_text_lookup', mode: 'catena', evidencePolicy: MIXED_CLASSIC_TEXT_EVIDENCE_POLICY, catena },
-            content: [{ type: 'text', text: ['Explicit printed citations for ' + catena.reference, ...lines,
+            content: [{ type: 'text', text: ['Explicit printed citations for ' + catena.reference, ...(catena.notices ?? []), ...lines,
               ...(!lines.length ? ['No indexed printed citation found.'] : []), ...(catena.more ? ['Additional citations exist.'] : [])].join('\n') },
               ...catena.hits.slice(0, 10).map(hit => ({ type: 'resource_link' as const, name: hit.work + ' ' + hit.ref, uri: hit.passageUri, mimeType: 'application/json' }))] };
         }
@@ -269,7 +284,7 @@ async function readSearchOffset(query: string, cursor: unknown): Promise<number>
 
 function validateMode(params: Record<string, unknown>): void {
   const keys = Object.keys(params);
-  const allowed = new Set(['work', 'query', 'listWorks', 'browseSections', 'cursor', 'ref', 'contextWindow', 'scripture']);
+  const allowed = new Set(['work', 'query', 'listWorks', 'browseSections', 'cursor', 'ref', 'contextWindow', 'scripture', 'offset', 'revision', 'author', 'startYear', 'endYear']);
   const unknown = keys.find(key => !allowed.has(key));
   if (unknown) {
     throw new ValidationError(unknown, `Unknown argument "${unknown}". Choose one of the advertised classic-text modes.`);
@@ -281,13 +296,24 @@ function validateMode(params: Record<string, unknown>): void {
   }
 
   if (has('scripture')) {
-    if (keys.length !== 1 || typeof params.scripture !== 'string' || params.scripture.length > 100) throw new ValidationError('scripture', 'Supply one verse reference alone.');
+    const validYear = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= -5000 && value <= 3000;
+    if (keys.some(key => !['scripture', 'work', 'author', 'startYear', 'endYear'].includes(key))
+      || typeof params.scripture !== 'string' || !params.scripture.trim() || params.scripture.length > 100
+      || (has('work') && (typeof params.work !== 'string' || !params.work.trim() || params.work.length > 256))
+      || (has('author') && (typeof params.author !== 'string' || !params.author.trim() || params.author.length > 100))
+      || (has('startYear') && !validYear(params.startYear)) || (has('endYear') && !validYear(params.endYear))
+      || Number(params.startYear) > Number(params.endYear)) {
+      throw new ValidationError('scripture', 'Supply a verse with optional work, author and inclusive overlapping composition years.');
+    }
     return;
   }
-  if (has('ref') || has('contextWindow')) {
+  if (has('author') || has('startYear') || has('endYear')) throw new ValidationError('scripture', 'These filters require scripture.');
+  if (has('ref') || has('contextWindow') || has('offset') || has('revision')) {
     if (typeof params.work !== 'string' || !params.work.trim() || params.work.length > 256
       || typeof params.ref !== 'string' || !/^[a-zA-Z0-9._:-]{1,160}$/.test(params.ref)
-      || keys.some(key => !['work', 'ref', 'contextWindow'].includes(key))
+      || keys.some(key => !['work', 'ref', 'contextWindow', 'offset', 'revision'].includes(key))
+      || (has('offset') && (!Number.isSafeInteger(params.offset) || Number(params.offset) < 0))
+      || (has('revision') && (typeof params.revision !== 'string' || !/^[a-f0-9]{64}$/.test(params.revision)))
       || (has('contextWindow') && params.contextWindow !== 0 && params.contextWindow !== 1)) {
       throw new ValidationError('ref', 'Supply a local work name or slug and an exact passage reference, with optional contextWindow 0 or 1.');
     }
