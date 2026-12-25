@@ -7,7 +7,7 @@ const node = 'theologai://documents/tree#node-chapter';
 const discovery = { input: { mode: 'discovery', question: 'secret query' }, expected: [flat], attribution: 'secret rubric' };
 const gap = { input: { mode: 'retrieval', work: 'missing', question: 'secret query' }, expected: [] };
 
-function fakeClient() {
+function fakeClient(found = true) {
   return {
     listResources: async () => ({ resources: [
       { uri: 'theologai://documents/tree', description: 'Use historical_hierarchy_lookup' },
@@ -15,7 +15,7 @@ function fakeClient() {
     callTool: vi.fn(async ({ name }: { name: string }) => ({
       structuredContent: name === 'primary_source_search'
         ? { queries: [{ providers: [{ status: 'no_results', hits: [] }] }] }
-        : { hits: [{ node: { nodeKey: 'chapter' } }] },
+        : { hits: found ? [{ node: { nodeKey: 'chapter' } }] : [] },
     })),
   };
 }
@@ -42,6 +42,23 @@ describe('historical research evaluation', () => {
     expect(second.scores.discovery).toEqual([1, 1]);
     expect(first.scores.catalogMiss).toEqual([0, 1]); // no_results is not catalog absence
     expect(JSON.stringify(second)).not.toMatch(/secret|theologai:/);
+  });
+
+  it('separates unscoped no-match from a missing work and grades recorded abstention', async () => {
+    const absent = { input: discovery.input, expected: [] };
+    const [task] = await evaluate([absent], { inputs: true });
+    for (const rubric of [{ attribution: 'voice' }, { qualification: 'scope' }]) {
+      await expect(evaluate([{ ...absent, ...rubric }], { inputs: true })).rejects.toThrow();
+    }
+    const client = fakeClient();
+    expect((await evaluate([absent], { client })).scores).toEqual({ unscopedNoMatch: [0, 1] });
+    expect((await evaluate([absent], { client: fakeClient(false) })).scores).toEqual({ unscopedNoMatch: [1, 1] });
+    const recorded = { condition: 'tools', results: [
+      { id: task.id, answer: 'Insufficient evidence', citations: [], abstain: true, toolCalls: 2, responseBytes: 50 },
+    ] };
+    expect((await evaluate([absent], { recorded })).scores).toEqual({
+      abstentionDecision: [1, 1], abstainedWithoutCitations: [1, 1],
+    });
   });
 
   it('requires complete unique recordings and reviewer grades independent of URI matches', async () => {

@@ -1,7 +1,7 @@
 // node --import tsx scripts/evaluate-historical-research.mjs --dev [--no-vocabulary]
 // Replace --dev with --fixture /absolute/private.json for reviewer-owned cases.
 // JSON array of { input, expected: [exact URI, ...], attribution?, qualification? }.
-// See historical-research-dev.json for input shapes. Empty expected = missing work.
+// See historical-research-dev.json for input shapes. Empty expected = abstain (missing work or unsupported discovery).
 // Discovery questions are short search terms within both tools' limits, no work hints.
 // --inputs explicitly prints ONLY the input and its id for a separate agent run.
 // Give each id/input to a fresh isolated agent, never the batch (tasks may overlap).
@@ -41,7 +41,8 @@ const input = z.union([
   z.strictObject({ mode: z.literal('reading'), question: text, supplied: uris.refine(xs => xs.length > 0) }),
 ]);
 const cases = z.array(z.strictObject({ input, expected: uris, attribution: text.optional(), qualification: text.optional() }))
-  .min(1).refine(rows => rows.every(row => row.expected.length || row.input.mode === 'retrieval'));
+  .min(1).refine(rows => rows.every(row => row.expected.length ||
+    (['retrieval', 'discovery'].includes(row.input.mode) && !row.attribution && !row.qualification)));
 const count = z.number().int().nonnegative();
 const recording = z.strictObject({
   condition: z.enum(['tools', 'skills']),
@@ -146,9 +147,11 @@ export async function evaluate(data, { client, inputs, recorded, noVocabulary } 
         if (row[key]) mark('reviewer_' + key, !result.abstain && result[key]);
       }
     }
-    if (!expected.length) mark(run ? 'abstainedWithoutCitations' : 'catalogMiss',
-      run ? result.abstain && !result.citations.length : result.catalogMiss);
-    else {
+    if (!expected.length) {
+      if (run) mark('abstainedWithoutCitations', result.abstain && !result.citations.length);
+      else if (input.work) mark('catalogMiss', result.catalogMiss);
+      else mark('unscopedNoMatch', !result.citations.length);
+    } else {
       const covered = complete && !result.abstain;
       mark(input.mode === 'reading' && !run ? 'suppliedReadable' : input.mode, covered);
       if (input.mode !== 'reading' && expected.length > 1) mark('multiTarget', covered);
