@@ -1,4 +1,5 @@
 // node --import tsx scripts/evaluate-historical-research.mjs --dev [--no-vocabulary]
+// --two-surface reproduces separate discovery with up to five leads per reader.
 // Replace --dev with --fixture /absolute/private.json for reviewer-owned cases.
 // JSON array of { input, expected: [exact URI, ...], attribution?, qualification? }.
 // See historical-research-dev.json for input shapes. Empty expected = abstain (missing work or unsupported discovery).
@@ -50,20 +51,12 @@ const recording = z.strictObject({
     toolCalls: count, responseBytes: count, attribution: z.boolean().optional(), qualification: z.boolean().optional() })),
 });
 
-// Keep the literal all_terms search intact. Only suppress the provider's
-// rewritten zero-hit retry at the repository boundary in this process.
-function withoutVocabulary() {
+function evaluationRoot(twoSurface, noVocabulary) {
   const root = createCompositionRoot();
   const repo = new HistoricalDocumentRepository(getDatabase());
-  const local = { async search(query) {
-    const provider = new LocalPrimarySourceSearchProvider({
-      listDocuments: () => repo.listDocuments(),
-      searchPrimarySources: options => options.text === query.text ? repo.searchPrimarySources(options) : [],
-    });
-    const result = await provider.search(query);
-    result.notices = result.notices.filter(note => !note.startsWith('Vocabulary expansion:'));
-    return result;
-  } };
+  const local = new LocalPrimarySourceSearchProvider(repo,
+    twoSurface ? undefined : root.services.historicalHierarchyService,
+    noVocabulary ? 'literal' : 'legacy');
   const service = new PrimarySourceSearchService(local, {}, root.primarySourceContract);
   const binding = bindPrimarySourceSearch(service, root.primarySourceContract);
   root.tools = root.tools.map(tool => tool === root.primarySourceSearch.tool ? binding.tool : tool);
@@ -71,7 +64,7 @@ function withoutVocabulary() {
   return root;
 }
 
-async function probe(client, { mode, question, work, ref, scripture, supplied }) {
+async function probe(client, { mode, question, work, ref, scripture, supplied }, twoSurface) {
   let responseBytes = 0, toolCalls = 0, resourceCalls = 0, catalogMiss = false;
   const citations = [];
   async function measure(promise) {
@@ -95,12 +88,14 @@ async function probe(client, { mode, question, work, ref, scripture, supplied })
     const rows = scripture ? result.catena.hits : result.passage.passages.filter(row => row.ref === ref);
     citations.push(...rows.slice(0, 5).map(row => row.sourceUri));
   } else {
-    // Same policy for every discovery question. Five leads per surface, no gold routing.
-    resourceCalls++;
-    const { resources } = await measure(client.listResources());
-    const hierarchies = resources.filter(r => r.description?.includes('historical_hierarchy_lookup'))
-      .map(r => parseHistoricalHierarchyResourceUri(r.uri)?.publicSlug);
-    if (!hierarchies.length || hierarchies.includes(undefined)) throw new Error('Missing hierarchy catalog');
+    let hierarchies = [];
+    if (twoSurface) {
+      resourceCalls++;
+      const { resources } = await measure(client.listResources());
+      hierarchies = resources.filter(r => r.description?.includes('historical_hierarchy_lookup'))
+        .map(r => parseHistoricalHierarchyResourceUri(r.uri)?.publicSlug);
+      if (!hierarchies.length || hierarchies.includes(undefined)) throw new Error('Missing hierarchy catalog');
+    }
     if (!hierarchies.includes(work)) {
       const query = { id: 'probe', text: question, ...(work ? { work } : {}), providers: ['local'], limit: 5 };
       const result = await call('primary_source_search', { queries: [query] });
@@ -117,7 +112,7 @@ async function probe(client, { mode, question, work, ref, scripture, supplied })
   return { citations, catalogMiss, toolCalls, resourceCalls, responseBytes };
 }
 
-export async function evaluate(data, { client, inputs, recorded, noVocabulary } = {}) {
+export async function evaluate(data, { client, inputs, recorded, noVocabulary, twoSurface } = {}) {
   const rows = cases.parse(data);
   const tasks = rows.map(({ input }) => ({
     id: createHash('sha256').update(JSON.stringify(input)).digest('hex'), input,
@@ -127,16 +122,25 @@ export async function evaluate(data, { client, inputs, recorded, noVocabulary } 
   const run = recorded === undefined ? undefined : recording.parse(recorded);
   if (run && run.results.length !== rows.length) throw new Error('Incomplete recording');
   const scores = {};
+  // Micro-average exact locator overlap per query, excluding supplied evidence.
+  // Gold sets can be incomplete. This measures agreement, not semantic relevance.
+  let matched = 0, returned = 0, relevant = 0;
   const mark = (key, success) => (scores[key] ??= []).push(success);
   let toolCalls = 0, resourceCalls = 0, responseBytes = 0;
   for (const [index, { id, input }] of tasks.entries()) {
     const row = rows[index];
-    const result = run ? run.results.find(r => r.id === id) : await probe(client, input);
+    const result = run ? run.results.find(r => r.id === id) : await probe(client, input, twoSurface);
     if (!result) throw new Error('Missing recording');
     toolCalls += result.toolCalls;
     resourceCalls += result.resourceCalls ?? 0;
     responseBytes += result.responseBytes;
     const { expected } = row;
+    if (input.mode === 'discovery' || input.mode === 'retrieval') {
+      const leads = new Set(result.citations);
+      matched += expected.filter(uri => leads.has(uri)).length;
+      returned += leads.size;
+      relevant += expected.length;
+    }
     const complete = expected.every(uri => result.citations.includes(uri));
     if (run) {
       const exact = complete && expected.length === result.citations.length;
@@ -158,17 +162,21 @@ export async function evaluate(data, { client, inputs, recorded, noVocabulary } 
     }
   }
   return { condition: run?.condition ?? (noVocabulary ? 'literal' : 'baseline'), cases: rows.length,
+    ...(!run && { surface: twoSurface ? 'separate' : 'unified' }),
     toolCalls, ...(!run && { resourceCalls }), responseBytes,
+    searchPrecision: [matched, returned], searchRecall: [matched, relevant],
     scores: Object.fromEntries(Object.entries(scores).map(([key, values]) => [key, score(values)])) };
 }
 
 async function main() {
   const boolean = { type: 'boolean' }, string = { type: 'string' };
   const { values: flags } = parseArgs({ options: { dev: boolean, fixture: string, inputs: boolean,
-    recorded: string, 'no-vocabulary': boolean, 'held-out-vocabulary': boolean, 'expanded-corpus': boolean, evidence: boolean } });
+    recorded: string, 'two-surface': boolean, 'no-vocabulary': boolean, 'held-out-vocabulary': boolean, 'expanded-corpus': boolean, evidence: boolean } });
   const modern = flags.dev || flags.fixture !== undefined;
+  const twoSurface = flags['two-surface'];
   const noVocabulary = flags['no-vocabulary'];
-  if (flags.dev && flags.fixture !== undefined || modern && (flags.evidence || flags['held-out-vocabulary'] || flags['expanded-corpus'])
+  if (twoSurface && (!modern || flags.recorded !== undefined || flags.inputs)
+    || flags.dev && flags.fixture !== undefined || modern && (flags.evidence || flags['held-out-vocabulary'] || flags['expanded-corpus'])
     || (flags.inputs || flags.recorded !== undefined || noVocabulary) && !modern
     || [flags.inputs, flags.recorded !== undefined, noVocabulary].filter(Boolean).length > 1) throw new Error('Invalid flags');
   const load = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -177,13 +185,13 @@ async function main() {
     const recorded = flags.inputs ? undefined : load(flags.recorded);
     return console.log(JSON.stringify(await evaluate(data, { inputs: flags.inputs, recorded }), null, 2));
   }
-  const server = new BibleMCPServer(noVocabulary ? withoutVocabulary() : undefined);
+  const server = new BibleMCPServer(twoSurface || noVocabulary ? evaluationRoot(twoSurface, noVocabulary) : undefined);
   const client = new Client({ name: 'historical-research-evaluation', version: '1' });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   try {
     await server.connect(serverTransport);
     await client.connect(clientTransport);
-    if (modern) console.log(JSON.stringify(await evaluate(data, { client, noVocabulary }), null, 2));
+    if (modern) console.log(JSON.stringify(await evaluate(data, { client, noVocabulary, twoSurface }), null, 2));
     else await legacy(client);
   } finally {
     await client.close();

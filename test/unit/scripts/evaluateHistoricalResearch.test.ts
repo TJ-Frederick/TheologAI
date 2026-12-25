@@ -29,8 +29,8 @@ describe('historical research evaluation', () => {
 
   it('substituting the answer changes the grade but cannot select the tool, work or query', async () => {
     const a = fakeClient(), b = fakeClient();
-    const first = await evaluate([discovery, gap], { client: a });
-    const second = await evaluate([{ ...discovery, expected: [node] }, gap], { client: b });
+    const first = await evaluate([discovery, gap], { client: a, twoSurface: true });
+    const second = await evaluate([{ ...discovery, expected: [node] }, gap], { client: b, twoSurface: true });
     expect(a.callTool.mock.calls).toEqual(b.callTool.mock.calls);
     expect(a.callTool.mock.calls.slice(0, 2)).toEqual([
       [{ name: 'primary_source_search', arguments: { queries: [
@@ -39,9 +39,21 @@ describe('historical research evaluation', () => {
       [{ name: 'historical_hierarchy_lookup', arguments: { slug: 'tree', query: 'secret query' } }],
     ]);
     expect(first.scores.discovery).toEqual([0, 1]);
+    expect(second.searchPrecision).toEqual([1, 1]);
+    expect(second.searchRecall).toEqual([1, 1]);
     expect(second.scores.discovery).toEqual([1, 1]);
     expect(first.scores.catalogMiss).toEqual([0, 1]); // no_results is not catalog absence
     expect(JSON.stringify(second)).not.toMatch(/secret|theologai:/);
+  });
+
+  it('tests unified discovery without a second reader rescuing misses', async () => {
+    const client = fakeClient();
+    const result = await evaluate([{ ...discovery, expected: [node] }], { client });
+    expect(client.callTool.mock.calls).toHaveLength(1);
+    expect(result.resourceCalls).toBe(0);
+    expect(result.scores.discovery).toEqual([0, 1]);
+    expect(result.searchRecall).toEqual([0, 1]);
+    expect(result.searchPrecision).toEqual([0, 0]);
   });
 
   it('separates unscoped no-match from a missing work and grades recorded abstention', async () => {
@@ -51,7 +63,7 @@ describe('historical research evaluation', () => {
       await expect(evaluate([{ ...absent, ...rubric }], { inputs: true })).rejects.toThrow();
     }
     const client = fakeClient();
-    expect((await evaluate([absent], { client })).scores).toEqual({ unscopedNoMatch: [0, 1] });
+    expect((await evaluate([absent], { client, twoSurface: true })).scores).toEqual({ unscopedNoMatch: [0, 1] });
     expect((await evaluate([absent], { client: fakeClient(false) })).scores).toEqual({ unscopedNoMatch: [1, 1] });
     const recorded = { condition: 'tools', results: [
       { id: task.id, answer: 'Insufficient evidence', citations: [], abstain: true, toolCalls: 2, responseBytes: 50 },

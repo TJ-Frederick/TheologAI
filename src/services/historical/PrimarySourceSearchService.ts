@@ -376,7 +376,7 @@ function hasReliableLocalRoutingEvidence(
     || Object.entries(expectedScope).some(([key, value]) => actualScope[key] !== value)) {
     return false;
   }
-  if (local.hits.some(hit => hit.provider !== 'local' || hit.locator.kind !== 'local_section'
+  if (local.hits.some(hit => hit.provider !== 'local' || (hit.locator.kind !== 'local_section' && hit.locator.kind !== 'local_node')
     || typeof hit.locator.documentId !== 'string' || hit.locator.documentId.length === 0)) {
     return false;
   }

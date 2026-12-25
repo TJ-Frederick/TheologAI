@@ -1,8 +1,11 @@
+import { buildHistoricalHierarchyResourceUri } from '../../kernel/historicalHierarchyResource.js';
+import type { HistoricalHierarchyService } from './HistoricalHierarchyService.js';
 import type { DocumentInfo, IHistoricalDocumentRepository, RepositoryResult } from '../../kernel/repositories.js';
 import { buildLocalDocumentResourceUri } from '../../kernel/documentResource.js';
 import {
   LOCAL_PRIMARY_SOURCE_ATTRIBUTION,
   localEditionReadiness,
+  type LocalPrimarySourceSearchHit,
   type PrimarySourceProviderResult,
   type PrimarySourceResultWindow,
   type PrimarySourceSearchQuery,
@@ -21,15 +24,23 @@ const conceptVocabulary: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearchPort {
-  constructor(private readonly repository: IHistoricalDocumentRepository) {}
+  constructor(
+    private readonly repository: IHistoricalDocumentRepository,
+    private readonly hierarchy?: HistoricalHierarchyService,
+    private readonly mode: 'literal' | 'legacy' = 'legacy',
+  ) {}
+
+  private async catalog(): Promise<DocumentInfo[]> {
+    return [...await this.repository.listDocuments(), ...await this.hierarchy?.listCatalogDocuments() ?? []];
+  }
 
   search(input: PrimarySourceSearchQuery): Promise<PrimarySourceProviderResult> {
-    return this.searchWithCatalog(input, () => this.repository.listDocuments());
+    return this.searchWithCatalog(input, () => this.catalog());
   }
 
   forPlan(): PrimarySourceSearchProviderPort {
     let catalog: Promise<DocumentInfo[]> | undefined;
-    const readCatalog = async () => this.repository.listDocuments();
+    const readCatalog = async () => this.catalog();
     const listDocuments = () => {
       if (catalog) {
         // On failure, each follower still gets its own original catalog attempt.
@@ -57,16 +68,36 @@ export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearc
       return result('catalog_miss', page, false, [], selected.notices, selected.scope);
     }
 
-    const search = (text: string) => this.repository.searchPrimarySources({
-      text,
-      match: input.match ?? 'all_terms',
-      selection,
-      ...(selected.restricted ? { documentIds: selected.documents.map(document => document.id) } : {}),
-      limit: limit + 1,
-    });
+    const flat = selected.documents.filter(doc => !('hierarchyCoverage' in doc));
+    const trees = selected.documents.filter(doc => 'hierarchyCoverage' in doc);
+    if (trees.length) selected.notices.push('Hierarchy coverage is limited to published direct bodies. Check the catalog for exclusions. Read node hits with historical_hierarchy_lookup.');
+    const search = async (text: string) => {
+      const options = { text, match: input.match ?? 'all_terms', selection, limit: limit + 1 } as const;
+      const sections = flat.length ? await this.repository.searchPrimarySources({
+        ...options, ...(selected.restricted ? { documentIds: flat.map(doc => doc.id) } : {}),
+      }) : [];
+      const nodes = trees.length ? await this.hierarchy!.searchPrimarySourceNodes({
+        ...options, documentIds: trees.map(doc => doc.id),
+      }) : [];
+      // Stable alternating leads, preserving each index order. For diversity
+      // finish each per-work round before starting the next in either index.
+      const leads = nodes.map(node => ({ ...node, document: trees.find(doc => doc.id === node.id)! }));
+      const merged: (typeof sections[number] | typeof leads[number])[] = [];
+      for (let i = 0; i < Math.max(sections.length, leads.length); i++) {
+        if (sections[i]) merged.push(sections[i]!);
+        if (leads[i]) merged.push(leads[i]!);
+      }
+      if (selection !== 'work_diversity') return merged;
+      const counts = new Map<string, number>();
+      return merged.map(row => {
+        const round = counts.get(row.document.id) ?? 0;
+        counts.set(row.document.id, round + 1);
+        return { row, round };
+      }).sort((a,b) => a.round - b.round).map(({ row }) => row);
+    };
     let searchText = input.text;
     let rows = await search(searchText);
-    if (!rows.length && input.match !== 'phrase') {
+    if (this.mode !== 'literal' && !rows.length && input.match !== 'phrase') {
       const normalized = input.text.normalize('NFC').trim().replace(/\s+/gu, ' ');
       const expansion = conceptVocabulary.find(([label]) => label.test(normalized));
       if (expansion) {
@@ -79,18 +110,9 @@ export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearc
       }
     }
     const additionalMatchObserved = rows.length > limit;
-    const hits = rows.slice(0, limit).map((row, index) => ({
+    const hits = rows.slice(0, limit).map((row, index): LocalPrimarySourceSearchHit => ({
       provider: 'local' as const,
       title: row.document.title,
-      ...(row.section.title ? { sectionLabel: row.section.title } : {}),
-      snippet: boundedMatchContext(row.section.content, searchText, input.match ?? 'all_terms', 500),
-      locator: {
-        kind: 'local_section' as const,
-        documentId: row.document.id,
-        sectionKey: row.sectionKey,
-        sourceOrdinal: row.sourceOrdinal,
-        url: buildLocalDocumentResourceUri(row.document.id, row.sectionKey)!,
-      },
       rankWithinProvider: index + 1,
       page,
       snippetOnly: true as const,
@@ -101,14 +123,32 @@ export class LocalPrimarySourceSearchProvider implements LocalPrimarySourceSearc
       ...(row.document.catalog ? { metadataStatus: row.document.catalog.metadataStatus } : {}),
       ...(row.document.catalog ? { metadataProvenanceIds: row.document.catalog.metadataProvenanceIds } : {}),
       editionReadiness: localEditionReadiness(row.document.editionProvenance),
-      resourceSizeBytes: new TextEncoder().encode(
-        formatLocalDocumentSectionResourceWithIdentity(row.document, row.section, {
+      ...('nodeKey' in row ? {
+        sectionLabel: row.label,
+        snippet: row.snippet,
+        locator: {
+          kind: 'local_node' as const, documentId: row.document.id, nodeKey: row.nodeKey,
+          url: buildHistoricalHierarchyResourceUri(row.document.id, row.nodeKey)!,
+        },
+      } : {
+        ...(row.section.title ? { sectionLabel: row.section.title } : {}),
+        snippet: boundedMatchContext(row.section.content, searchText, input.match ?? 'all_terms', 500),
+        locator: {
+          kind: 'local_section' as const,
+          documentId: row.document.id,
           sectionKey: row.sectionKey,
           sourceOrdinal: row.sourceOrdinal,
-          resolution: 'canonical',
-          canonicalUri: buildLocalDocumentResourceUri(row.document.id, row.sectionKey)!,
-        }),
-      ).byteLength,
+          url: buildLocalDocumentResourceUri(row.document.id, row.sectionKey)!,
+        },
+        resourceSizeBytes: new TextEncoder().encode(
+          formatLocalDocumentSectionResourceWithIdentity(row.document, row.section, {
+            sectionKey: row.sectionKey,
+            sourceOrdinal: row.sourceOrdinal,
+            resolution: 'canonical',
+            canonicalUri: buildLocalDocumentResourceUri(row.document.id, row.sectionKey)!,
+          }),
+        ).byteLength,
+      }),
     }));
     return result(
       hits.length > 0 ? 'ok' : 'no_results', page, true, hits, selected.notices, selected.scope,
@@ -139,7 +179,7 @@ function normalizeForExactComparison(value: string): string {
 
 const MAX_SCOPE_DOCUMENTS = 8;
 
-function selectCatalogScope(documents: DocumentInfo[], input: PrimarySourceSearchQuery): {
+export function selectCatalogScope(documents: DocumentInfo[], input: Pick<PrimarySourceSearchQuery, 'work' | 'author' | 'startYear' | 'endYear'>): {
   documents: DocumentInfo[];
   restricted: boolean;
   scope: NonNullable<PrimarySourceProviderResult['scope']>;

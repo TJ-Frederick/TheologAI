@@ -1,6 +1,8 @@
 /** D1 equivalent of the SQLite edition-hierarchy repository. */
 
+import { HIERARCHY_CATALOG_SQL, composeLocalPrimarySourceFtsQuery, hierarchyPrimarySourceSql } from '../shared/primarySourceSearchSql.js';
 import type {
+  HierarchyCatalogRow, HierarchySearchLead, PrimarySourceLocalSearchOptions,
   HistoricalHierarchyArtifact,
   HistoricalHierarchyBody,
   HistoricalHierarchyBodySummary,
@@ -137,6 +139,16 @@ export class D1HistoricalHierarchyRepository implements IHistoricalHierarchyRepo
     const row = await this.db.prepare(`SELECT ${PUBLICATION_COLUMNS} FROM historical_hierarchy_publications WHERE public_slug = ?`)
       .bind(publicSlug).first<Record<string, unknown>>();
     return row ? publication(row) : undefined;
+  }
+
+  async listHierarchyCatalog(): Promise<HierarchyCatalogRow[]> {
+    return (await this.db.prepare(HIERARCHY_CATALOG_SQL).all<HierarchyCatalogRow>()).results;
+  }
+
+  async searchPrimarySourceNodes(options: PrimarySourceLocalSearchOptions): Promise<HierarchySearchLead[]> {
+    const query = composeLocalPrimarySourceFtsQuery(options.text, options.match);
+    return (await this.db.prepare(hierarchyPrimarySourceSql(options.selection ?? 'relevance'))
+      .bind(query, JSON.stringify(options.documentIds), searchLimit(options.limit)).all<HierarchySearchLead>()).results;
   }
 
   async listActiveHierarchyPublications(): Promise<HistoricalHierarchyPublication[]> {
