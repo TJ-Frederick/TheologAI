@@ -486,7 +486,25 @@ export interface HistoricalHierarchyPublicationCoverage {
   descriptors: HistoricalHierarchyCoverageDescriptor[];
 }
 
+export interface HierarchyCatalogRow {
+  id: string;
+  title: string;
+  metadata: string;
+  coverage: string;
+  startYear: number | null;
+  endYear: number | null;
+}
+
+export interface HierarchySearchLead {
+  id: string;
+  label: string;
+  nodeKey: string;
+  snippet: string;
+}
+
 export interface IHistoricalHierarchyRepository {
+  listHierarchyCatalog?(): RepositoryResult<HierarchyCatalogRow[]>;
+  searchPrimarySourceNodes?(options: PrimarySourceLocalSearchOptions): RepositoryResult<HierarchySearchLead[]>;
   getHierarchyProfile(hierarchyId: string): RepositoryResult<HistoricalHierarchyProfile | undefined>;
   getHierarchyPublication(publicationId: string): RepositoryResult<HistoricalHierarchyPublication | undefined>;
   getHierarchyPublicationBySlug(publicSlug: string): RepositoryResult<HistoricalHierarchyPublication | undefined>;

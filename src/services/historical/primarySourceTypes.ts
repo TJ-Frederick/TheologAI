@@ -138,7 +138,14 @@ export interface LocalSectionLocator {
   sourceOrdinal: number;
 }
 
-export type PrimarySourceLocator = CcelSectionLocator | LocalSectionLocator;
+export interface LocalNodeLocator {
+  kind: 'local_node';
+  url: string;
+  documentId: string;
+  nodeKey: string;
+}
+
+export type PrimarySourceLocator = CcelSectionLocator | LocalSectionLocator | LocalNodeLocator;
 
 interface PrimarySourceSearchHitBase {
   title: string;
@@ -175,9 +182,9 @@ export interface PrimarySourceCatalogScope {
 
 export interface LocalPrimarySourceSearchHit extends PrimarySourceSearchHitBase {
   provider: 'local';
-  locator: LocalSectionLocator;
+  locator: LocalSectionLocator | LocalNodeLocator;
   /** Exact UTF-8 byte size of the corresponding MCP resource representation. */
-  resourceSizeBytes: number;
+  resourceSizeBytes?: number;
   /** Current local provider always supplies a URL-free readiness summary. */
   editionReadiness?: LocalEditionReadiness;
 }

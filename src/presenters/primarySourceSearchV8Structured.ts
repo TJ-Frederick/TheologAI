@@ -102,7 +102,7 @@ function assertExpansionProviderConsistency(
     throw new Error('Primary-source v8 routing metadata contradicts provider execution.');
   }
   const local = query.providers[0]!;
-  if (local.hits.some(hit => hit.provider !== 'local' || hit.locator.kind !== 'local_section'
+  if (local.hits.some(hit => hit.provider !== 'local' || (hit.locator.kind !== 'local_section' && hit.locator.kind !== 'local_node')
     || typeof hit.locator.documentId !== 'string' || hit.locator.documentId.length === 0)) {
     throw new Error('Primary-source v8 routing metadata contradicts local result identity.');
   }

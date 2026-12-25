@@ -1,3 +1,4 @@
+import { fictionalPublications, hierarchyStatements } from '../fixtures/historicalFixtures.js';
 import pack from '../../data/historical-source-packs/historical-spine-pack-3/manifest.json';
 import luther from '../../data/historical-source-packs/historical-spine-pack-3/editions/luther-large-catechism-bente-dau-1921.json';
 import sinners from '../../data/historical-source-packs/historical-spine-pack-3/editions/edwards-sinners-gardiner-1904.json';
@@ -1604,5 +1605,36 @@ describe('Worker MCP endpoint in workerd', () => {
     });
 
     expect(response.status).toBe(413);
+  });
+});
+
+describe('unified discovery in Workerd', () => {
+  it.each(fictionalPublications)('discovers and reads %s independent of identity', async (slug,title,author) => {
+    const db = env.THEOLOGAI_DB;
+    await db.batch(hierarchyStatements(slug,title,author).map(([sql,...args]) => db.prepare(sql).bind(...args)));
+    const uri = 'theologai://documents/' + slug + '#node-chapter:1';
+    const catalog = await rpc('resources/read', { uri: 'theologai://primary-sources/catalog' });
+    const contents = catalog.message.result?.contents as { text: string }[];
+    expect(JSON.parse(contents[0]!.text).hierarchies).toContainEqual(expect.objectContaining({
+      id: slug, title, reader: 'historical_hierarchy_lookup', coverage: expect.objectContaining({ completeness: 'partial' }),
+      creators: [{name: author, role: 'author'}], composition: expect.objectContaining({ startYear: 1540, endYear: 1550 }),
+    }));
+    const protocols: Array<(method: string, params: JsonRecord, id: number, name: string) => ReturnType<typeof rpc>> = [rpc, modernRpc];
+    for (const call of protocols) {
+      const result = await call('tools/call', { name: 'primary_source_search', arguments: { queries: [
+        { id: 'both', text: 'heaven', limit: 3, searchDepth: 'standard' },
+        { id: 'matched', text: 'amber', work: slug, author, startYear: 1550, searchDepth: 'standard' },
+        { id: 'excluded', text: 'amber', work: slug, endYear: 1539, searchDepth: 'standard' },
+      ] } }, 101, 'primary_source_search');
+      const node = { title, locator: { kind: 'local_node', uri, documentId: slug, nodeKey: 'chapter:1', reader: 'historical_hierarchy_lookup' } };
+      expect(result.message.result?.structuredContent).toMatchObject({ queries: [
+        { providers: [{ hits: expect.arrayContaining([expect.objectContaining({locator: expect.objectContaining({kind:'mcp_resource'})}),expect.objectContaining(node)]) }] },
+        { providers: [{ hits: [node] }] },
+        { providers: [{ status: 'catalog_miss', hits: [] }] },
+      ] });
+      expect(result.message.result?.content).toContainEqual(expect.objectContaining({ type: 'resource_link', uri }));
+      const exact = await call('tools/call', { name: 'historical_hierarchy_lookup', arguments: { slug, nodeKey: 'chapter:1' } }, 102, 'historical_hierarchy_lookup');
+      expect(exact.message.result?.structuredContent).toMatchObject({ node: { canonicalUri: uri, body: { content: expect.stringContaining('amber crystals') } } });
+    }
   });
 });

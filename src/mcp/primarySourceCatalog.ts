@@ -4,7 +4,7 @@ import { LOCAL_EDITION_READINESS, localEditionReadiness } from '../services/hist
 export const PRIMARY_SOURCE_CATALOG_URI = 'theologai://primary-sources/catalog';
 
 /** Public metadata-only inventory. It deliberately contains no work bodies or artifact locators. */
-export function buildPrimarySourceCatalog(documents: DocumentInfo[]) {
+export function buildPrimarySourceCatalog(documents: DocumentInfo[], hierarchies: (DocumentInfo & { hierarchyCoverage: unknown })[] = []) {
   const reviewedSourcePackCount = documents.filter(document => document.editionProvenance !== undefined).length;
   const works = documents
     .filter((document): document is DocumentInfo & { catalog: NonNullable<DocumentInfo['catalog']> } => document.catalog !== undefined)
@@ -25,7 +25,16 @@ export function buildPrimarySourceCatalog(documents: DocumentInfo[]) {
   return {
     schemaVersion: '2' as const,
     kind: 'local_primary_source_catalog' as const,
+    // Keep v2 flat counts and edition policies intact for existing readers.
     workCount: works.length,
+    ...(hierarchies.length ? {
+      totalWorkCount: works.length + hierarchies.length,
+      hierarchies: hierarchies.map(doc => ({
+        id: doc.id, title: doc.title, documentType: doc.type, creators: doc.catalog?.creators,
+        composition: doc.catalog?.composition, metadataStatus: doc.catalog?.metadataStatus,
+        reader: 'historical_hierarchy_lookup', coverage: doc.hierarchyCoverage,
+      })),
+    } : {}),
     works,
     policies: reviewedSourcePackCount === 0
       ? {

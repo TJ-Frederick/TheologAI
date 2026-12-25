@@ -14,6 +14,7 @@ import {
 } from '../../kernel/historicalHierarchyResource.js';
 import { NotFoundError, ValidationError } from '../../kernel/errors.js';
 import type {
+  DocumentInfo, HistoricalDocumentCreator, PrimarySourceLocalSearchOptions,
   HistoricalHierarchyNodeContext,
   HistoricalHierarchyNeighbors,
   HistoricalHierarchyNode,
@@ -51,6 +52,31 @@ export interface HistoricalHierarchyNeighborDelivery extends HistoricalHierarchy
 
 export class HistoricalHierarchyService {
   constructor(private readonly repository: IHistoricalHierarchyRepository) {}
+
+  async listCatalogDocuments() {
+    const rows = await this.repository.listHierarchyCatalog?.() ?? [];
+    return rows.map(row => {
+      const metadata = JSON.parse(row.metadata) as HistoricalHierarchyPublication['metadata'];
+      const creators = metadata.creators.filter((creator): creator is HistoricalDocumentCreator =>
+        ['author', 'issuing_body', 'drafting_body', 'revising_body', 'compiler'].includes(creator.role));
+      const dated = row.startYear !== null && row.endYear !== null;
+      const date = dated ? row.startYear + '–' + row.endYear : null;
+      return {
+        id: row.id, title: row.title, type: metadata.documentType, date, topics: [],
+        hierarchyCoverage: JSON.parse(row.coverage) as HistoricalHierarchyPublication['coverage'],
+        catalog: {
+          creators, metadataStatus: creators.length ? 'reviewed' as const : 'unknown' as const,
+          metadataProvenanceIds: [], lookupAliases: [],
+          composition: dated ? { label: date!, startYear: row.startYear!, endYear: row.endYear! } : { label: 'Unknown' },
+        },
+      } satisfies DocumentInfo & { hierarchyCoverage: HistoricalHierarchyPublication['coverage'] };
+    });
+  }
+
+  searchPrimarySourceNodes(options: PrimarySourceLocalSearchOptions) {
+    if (!this.repository.searchPrimarySourceNodes) throw new Error('Hierarchy search unavailable');
+    return this.repository.searchPrimarySourceNodes(options);
+  }
 
   /** Active publications only; safe for public resource inventory. */
   async listPublications(): Promise<HistoricalHierarchyLanding[]> {

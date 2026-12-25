@@ -127,7 +127,7 @@ export function createCompositionRoot(options: CompositionRootOptions = {}): Com
   const historicalService = new HistoricalDocumentService(historicalRepo);
   const historicalHierarchyService = new HistoricalHierarchyService(historicalHierarchyRepo);
   const primarySourceSearchService = new PrimarySourceSearchService(
-    new LocalPrimarySourceSearchProvider(historicalRepo),
+    new LocalPrimarySourceSearchProvider(historicalRepo, historicalHierarchyService),
     nodeCcelSearchAdapter,
     primarySourceContract,
     primarySourceContract.liveCcelEnabled ? nodeCcelCoordinator : undefined,
