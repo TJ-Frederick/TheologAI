@@ -7,6 +7,7 @@ import { HistoricalDocumentRepository } from '../../../src/adapters/data/Histori
 import { HistoricalDocumentService } from '../../../src/services/historical/HistoricalDocumentService.js';
 import { LocalPrimarySourceSearchProvider } from '../../../src/services/historical/LocalPrimarySourceSearchProvider.js';
 import { createClassicTextsHandler } from '../../../src/tools/v2/classicTexts.js';
+import { indexHistoricalPassages } from '../../../scripts/index-historical-passages.js';
 import { compileEditionPackage } from '../../../src/kernel/editionProvenanceFoundation.js';
 import { inventedEditionPackageFixture } from '../../fixtures/editionProvenanceFoundation.js';
 import {
@@ -50,6 +51,16 @@ function sourcePackEditionFixture(id = 'invented-clockwork-treatise') {
   fixture.edition.editionId = id;
   return fixture;
 }
+
+const makeManifest = (packId: string, id: string, edition: ReturnType<typeof sourcePackEditionFixture>, artifactId: string) => ({
+  schemaVersion: 'historical-source-pack-manifest.v1', packId, revision: 1,
+  rightsScope: 'normalized_public_domain_text_only',
+  members: [{
+    id, sourcePath: `editions/${id}.json`, packageSha256: compileEditionPackage(edition).sha256,
+    normalizedTextRights: { status: 'no_known_conflict', scope: 'normalized_public_domain_text_only', basis: 'Test-only normalized text screen.', reviewedAt: '2026-07-23' },
+    artifacts: [{ artifactId, role: 'authority', locator: 'https://example.invalid/authority', sha256: 'b'.repeat(64), bytes: 1, acquiredAt: '2026-07-23T00:00:00.000Z' }],
+  }],
+});
 
 describe('historical exact-edition source packs', () => {
   it('delivers the pinned Norton transcription through bounded public browsing and exact citations alongside Beveridge', async () => {
@@ -192,6 +203,55 @@ describe('historical exact-edition source packs', () => {
     expect(() => loadHistoricalSourcePacks([...files.keys()], { read: (path: string) => files.get(path)! } as never)).toThrow('member id must equal');
   });
 
+  it('follows section boundaries and explicit citations independently of identity', async () => {
+    const first = 'Objection 1: The pendulum pauses. See John 3.';
+    const second = 'I answer that, see John 3:16.';
+    for (const [id, title, author, split] of [
+      ['invented-clock', 'Fictional Clock', 'Synthetic Mira', true],
+      ['invented-orbit', 'Imaginary Orbit', 'Synthetic Sol', true],
+      ['invented-orbit', 'Imaginary Orbit', 'Synthetic Sol', false],
+    ] as const) {
+      const edition = sourcePackEditionFixture(id);
+      const creators = [{ name: author, role: 'author' }];
+      Object.assign(edition.work, { title, creators });
+      const bodies = split ? [first, second] : [first + '\n' + second];
+      edition.sections = bodies.map((content, i) => ({
+        sourceOrdinal: i + 1, sectionKey: i ? 'a-last' : 'z-first',
+        heading: 'Fiction', displayLabel: 'Motion ' + (i + 1), content,
+      }));
+      const pack = makeManifest('test-pack', id, edition, 'test-authority');
+      const files = manifestFiles('data/historical-source-packs/test', pack, { [id]: edition });
+      const packs = loadHistoricalSourcePacks([...files.keys()], { read: (path: string) => files.get(path)! } as never);
+      const db = new Database(':memory:');
+      try {
+        for (const { path } of JSON.parse(readFileSync('data/data-manifest.json', 'utf8')).materializations.d1.migrations) {
+          db.exec(readFileSync(path, 'utf8'));
+        }
+        materializeHistoricalSourcePacks(db, packs);
+        indexHistoricalPassages(db);
+        db.exec("INSERT INTO sections_fts(sections_fts) VALUES ('rebuild')");
+        const repo = new HistoricalDocumentRepository(db);
+        const service = new HistoricalDocumentService(repo);
+        const provider = new LocalPrimarySourceSearchProvider(repo);
+        const { hits } = await provider.search({ text: 'pendulum', author });
+        expect((await provider.search({ text: 'pendulum', author: 'Unrelated Author' })).hits).toEqual([]);
+        expect(hits).toMatchObject([{ title, creators, locator: { documentId: id, sectionKey: 'z-first' } }]);
+        const { passages, relatedRefs } = await service.readPassage(id, 'z-first', 1);
+        expect(passages).toMatchObject(bodies.map((text, i) => ({
+          work: id, ref: i ? 'a-last' : 'z-first', ordinal: i + 1, role: 'source_section', text,
+          sourceUri: `theologai://documents/${id}#section-${i ? 'a-last' : 'z-first'}`,
+        })));
+        expect(relatedRefs).toEqual([]);
+        expect((await service.scriptureCitations('John 3:16')).hits).toMatchObject([
+          { work: id, ref: split ? 'a-last' : 'z-first', printed: 'John 3:16' },
+        ]);
+        expect((await service.scriptureCitations('John 3:17')).hits).toEqual([]);
+      } finally {
+        db.close();
+      }
+    }
+  });
+
   it('discovers multiple manifest-declared packs deterministically', () => {
     const first = sourcePackEditionFixture();
     const second = structuredClone(first);
@@ -200,15 +260,6 @@ describe('historical exact-edition source packs', () => {
     second.edition.workId = 'second-invented-work';
     second.edition.editionId = 'second-invented-work';
     second.edition.version = 'second-invented-edition-v1';
-    const makeManifest = (packId: string, id: string, edition: typeof first, artifactId: string) => ({
-      schemaVersion: 'historical-source-pack-manifest.v1', packId, revision: 1,
-      rightsScope: 'normalized_public_domain_text_only',
-      members: [{
-        id, sourcePath: `editions/${id}.json`, packageSha256: compileEditionPackage(edition).sha256,
-        normalizedTextRights: { status: 'no_known_conflict', scope: 'normalized_public_domain_text_only', basis: 'Test-only normalized text screen.', reviewedAt: '2026-07-23' },
-        artifacts: [{ artifactId, role: 'authority', locator: 'https://example.invalid/authority', sha256: 'b'.repeat(64), bytes: 1, acquiredAt: '2026-07-23T00:00:00.000Z' }],
-      }],
-    });
     const alpha = manifestFiles('data/historical-source-packs/alpha', makeManifest('alpha-pack', 'invented-clockwork-treatise', first, 'alpha-authority'), { 'invented-clockwork-treatise': first });
     const beta = manifestFiles('data/historical-source-packs/beta', makeManifest('beta-pack', 'second-invented-work', second, 'beta-authority'), { 'second-invented-work': second });
     const files = new Map([...beta, ...alpha]);
