@@ -122,6 +122,27 @@ const localHit = {
   additionalProperties: false,
 } as const;
 
+const { resourceSizeBytes: _sectionBytes, ...nodeProperties } = localHit.properties;
+const nodeHit = {
+  ...localHit,
+  properties: {
+    ...nodeProperties,
+    locator: {
+      type: 'object',
+      properties: {
+        kind: { const: 'local_node' },
+        uri: { type: 'string', maxLength: 384, pattern: '^theologai://documents/[A-Za-z0-9._-]+#node-[A-Za-z0-9._:-]+$' },
+        documentId: localHit.properties.locator.properties.documentId,
+        nodeKey: { type: 'string', maxLength: 160, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]*$' },
+        reader: { const: 'historical_hierarchy_lookup' },
+      },
+      required: ['kind', 'uri', 'documentId', 'nodeKey', 'reader'],
+      additionalProperties: false,
+    },
+  },
+  required: localHit.required.filter(key => key !== 'resourceSizeBytes'),
+} as const;
+
 const externalHit = {
   type: 'object',
   properties: {
@@ -183,7 +204,7 @@ const providerCommon = {
 
 const localProvider = {
   type: 'object',
-  properties: { ...providerCommon, provider: { const: 'local' }, scope: catalogScope, hits: { type: 'array', maxItems: 8, items: localHit } },
+  properties: { ...providerCommon, provider: { const: 'local' }, scope: catalogScope, hits: { type: 'array', maxItems: 8, items: { oneOf: [localHit, nodeHit] } } },
   required: ['provider', 'status', 'searched', 'page', 'hitCount', 'resultWindow', 'hits', 'notices'],
   additionalProperties: false,
 } as const;

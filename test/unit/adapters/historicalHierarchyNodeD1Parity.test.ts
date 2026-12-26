@@ -1,3 +1,7 @@
+import { fictionalPublications, hierarchyStatements } from '../../fixtures/historicalFixtures.js';
+import { HistoricalDocumentRepository } from '../../../src/adapters/data/HistoricalDocumentRepository.js';
+import { HistoricalHierarchyService } from '../../../src/services/historical/HistoricalHierarchyService.js';
+import { LocalPrimarySourceSearchProvider } from '../../../src/services/historical/LocalPrimarySourceSearchProvider.js';
 import Database from 'better-sqlite3';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -58,4 +62,23 @@ describe('historical hierarchy Node/D1 repository parity', () => {
       expect(statements).toHaveLength(3); // profile, FTS discovery, all breadcrumbs
     } finally { db.close(); }
   });
+});
+
+it.each(fictionalPublications)('finds and navigates %s on SQLite without an identity rule', async (slug, title, author) => {
+  const db = new Database(':memory:');
+  try {
+    const manifest = JSON.parse(readFileSync('data/data-manifest.json', 'utf8'));
+    for (const { path } of manifest.materializations.d1.migrations) db.exec(readFileSync(path, 'utf8'));
+    for (const [sql, ...args] of hierarchyStatements(slug, title, author)) db.prepare(sql).run(...args);
+    const hierarchy = new HistoricalHierarchyService(new HistoricalHierarchyRepository(db));
+    const search = new LocalPrimarySourceSearchProvider(new HistoricalDocumentRepository(db), hierarchy);
+    const url = 'theologai://documents/' + slug + '#node-chapter:1';
+    for (const scope of [{}, { work: slug, author, startYear: 1550 }]) {
+      const { hits } = await search.search({ text: 'amber', ...scope });
+      expect(hits).toMatchObject([{ title, locator: { kind: 'local_node', nodeKey: 'chapter:1', documentId: slug, url } }]);
+    }
+    expect(await hierarchy.resolveCanonicalUri(url)).toMatchObject({ context: { body: { content: expect.stringContaining('amber crystals') } } });
+    expect((await search.search({ text: 'amber', author: 'Unrelated' })).status).toBe('catalog_miss');
+    expect((await search.search({ text: 'amber', endYear: 1539 })).status).toBe('catalog_miss');
+  } finally { db.close(); }
 });

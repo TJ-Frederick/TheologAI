@@ -241,6 +241,8 @@ const passage = {
       required: ['work', 'ref', 'role', 'groupRef', 'ordinal', 'characters', 'sourceUri', 'text'],
       properties: { work: shortString, ref: shortString, role: shortString, groupRef: shortString,
         ordinal: { type: 'integer', minimum: 1 }, characters: { type: 'integer', minimum: 1 },
+        offset: { type: 'integer', minimum: 0 }, endOffset: { type: 'integer', minimum: 1 },
+        nextOffset: { type: 'integer', minimum: 1 }, revision: { type: 'string', pattern: '^[a-f0-9]{64}$' },
         sourceUri: shortString, text: { type: 'string', maxLength: 8192 } },
     } },
   },
@@ -248,6 +250,7 @@ const passage = {
 const catena = {
   type: 'object', additionalProperties: false, required: ['reference','hits','more'],
   properties: { reference: shortString, more: { type: 'boolean' },
+    notices: { type: 'array', maxItems: 8, items: shortString },
     hits: { type: 'array', maxItems: 50, items: {
       type: 'object', additionalProperties: false,
       required: ['work','ref','sourceUri','printed','passageUri','excerpt','compositionStart','compositionEnd'],

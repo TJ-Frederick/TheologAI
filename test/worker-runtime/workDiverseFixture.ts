@@ -57,3 +57,29 @@ export const workDiverseCases = [
   { text: 'grâce', match: 'all_terms', ids: ['diverse-one'], expected: [103] },
   { text: 'qzx-no-match', match: 'phrase', ids: undefined, expected: [] },
 ] as const;
+
+// The same unfamiliar vocabulary under different work, title and creator identities.
+export const fictionalEditions = [
+  { work: 'paper-orrery', title: 'Workshop Notes', author: 'Uma Glen' },
+  { work: 'tin-clock', title: 'On Craft', author: 'Arlo Moss' },
+];
+
+export const fictionalSql = fictionalEditions.flatMap(({ work, title, author }, i) => {
+  const id = 200 + i;
+  const metadata = JSON.stringify({ catalog: {
+    lookupAliases: [], creators: [{ name: author, role: 'author' }], metadataStatus: 'reviewed',
+    metadataProvenanceIds: ['hist-meta-fiction'], composition: { label: '1800', startYear: 1800, endYear: 1800 },
+  } });
+  return [
+    `INSERT INTO documents VALUES ('${work}', '${title}', 'treatise', '1800', '${metadata}')`,
+    `INSERT INTO historical_document_delivery_profiles
+      (document_id, immutable_corpus_identity, delivery_mode, section_count, landing_max_bytes,
+       browse_page_size, cursor_version, provenance_json, rights_json)
+      VALUES ('${work}', '${'a'.repeat(64)}', 'complete_document', 1, 0, 0, 0, '{}', '{}')`,
+    `INSERT INTO document_sections VALUES (${id}, '${work}', '1', 'Motion', 'Zircon pendulum oscillates', '[]')`,
+    `INSERT INTO historical_section_identities (document_id, section_key, source_ordinal, document_section_id)
+      VALUES ('${work}', 'motion', 1, ${id})`,
+    `INSERT INTO sections_fts (rowid, title, content, topics)
+      SELECT id, title, content, topics FROM document_sections WHERE id = ${id}`,
+  ];
+});

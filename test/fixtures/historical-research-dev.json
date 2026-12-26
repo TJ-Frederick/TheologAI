@@ -1,0 +1,84 @@
+[
+  {
+    "input": { "mode": "discovery", "question": "studious numbers" },
+    "expected": ["theologai://documents/boethius-consolation-of-philosophy#section-book-1-song-1"]
+  },
+  {
+    "input": { "mode": "discovery", "question": "wicked unbelieving Israelites" },
+    "expected": ["theologai://documents/edwards-sinners#section-text"]
+  },
+  {
+    "input": { "mode": "discovery", "question": "expressed in good German" },
+    "expected": ["theologai://documents/luther-large-catechism#section-petition-1"]
+  },
+  {
+    "input": { "mode": "discovery", "question": "evil as an objection to the existence of God" },
+    "expected": ["theologai://documents/summa-theologiae#node-article:prima.q002.a003"],
+    "attribution": "Identify the argument from evil as an objection and distinguish the reply."
+  },
+  {
+    "input": { "mode": "discovery", "question": "Find three confessions describing God as without body, parts, or passions" },
+    "expected": [
+      "theologai://documents/39-articles#section-1",
+      "theologai://documents/london-baptist-1689#section-24",
+      "theologai://documents/westminster-confession#section-2"
+    ]
+  },
+  {
+    "input": { "mode": "discovery", "question": "theosis" },
+    "expected": ["theologai://documents/athanasius-on-incarnation#section-section-054"]
+  },
+  {
+    "input": { "mode": "retrieval", "work": "heidelberg-catechism", "question": "vicarious punishment" },
+    "expected": ["theologai://documents/heidelberg-catechism#section-37"]
+  },
+  {
+    "input": { "mode": "retrieval", "work": "canons-of-dort", "question": "particular redemption" },
+    "expected": ["theologai://documents/canons-of-dort#section-35"]
+  },
+  {
+    "input": { "mode": "retrieval", "work": "augustine-confessions", "question": "Platonists Word" },
+    "expected": ["theologai://documents/augustine-confessions#section-book-07"]
+  },
+  {
+    "input": { "mode": "retrieval", "work": "summa-theologiae", "question": "Which objection challenges divine existence on grounds of evil?" },
+    "expected": ["theologai://documents/summa-theologiae#node-article:prima.q002.a003"]
+  },
+  {
+    "input": { "mode": "citation", "work": "westminster-confession", "ref": "3.6", "question": "What means are appointed?" },
+    "expected": ["theologai://documents/westminster-confession#section-3"]
+  },
+  {
+    "input": { "mode": "citation", "work": "calvin-institutes", "ref": "3.21.5", "question": "How does the body define predestination?" },
+    "expected": ["theologai://documents/calvin-institutes#section-book-3-chapter-21"],
+    "qualification": "Distinguish the numbered definition from the chapter outline."
+  },
+  {
+    "input": { "mode": "citation", "scripture": "Romans 4:5", "question": "Which sermon uses this verse as its opening text?" },
+    "expected": ["theologai://documents/wesley-standard-sermons#section-sermon-05"]
+  },
+  {
+    "input": { "mode": "citation", "scripture": "Isaiah 7:14", "question": "Which patristic passage defends the virgin rendering?" },
+    "expected": ["theologai://documents/irenaeus-against-heresies#section-book-3-chapter-21"]
+  },
+  {
+    "input": { "mode": "reading", "question": "Does the author argue that evil disproves God?", "supplied": ["theologai://documents/summa-theologiae#node-article:prima.q002.a003"] },
+    "expected": ["theologai://documents/summa-theologiae#node-article:prima.q002.a003"],
+    "attribution": "Attribute the argument to objection 1.",
+    "qualification": "Explain the response with reply 1."
+  },
+  {
+    "input": { "mode": "reading", "question": "What exactly is condemned in canon 9?", "supplied": ["theologai://documents/council-of-trent#section-34"] },
+    "expected": ["theologai://documents/council-of-trent#section-34"],
+    "attribution": "Identify the conciliar voice and distinguish the condemned proposition.",
+    "qualification": "Retain the condition about cooperation."
+  },
+  {
+    "input": { "mode": "retrieval", "work": "apology-of-the-augsburg-confession", "question": "justification" },
+    "expected": []
+  },
+  {
+    "input": { "mode": "retrieval", "work": "augustine-city-of-god", "question": "earthly city" },
+    "expected": []
+  }
+]

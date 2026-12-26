@@ -28,7 +28,7 @@ export function formatPrimarySourceSearchFallback(
     for (const provider of query.providers) {
       const label = provider.provider === 'local' ? 'Curated catalog results' : 'Expanded discovery results';
       lines.push(`- ${label}: **${provider.status}**; ${provider.hitCount} returned.`);
-      for (const notice of provider.notices.filter(message => message.startsWith('Vocabulary expansion:'))) {
+      for (const notice of provider.notices.filter(message => message.startsWith('Vocabulary expansion:') || message.startsWith('Relaxed search'))) {
         lines.push('  ' + safe(notice));
       }
       for (const hit of provider.hits) {

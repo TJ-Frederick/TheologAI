@@ -24,7 +24,7 @@ const SEARCH_LIMIT = 9;
 export function createHistoricalHierarchyHandler(historicalHierarchyService: HistoricalHierarchyService): ToolHandler {
   return {
     name: 'historical_hierarchy_lookup',
-    description: 'Browse and search active local historical works with a nested authority structure. Choose one mode: a work landing, one exact node, immediate children, or bounded discovery search. Bodies appear only for one exact node; child browsing and search never include descendant or full-text bodies.',
+    description: 'Browse and search active local historical works with a nested authority structure. For a primary_source_search node hit use documentId as slug with nodeKey. Choose one mode: a work landing, one exact node, immediate children, or bounded discovery search. Bodies appear only for one exact node; child browsing and search never include descendant or full-text bodies.',
     inputSchema: {
       type: 'object',
       minProperties: 1,

@@ -159,3 +159,37 @@ export const MULTI_WORD_QUERIES = [
   { query: 'Holy Scripture', expectedMatch: 'Of the Holy Scripture' },
   { query: 'supernatural gift God', expectedMatch: 'grace' }
 ];
+
+export const fictionalPublications = [
+  ['invented-horology', 'The Amber Clock', 'Sage Aster'],
+  ['invented-craft', 'A Study of Craft', 'Lumen Birch'],
+] as const;
+
+// Insert an active, addressable body under the real 0011 constraints.
+export function hierarchyStatements(id: string, title: string, author: string): [string, ...string[]][] {
+  const hash = 'a'.repeat(64);
+  const body = 'The clockmaker measured amber crystals in heaven.';
+  const uri = 'theologai://documents/' + id;
+  const coverage = JSON.stringify({
+    statement: 'One chapter only.', completeness: 'partial',
+    descriptors: [{ relationship: 'included', label: 'One', address: { scheme: 'chapter', start: '1', end: null } }],
+  });
+  return [
+    ["INSERT INTO historical_source_packs VALUES (?,'1','test',?,?)", id, hash,id],
+    ["INSERT INTO historical_works VALUES (?,?,'unknown','[]')", id, title],
+    ["INSERT INTO historical_editions VALUES (?,?,?,'en','{}','test','1','verified',null,'2026-01-01T00:00:00Z','{}','{}','{}')", id,id,id],
+    [`INSERT INTO historical_edition_hierarchies VALUES (?,?,?,?,'local_only_active','test','{"maxDepth":1,"levels":[{"depth":1,"nodeKind":"chapter","parentNodeKinds":[],"bodyRequired":true,"bodyKinds":["chapter"]}]}',
+        ?,?,?,?,?,?,?,?,?,?,1,1,?,'{"status":"local_only_active","sourceLabel":"Test"}')`,
+      id,id,id,id,...Array<string>(10).fill(hash),coverage],
+    ["INSERT INTO historical_edition_hierarchy_bodies VALUES (?,'body','chapter',1,'Motion',?,length(?),?)", id,hash,body,body],
+    ["INSERT INTO historical_edition_hierarchy_nodes VALUES (?,'chapter:1',null,'chapter','body',1,1,1,'One','Motion')", id],
+    [`INSERT INTO historical_hierarchy_publications VALUES (?,?,?,?,?,'hierarchy_nodes_v1',?,
+        'historical-hierarchy-browse-cursor-v1',?,10,8192,8192,8192,8192,?,'active')`,
+      id,id,id,title,JSON.stringify({ creators: [{ name: author, role: 'author' }], documentType: 'Treatise',
+        language: 'English', editionLabel: 'Test', rightsStatus: 'Test', territoryCaveat: 'Test' }),coverage,hash,uri],
+    [`INSERT INTO historical_passages (work,ref,group_ref,role,ordinal,source_uri,hierarchy_id,body_key,
+      start_character,characters,composition_start,composition_end) VALUES (?,'one','one','source_section',1,?,?,'body',1,length(?),1540,1550)`,
+      id,uri + '#node-chapter:1',id,body],
+    ["INSERT INTO historical_edition_hierarchy_bodies_fts(historical_edition_hierarchy_bodies_fts) VALUES ('rebuild')"],
+  ];
+}

@@ -1,9 +1,10 @@
+import { fictionalPublications, hierarchyStatements } from '../fixtures/historicalFixtures.js';
 import { env, SELF } from 'cloudflare:test';
 import { expect, it } from 'vitest';
 import { composeLocalPrimarySourceFtsQuery, localPrimarySourceSearchSql } from '../../src/adapters/shared/primarySourceSearchSql.js';
 import { createWorkerCompositionRoot } from '../../src/tools/worker/index.js';
 import type { Env } from '../../src/worker-env.js';
-import { baselineWorkDiverseSql, workDiverseCases, workDiverseFixtureSql } from './workDiverseFixture.js';
+import { baselineWorkDiverseSql, fictionalEditions, fictionalSql, workDiverseCases, workDiverseFixtureSql } from './workDiverseFixture.js';
 
 async function rpc(
   version: '2025-11-25' | '2026-07-28',
@@ -100,4 +101,38 @@ it('keeps work-diversity ranking, lookahead and exact resource evidence on local
   const link = baseline.content.find(block => block.type === 'resource_link' && block.uri === uri);
   expect(link).toMatchObject({ size: new TextEncoder().encode(contents[0].text).byteLength });
   expect(contents[0].text).toContain('café grâce');
+});
+
+it('keeps scoped relaxed discovery and strict phrases on D1 for both protocols', async () => {
+  const db = env.THEOLOGAI_DB;
+  await db.batch(fictionalSql.map(sql => db.prepare(sql)));
+  const name = 'primary_source_search';
+  for (const [i, { work, title, author }] of fictionalEditions.entries()) {
+    const [slug, label, creator] = fictionalPublications[i]!;
+    await db.batch(hierarchyStatements(slug, label, creator).map(([sql, ...args]) => db.prepare(sql).bind(...args)));
+    const scope = { author, startYear: 1800, endYear: 1800 };
+    const text = 'How does the zircon pendulum revolve?';
+    const queries = [
+      { ...scope, id: 'relaxed', text },
+      { ...scope, id: 'exact', text, match: 'phrase' },
+      { ...scope, id: 'miss', text: 'zircon escapement revolves' },
+      { author: creator, id: 'hierarchy', text: 'amber crystals revolving' },
+    ];
+    for (const version of ['2025-11-25', '2026-07-28'] as const) {
+      const message = await rpc(version, 'tools/call', { name, arguments: { queries } }, name);
+      expect(message.error).toBeUndefined();
+      expect(message.result?.structuredContent).toMatchObject({ queries: [
+        { providers: [{
+          hits: [{ title, locator: { documentId: work, sectionKey: 'motion' } }],
+          notices: expect.arrayContaining([expect.stringContaining('Relaxed search after zero strict hits. Required at least 2 of 3')]),
+        }] },
+        { providers: [{ status: 'no_results', hits: [] }] },
+        { providers: [{ status: 'no_results', hits: [] }] },
+        { providers: [{
+          hits: [{ locator: { documentId: slug, nodeKey: 'chapter:1' } }],
+          notices: expect.arrayContaining([expect.stringContaining('Relaxed search')]),
+        }] },
+      ] });
+    }
+  }
 });

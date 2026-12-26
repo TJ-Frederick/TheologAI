@@ -297,7 +297,15 @@ export function validateClassicTextsOutputSemantics(value: unknown): boolean {
   if (mode === 'passage') {
     const passage = record(root.passage);
     return Boolean(passage && Array.isArray(passage.passages)
-      && passage.passages.some(row => row.work === passage.work && row.ref === passage.ref));
+      && passage.passages.some(row => row.work === passage.work && row.ref === passage.ref)
+      && passage.passages.every((row, _, rows) => {
+        if (row.offset === undefined && row.endOffset === undefined && row.nextOffset === undefined && row.revision === undefined) return true;
+        return row.work === passage.work && (row.offset === 0 || rows.length === 1)
+          && typeof row.text === 'string' && row.endOffset === row.offset + Array.from(row.text).length
+          && row.endOffset === Math.min(row.characters, row.offset + 8192) && row.offset < row.characters
+          && (row.characters > 8192) === (row.revision !== undefined)
+          && row.nextOffset === (row.endOffset < row.characters ? row.endOffset : undefined);
+      }));
   }
   if (mode === 'catena') {
     const catena = record(root.catena);

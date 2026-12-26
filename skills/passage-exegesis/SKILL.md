@@ -1,3 +1,8 @@
+---
+name: passage-exegesis
+description: Interpret a biblical passage in context using language evidence, commentary and historical reception.
+---
+
 # Passage Exegesis Skill
 
 Systematic exegetical analysis of a Bible passage using all available TheologAI tools.
@@ -66,12 +71,13 @@ Use this workflow when the user asks for:
 
 ### Step 5: Historical Theology
 
-- Call `classic_text_lookup` with a query related to the passage's themes. Treat
-  snippets as discovery only; read the selected canonical `sectionKey` resource
-  before quotation. A reviewed sectioned-only work has a landing and bounded
-  cursor directory, and only an exact section resource carries a body.
-- Check if any creeds, confessions, or catechisms address the doctrines in the passage
-- This connects the passage to the broader theological tradition
+- Inspect `theologai://primary-sources/catalog`. For key verses, request
+  `classic_text_lookup` with `scripture` and applicable work, author or year filters.
+  Search period vocabulary with `primary_source_search` to find unindexed allusions.
+- Read the exact section or hierarchy node URI. Check roles and surrounding argument
+  before quoting. Follow nextOffset as offset with the same work, ref and revision
+  for long passages. Distinguish historical reception from the passage's meaning.
+- Report absent sources separately from searches that returned no matching text.
 
 ### Step 6: Synthesis
 

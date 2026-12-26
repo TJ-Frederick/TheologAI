@@ -39,7 +39,7 @@ export function createToolRegistry(dependencies: ToolRegistryDependencies): Tool
     createCrossReferencesHandler(dependencies.crossReferenceService),
     createParallelPassagesHandler(dependencies.parallelPassageService),
     createCommentaryHandler(dependencies.commentaryService),
-    createClassicTextsHandler(dependencies.historicalService),
+    createClassicTextsHandler(dependencies.historicalService, dependencies.historicalHierarchyService),
     createHistoricalHierarchyHandler(dependencies.historicalHierarchyService),
     dependencies.primarySourceSearchTool,
     createStrongsLookupHandler(dependencies.strongsService),

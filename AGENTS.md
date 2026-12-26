@@ -98,7 +98,10 @@ data/                     # Source data files
 skills/                   # Agent skill workflows
 ├── word-study/           # Greek/Hebrew word study methodology
 ├── passage-exegesis/     # Systematic exegetical analysis
-└── confession-study/     # Cross-tradition doctrinal comparison
+├── confession-study/     # Cross-tradition doctrinal comparison
+├── primary-source-research/ # Topic discovery and Scripture reception
+├── verify-historical-claim/ # Edition, context and attribution checks
+└── compare-translations/ # Compare renderings and verse-local evidence
 
 test/
 ├── unit/                 # Fast unit, contract, parity, and boundary tests
@@ -125,9 +128,9 @@ test/
 | `bible_cross_references` | OpenBible.info discovery leads with raw vote ranking, unspecified relationship semantics, bounded result windows, and pinned snapshot provenance |
 | `parallel_passages` | Complete UBS source-attested groups by default; explicit legacy curated edges and separate OpenBible.info rows |
 | `commentary_lookup` | 6 commentaries (Matthew Henry, JFB, Clarke, Gill, K-D, Tyndale) |
-| `classic_text_lookup` | Search and browse 45 local historical works; 28 reviewed source-pack editions are sectioned-only; no remote CCEL body retrieval |
+| `classic_text_lookup` | Browse 45 flat works, continue exact passages with offset and revision, or filter printed Scripture citations by work, creator and year range. 28 reviewed source-pack editions are sectioned-only; no remote CCEL body retrieval |
 | `historical_hierarchy_lookup` | Browse Aquinas’s four authored Summa parts through Tertia Q90; exact nodes return direct text and the traditional Supplement is excluded. |
-| `primary_source_search` | Run bounded local-only primary-source query plans with exact local section locators |
+| `primary_source_search` | Search flat and hierarchical sources with a shared result limit and exact section or node locators |
 | `original_language_lookup` | Strong's concordance plus opt-in exact corrected-corpus usage and bounded occurrence pages |
 | `bible_verse_morphology` | Word-by-word grammatical analysis for all 66 books |
 | `original_language_study` | Context-first study of one Greek or Hebrew token in one verse, with structured evidence and interpretive limits |
@@ -148,6 +151,7 @@ the legacy response.
 |-----|-------------|
 | `theologai://translations` | Available Bible translations |
 | `theologai://commentaries` | Available commentators with coverage info |
+| `theologai://primary-sources/catalog` | Read this unified metadata inventory before discovery. Check coverage and use the advertised hierarchy reader for nodes. |
 | `theologai://documents/{slug}` | 45 historical works (17 legacy plus 28 reviewed source-pack editions; browseable) |
 | `theologai://strongs/{number}` | Strong's dictionary entries (G####, H####) |
 

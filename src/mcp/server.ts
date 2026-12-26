@@ -67,7 +67,8 @@ export interface McpServerServices {
   commentaryService: Pick<CommentaryService, 'getAvailableCommentators'>;
   historicalService: Pick<HistoricalDocumentService, 'listDocuments' | 'getDocument' | 'getSections' | 'getDeliveryProfile' | 'resolveSection'>
     & Partial<Pick<HistoricalDocumentService, 'listDocumentsWithProfiles' | 'readPassage'>>;
-  historicalHierarchyService: Pick<HistoricalHierarchyService, 'listPublications' | 'resolveCanonicalUri'>;
+  historicalHierarchyService: Pick<HistoricalHierarchyService, 'listPublications' | 'resolveCanonicalUri'>
+    & Partial<Pick<HistoricalHierarchyService, 'listCatalogDocuments'>>;
   strongsService: Pick<StrongsService, 'lookup'>;
 }
 
@@ -259,7 +260,10 @@ export function createTheologAiMcpServer(
 
     if (uri === PRIMARY_SOURCE_CATALOG_URI) {
       try {
-        const catalog = buildPrimarySourceCatalog(await services.historicalService.listDocuments());
+        const catalog = buildPrimarySourceCatalog(
+          await services.historicalService.listDocuments(),
+          await services.historicalHierarchyService.listCatalogDocuments?.(),
+        );
         return {
           contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(catalog, null, 2) }],
         };
