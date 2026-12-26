@@ -89,15 +89,10 @@ const commonProperties = {
   evidencePolicy,
 } as const;
 
-const branch = (mode: string, property: string, value: object) => ({
-  type: 'object',
-  properties: {
-    ...commonProperties,
-    mode: { const: mode },
-    [property]: value,
-  },
-  required: ['schemaVersion', 'kind', 'mode', 'evidencePolicy', property],
-  additionalProperties: false,
+// The root validates each payload once and allows exactly one alongside the four common fields.
+const branch = (mode: string, property: string) => ({
+  properties: { mode: { const: mode } },
+  required: [property],
 });
 
 const listWorks = {
@@ -273,14 +268,15 @@ export const classicTextsOutputSchema = {
     catena,
   },
   required: ['schemaVersion', 'kind', 'mode', 'evidencePolicy'],
+  maxProperties: 5,
   oneOf: [
-    branch('list_works', 'catalog', listWorks),
-    branch('browse_sections', 'directory', browseSections),
-    branch('work', 'document', work),
-    branch('landing', 'landing', landing),
-    branch('search', 'search', search),
-    { properties: { mode: { const: 'passage' } }, required: ['passage'], maxProperties: 5 },
-    { properties: { mode: { const: 'catena' } }, required: ['catena'], maxProperties: 5 },
+    branch('list_works', 'catalog'),
+    branch('browse_sections', 'directory'),
+    branch('work', 'document'),
+    branch('landing', 'landing'),
+    branch('search', 'search'),
+    branch('passage', 'passage'),
+    branch('catena', 'catena'),
   ],
   additionalProperties: false,
 } as NonNullable<Tool['outputSchema']>;

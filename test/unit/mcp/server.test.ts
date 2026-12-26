@@ -1035,6 +1035,7 @@ describe('shared MCP registration', () => {
       ? confessionStudy.messages[0].content.text
       : '';
     expect(confessionText).toContain('`primary_source_search`');
+    expect(confessionText).toContain('`bible_lookup` and `bible_cross_references` only if the user asks for biblical foundations or proof-text analysis');
     expect(confessionText).toContain('follow at most five unique canonical `resource_link` blocks');
     expect(confessionText).toContain('theologai://primary-sources/catalog');
     expect(confessionText).toContain('Never relabel an issuing, drafting, revising, or compiling body as an author');
@@ -1137,6 +1138,7 @@ describe('shared MCP registration', () => {
     const confession = await client.getPrompt({ name: 'confession-study', arguments: { topic: 'justification' } });
     const confessionText = confession.messages[0]?.content.type === 'text' ? confession.messages[0].content.text : '';
     expect(confessionText).toContain('For an `external_url` locator');
+    expect(confessionText).toContain('`bible_lookup` and `bible_cross_references` only if the user asks for biblical foundations or proof-text analysis');
     expect(confessionText).toContain('it is not an MCP resource');
     expect(confessionText).toContain('rights status is not determined');
     expect(confessionText.match(/Expanded discovery does not provide reviewed composition-date filtering; any returned broader hit is not composition-date evidence\./g)).toHaveLength(2);
@@ -1177,6 +1179,7 @@ describe('shared MCP registration', () => {
     const confession = await client.getPrompt({ name: 'confession-study', arguments: { topic: 'justification' } });
     const confessionText = confession.messages[0]?.content.type === 'text' ? confession.messages[0].content.text : '';
     expect(confessionText).toContain('including the 17 legacy works');
+    expect(confessionText).toContain('`bible_lookup` and `bible_cross_references` only if the user asks for biblical foundations or proof-text analysis');
     expect(confessionText).toContain('automatically rerun at most one affected query');
   });
 

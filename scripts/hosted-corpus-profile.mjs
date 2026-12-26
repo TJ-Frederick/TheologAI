@@ -1,7 +1,8 @@
-export const hostedCorpusProfile = 'historical-research-focused.v1';
+export const hostedCorpusProfile = 'historical-research-focused.v2';
 export const hostedCorpusCheckIds = Object.freeze([
-  'westminster-paragraph', 'trent-canon', 'formula-page', 'formula-body',
-  'bondage-page', 'bondage-body', 'vocabulary-search', 'vocabulary-body',
+  'boethius-song', 'large-catechism-creed', 'edwards-sinners', 'edwards-divine-light',
+  'edwards-continuation', 'filtered-citation', 'unified-search', 'unified-node-body',
+  'vocabulary-search', 'vocabulary-body',
   'search:wesley-standard-sermons', 'primary-search-body:wesley-standard-sermons',
   'global-classic-search:hooker-laws-of-ecclesiastical-polity-book-1',
   'global-search-body:hooker-laws-of-ecclesiastical-polity-book-1',

@@ -36,7 +36,9 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
         CREATE TABLE document_sections(id INTEGER PRIMARY KEY,document_id INTEGER REFERENCES documents(id),content TEXT);
         CREATE TABLE historical_edition_sections(id INTEGER PRIMARY KEY,content TEXT);
         CREATE TABLE historical_edition_hierarchy_bodies(id INTEGER PRIMARY KEY,content TEXT,hierarchy_id INTEGER,body_key TEXT);
-        CREATE TABLE historical_passages(work TEXT, ref TEXT, section_id INTEGER, start_character INTEGER, characters INTEGER, source_uri TEXT, PRIMARY KEY(work,ref));
+        CREATE TABLE theologai_metadata(key TEXT PRIMARY KEY,value TEXT);
+        CREATE TABLE historical_scripture_citations(passage_id INTEGER PRIMARY KEY,book INTEGER,chapter INTEGER,first_verse INTEGER,last_verse INTEGER,printed TEXT);
+        CREATE TABLE historical_passages(id INTEGER UNIQUE,work TEXT, ref TEXT, section_id INTEGER, start_character INTEGER, characters INTEGER, source_uri TEXT, PRIMARY KEY(work,ref));
         CREATE TABLE historical_section_identities(id INTEGER PRIMARY KEY,document_id TEXT,section_key TEXT,source_ordinal INTEGER,document_section_id INTEGER);
         CREATE TABLE historical_hierarchy_publications(hierarchy_id INTEGER PRIMARY KEY,public_slug TEXT);
         CREATE TABLE historical_edition_hierarchy_nodes(id INTEGER PRIMARY KEY,node_kind TEXT,node_key TEXT,flat_ordinal INTEGER,hierarchy_id INTEGER,body_key TEXT);
@@ -50,25 +52,27 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
           (1,'calvin-institutes-of-the-christian-religion','norton-fixture',1,1),
           (2,'wesley-standard-sermons','sermon-01',1,1),
           (3,'hooker-laws-of-ecclesiastical-polity-book-1','section-001',1,1);
+        INSERT INTO theologai_metadata VALUES('corpus_manifest_sha256','${'a'.repeat(64)}');
+        INSERT INTO document_sections VALUES(2,1,'${'a'.repeat(8191)}𐐀end');
         INSERT INTO historical_passages VALUES
-          ('westminster-confession','3.6',1,1,7,'theologai://documents/westminster-confession#section-3'),
-          ('council-of-trent','VI.c9',1,1,7,'theologai://documents/council-of-trent#section-34'),
-          ('formula-of-concord','page-532',1,1,7,'theologai://documents/formula-of-concord#section-pages-515-532'),
-          ('luther-bondage-of-the-will','page-3',1,1,7,'theologai://documents/luther-bondage-of-the-will#section-pages-3-26');
-        INSERT INTO historical_section_identities VALUES
-          (4,'formula-of-concord','pages-515-532',1,1), (5,'luther-bondage-of-the-will','pages-3-26',1,1),
-          (6,'heidelberg-catechism','37',1,1);
+          (1,'boethius-consolation-of-philosophy','book-1-song-1',1,1,7,'theologai://documents/boethius-consolation-of-philosophy#section-book-1-song-1'),
+          (2,'luther-large-catechism','creed',1,1,7,'theologai://documents/luther-large-catechism#section-creed'),
+          (3,'edwards-sinners','text',1,1,7,'theologai://documents/edwards-sinners#section-text'),
+          (4,'edwards-divine-light','doctrine-1',2,1,8195,'theologai://documents/edwards-divine-light#section-doctrine-1'),
+          (5,'edwards-divine-light','doctrine-3',1,1,7,'theologai://documents/edwards-divine-light#section-doctrine-3');
+        INSERT INTO historical_scripture_citations VALUES(5,43,17,3,3,'John xvii. 3');
+        INSERT INTO historical_section_identities VALUES(4,'heidelberg-catechism','37',1,1);
         INSERT INTO historical_hierarchy_publications VALUES(1,'summa-theologiae');
         INSERT INTO historical_edition_hierarchy_nodes VALUES
-          (1,'article','article:prima.1.1',1,1,'body'),
+          (1,'article','article:prima.q012.a005',1,1,'body'),
           (2,'article','article:prima-secundae.1.1',2,1,'body'),
           (3,'article','article:secunda-secundae.1.1',3,1,'body'),
           (4,'article','article:tertia.1.1',4,1,'body');
         INSERT INTO strongs_fts VALUES('G25','agape','agape','love');`);
       for(const t of ALL_FTS.slice(1))db.exec(`INSERT INTO ${t}(${t}) VALUES('rebuild')`);
       const tables=['documents','document_sections','historical_passages','historical_edition_sections','historical_edition_hierarchy_bodies',
-        'strongs_fts','historical_section_identities','historical_hierarchy_publications','historical_edition_hierarchy_nodes'];
-      for(let n=0;n<30;n++){const t=n===0?'cross_references':'fixture_'+String(n).padStart(2,'0');db.exec(`CREATE TABLE ${t}(id INTEGER PRIMARY KEY,value TEXT);INSERT INTO ${t} VALUES(1,'fixture')`);tables.push(t);}
+        'theologai_metadata','historical_scripture_citations','strongs_fts','historical_section_identities','historical_hierarchy_publications','historical_edition_hierarchy_nodes'];
+      for(let n=0;n<28;n++){const t=n===0?'cross_references':'fixture_'+String(n).padStart(2,'0');db.exec(`CREATE TABLE ${t}(id INTEGER PRIMARY KEY,value TEXT);INSERT INTO ${t} VALUES(1,'fixture')`);tables.push(t);}
       tables.sort();
       const expected={tables,catalog:db.prepare(CATALOG_SQL).all(),digests:Object.fromEntries(tables.map(t=>[t,canonicalTableDigest(db,t)])),foreignKeyWitnessSha256:'a'.repeat(64),schemaVersion:'bounded-fixture',migrationNames:['0001.sql'],quickCheckReadCeiling:5000};
       db.close();const sourceHash=sha(readFileSync(join(directory,'source.db')));

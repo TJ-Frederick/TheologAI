@@ -106,8 +106,9 @@ invent either from snippets alone.
 
 ### Step 4: Biblical Foundations
 
-- Identify the key Scripture passages each confession cites
-- Call `bible_lookup` on the most important proof texts
+For a purely confessional comparison, report the Scripture citations printed in the sections you read and skip both Bible tools. Only if the user asks for biblical foundations or proof-text analysis, take these additional steps.
+
+- Call `bible_lookup` on the most important cited proof texts.
 - Call `bible_cross_references` for wider discovery leads. Prefer its structured requested/resolved references, positioned rows, threshold-scoped result window, and provenance; preserve raw vote order, and do not infer relationship classification or directionality.
 
 ### Step 5: Comparison
