@@ -18,14 +18,16 @@ const digestOf = (path: string) => createHash('sha256').update(readFileSync(path
 afterEach(() => directories.splice(0).forEach(directory => rmSync(directory, { recursive: true, force: true })));
 
 describe('source-bound prebuilt Worker handoff', () => {
-  it('verifies code as data and renders an upload-only config selecting the reviewed corpus candidate without editing checked-in bindings', async () => {
+  it.each(['production', 'preview'] as const)('renders an upload-only config selecting the reviewed %s candidate', async role => {
     const { directory, digest } = fixture();
     const output = join(directory, 'upload.json');
-    await renderDeploymentConfig(root, directory, 'production', digest, output);
+    const target = JSON.parse(readFileSync(join(root, 'release/serving.json'), 'utf8')).targets[role];
+    await renderDeploymentConfig(root, directory, role, digest, output);
     const config = JSON.parse(readFileSync(output, 'utf8'));
     expect(config).toMatchObject({
-      name: 'theologai', main: join(directory, 'worker.js'), no_bundle: true, find_additional_modules: false,
-      d1_databases: [{ binding: 'THEOLOGAI_DB', database_id: '8201e0c8-c192-4300-8451-bf6caf0f4824' }],
+      name: role === 'production' ? 'theologai' : 'theologai-preview',
+      main: join(directory, 'worker.js'), no_bundle: true, find_additional_modules: false,
+      d1_databases: [{ binding: 'THEOLOGAI_DB', database_id: target.databaseId, database_name: target.databaseName }],
     });
     expect(config.env).toBeUndefined();
     expect(config.build).toBeUndefined();

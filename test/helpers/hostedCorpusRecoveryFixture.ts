@@ -30,6 +30,7 @@ export function installHostedCorpusFetch(work: string) {
     });
   };
   const config = read(join(work, 'provider.json'));
+  const fault = process.env.HOSTED_FIXTURE_FAULT;
   const { root } = createDeterministicMcpFixture();
   const handler = createMcpHandler(({ era }) =>
     createTheologAiMcpServer(root, '3.6.0', STATELESS_HTTP_CAPABILITIES, era),
@@ -49,7 +50,7 @@ export function installHostedCorpusFetch(work: string) {
       if (url.pathname.endsWith('/graphql')) {
         const body = await response.json() as any;
         body.data.viewer.accounts[0].databases[0].sum.rowsWritten =
-          process.env.HOSTED_FIXTURE_FAULT === 'custody' && hookerFailures ? 5 : 4;
+          fault === 'custody' && hookerFailures ? 5 : 4;
         return Response.json(body);
       }
       return response;
@@ -72,11 +73,11 @@ export function installHostedCorpusFetch(work: string) {
       assert.deepEqual(args, { query: 'persuade multitude governed' });
       if (modern && hookerFailures === 0) {
         hookerFailures++;
-        if (process.env.HOSTED_FIXTURE_FAULT === 'assignment') controls.deployments.production = controls.assignments.production.deploymentId;
-        if (process.env.HOSTED_FIXTURE_FAULT === 'source') {
+        if (fault === 'assignment') controls.deployments.production = controls.assignments.production.deploymentId;
+        if (fault === 'source') {
           writeFileSync(join(work, 'corpus-source/source.db'), 'different local content', { flag: 'a' });
         }
-        if (process.env.HOSTED_FIXTURE_FAULT === 'proof') {
+        if (fault === 'proof') {
           const proofFile = join(work, 'release-evidence/corpus-readiness.json');
           const proof = read(proofFile);
           proof.proof.method = 'different-proof-criteria';
@@ -89,8 +90,10 @@ export function installHostedCorpusFetch(work: string) {
       const light = 'edwards-divine-light';
       if (args.scripture) {
         assert.deepEqual(args, { scripture: 'John 17:3', work: light });
-        return response({ content: [], structuredContent: { catena: { more: false, hits: [{
+        const reference = fault === 'verse' ? 'John 17:4' : args.scripture;
+        return response({ content: [], structuredContent: { catena: { reference, more: false, hits: [{
           work: light, ref: 'doctrine-3', sourceUri: section(light, 'doctrine-3'), printed: 'John xvii. 3',
+          excerpt: fault === 'excerpt' ? 'unrelated text' : 'John xvii. 3',
           passageUri: 'theologai://passages/edwards-divine-light/doctrine-3',
         }] } } });
       }
@@ -111,7 +114,9 @@ export function installHostedCorpusFetch(work: string) {
         assert.deepEqual(query, { id: 'scope', text: 'divine light', match: 'all_terms', limit: 2, providers: ['local'] });
         const nodeKey = 'article:prima.q012.a005';
         return response({ content: [], structuredContent: { queries: [{ providers: [{ provider: 'local', hits: [
-          { locator: { kind: 'mcp_resource', uri: section('edwards-divine-light', 'doctrine-1') } },
+          { locator: { kind: 'mcp_resource', uri: section('edwards-divine-light', 'doctrine-1'),
+            documentId: fault === 'document' ? 'edwards-sinners' : 'edwards-divine-light',
+            sectionKey: fault === 'section' ? 'doctrine-3' : 'doctrine-1', sourceOrdinal: 3 } },
           { locator: { kind: 'local_node', documentId: 'summa-theologiae', nodeKey, reader: 'historical_hierarchy_lookup',
             uri: 'theologai://documents/summa-theologiae#node-' + nodeKey } },
         ] }] }] } });
@@ -257,7 +262,11 @@ exec python3 "$FIXTURE_WRANGLER" "$@"
   const reports = ['corpus-live.json', 'corpus-live.json.events.jsonl', 'corpus-live-attempt-1-failure.json'];
   for (const file of reports) renameSync(join(evidence, file), join(work, file));
   const receiptBytes = readFileSync(receipt);
-  for (const [fault, reason] of [
+  for (const [fault, reason, assertion] of [
+    ['verse', 'hosted corpus acceptance stopped', 'filtered_citation_mismatch'],
+    ['excerpt', 'hosted corpus acceptance stopped', 'filtered_citation_mismatch'],
+    ['document', 'hosted corpus acceptance stopped', 'unified_search_mismatch'],
+    ['section', 'hosted corpus acceptance stopped', 'unified_search_mismatch'],
     ['assignment', 'confirmed serving assignment changed'],
     ['custody', 'candidate write custody changed or is unconfirmed'],
     ['proof', 'retained proof and journal'],
@@ -266,6 +275,7 @@ exec python3 "$FIXTURE_WRANGLER" "$@"
     const result = workflow('audit-corpus', fault);
     assert.equal(result.status, 1, result.stderr + result.stdout);
     assert.match(result.stderr, new RegExp(reason));
+    if (assertion) assert.equal(read(join(evidence, 'corpus-live-attempt-1-failure.json')).failure.reason, assertion);
     assert(!existsSync(join(evidence, 'corpus-live.json')));
     const events = readFileSync(join(evidence, 'corpus-live.json.events.jsonl'), 'utf8').trim().split('\n')
       .map(line => JSON.parse(line));

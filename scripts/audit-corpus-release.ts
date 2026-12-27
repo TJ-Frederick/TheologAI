@@ -366,9 +366,12 @@ export async function auditCorpusRelease(options: {
                                 ...(preview ? { searchDepth: 'standard' } : { providers: ['local'] }),
                             }] } }));
                         const passage = async (id: string, work: string, ref: string, continuationId?: string) => {
-                            const source = db.prepare(`SELECT p.source_uri AS uri, substr(d.content, p.start_character, p.characters) AS text
+                            const source = db.prepare(`SELECT p.source_uri AS uri, i.section_key AS sectionKey,
+                                    i.source_ordinal AS sourceOrdinal, substr(d.content, p.start_character, p.characters) AS text
                                 FROM historical_passages p JOIN document_sections d ON d.id = p.section_id
-                                WHERE p.work = ? AND p.ref = ?`).get(work, ref) as {uri: string; text: string} | undefined;
+                                JOIN historical_section_identities i ON i.document_section_id=d.id AND i.document_id=p.work
+                                WHERE p.work = ? AND p.ref = ?`).get(work, ref) as
+                                {uri: string; sectionKey: string; sourceOrdinal: number; text: string} | undefined;
                             check(source && source.text.length > 0, 'source_passage_missing');
                             const points = Array.from(source.text);
                             const read = async (probeId: string, offset: number, revision?: string) => {
@@ -392,32 +395,39 @@ export async function auditCorpusRelease(options: {
                             } else {
                                 check(points.length <= 8192 && first.nextOffset === undefined, 'unexpected_continuation');
                             }
-                            return source.uri;
+                            return source;
                         };
                         const light = 'edwards-divine-light';
                         await passage('boethius-song', 'boethius-consolation-of-philosophy', 'book-1-song-1');
                         await passage('large-catechism-creed', 'luther-large-catechism', 'creed');
                         await passage('edwards-sinners', 'edwards-sinners', 'text');
-                        const flatUri = await passage('edwards-divine-light', light, 'doctrine-1', 'edwards-continuation');
+                        const flat = await passage('edwards-divine-light', light, 'doctrine-1', 'edwards-continuation');
 
                         // John 17:3 occurs in several works, but only once in this sermon.
-                        const citation = db.prepare(`SELECT p.ref, p.source_uri AS uri, c.printed
+                        const scripture = 'John 17:3';
+                        const citations = db.prepare(`SELECT p.ref, p.source_uri AS uri, c.printed,
+                                substr(substr(d.content, p.start_character, p.characters), max(0, c.position - 160) + 1, 500) AS excerpt
                             FROM historical_scripture_citations c JOIN historical_passages p ON p.id=c.passage_id
+                            JOIN document_sections d ON d.id=p.section_id
                             WHERE p.work=? AND c.book=43 AND c.chapter=17 AND c.first_verse<=3 AND c.last_verse>=3`)
-                            .get(light) as {ref: string; uri: string; printed: string} | undefined;
+                            .all(light) as {ref: string; uri: string; printed: string; excerpt: string}[];
+                        const [citation] = citations;
                         const filtered = await probe('filtered-citation', () => client.callTool({
-                            name: 'classic_text_lookup', arguments: { scripture: 'John 17:3', work: light },
+                            name: 'classic_text_lookup', arguments: { scripture, work: light },
                         }));
                         const catena = filtered.structuredContent?.catena;
                         const hit = catena?.hits?.[0];
-                        check(citation && catena?.more === false && catena.hits.length === 1 && hit.work === light &&
+                        check(citations.length === 1 && citation && catena?.reference === scripture && catena.more === false &&
+                            catena.hits?.length === 1 && hit?.work === light && hit.excerpt === citation.excerpt &&
                             hit.ref === citation.ref && hit.sourceUri === citation.uri && hit.printed === citation.printed &&
                             hit.passageUri === 'theologai://passages/' + light + '/' + citation.ref, 'filtered_citation_mismatch');
 
                         const mixed = await search('unified-search', undefined, 'divine light', 2);
                         const hits = mixed.structuredContent?.queries?.[0]?.providers?.[0]?.hits;
+                        const section = hits?.[0]?.locator;
                         const node = hits?.[1]?.locator;
-                        check(hits?.length === 2 && hits[0].locator.kind === 'mcp_resource' && hits[0].locator.uri === flatUri &&
+                        check(hits?.length === 2 && section?.kind === 'mcp_resource' && section.uri === flat.uri &&
+                            section.documentId === light && section.sectionKey === flat.sectionKey && section.sourceOrdinal === flat.sourceOrdinal &&
                             node?.kind === 'local_node' && node.reader === 'historical_hierarchy_lookup' &&
                             node.documentId === aquinas.public_slug && node.nodeKey === 'article:prima.q012.a005' &&
                             node.uri === 'theologai://documents/' + node.documentId + '#node-' + node.nodeKey, 'unified_search_mismatch');

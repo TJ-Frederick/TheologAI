@@ -37,7 +37,7 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
         CREATE TABLE historical_edition_sections(id INTEGER PRIMARY KEY,content TEXT);
         CREATE TABLE historical_edition_hierarchy_bodies(id INTEGER PRIMARY KEY,content TEXT,hierarchy_id INTEGER,body_key TEXT);
         CREATE TABLE theologai_metadata(key TEXT PRIMARY KEY,value TEXT);
-        CREATE TABLE historical_scripture_citations(passage_id INTEGER PRIMARY KEY,book INTEGER,chapter INTEGER,first_verse INTEGER,last_verse INTEGER,printed TEXT);
+        CREATE TABLE historical_scripture_citations(passage_id INTEGER PRIMARY KEY,book INTEGER,chapter INTEGER,first_verse INTEGER,last_verse INTEGER,printed TEXT,position INTEGER);
         CREATE TABLE historical_passages(id INTEGER UNIQUE,work TEXT, ref TEXT, section_id INTEGER, start_character INTEGER, characters INTEGER, source_uri TEXT, PRIMARY KEY(work,ref));
         CREATE TABLE historical_section_identities(id INTEGER PRIMARY KEY,document_id TEXT,section_key TEXT,source_ordinal INTEGER,document_section_id INTEGER);
         CREATE TABLE historical_hierarchy_publications(hierarchy_id INTEGER PRIMARY KEY,public_slug TEXT);
@@ -54,14 +54,20 @@ describe('successor operation flow with real CLIs and bounded local SQLite trans
           (3,'hooker-laws-of-ecclesiastical-polity-book-1','section-001',1,1);
         INSERT INTO theologai_metadata VALUES('corpus_manifest_sha256','${'a'.repeat(64)}');
         INSERT INTO document_sections VALUES(2,1,'${'a'.repeat(8191)}𐐀end');
+        INSERT INTO document_sections VALUES(3,1,'before John xvii. 3 after');
         INSERT INTO historical_passages VALUES
           (1,'boethius-consolation-of-philosophy','book-1-song-1',1,1,7,'theologai://documents/boethius-consolation-of-philosophy#section-book-1-song-1'),
           (2,'luther-large-catechism','creed',1,1,7,'theologai://documents/luther-large-catechism#section-creed'),
           (3,'edwards-sinners','text',1,1,7,'theologai://documents/edwards-sinners#section-text'),
           (4,'edwards-divine-light','doctrine-1',2,1,8195,'theologai://documents/edwards-divine-light#section-doctrine-1'),
-          (5,'edwards-divine-light','doctrine-3',1,1,7,'theologai://documents/edwards-divine-light#section-doctrine-3');
-        INSERT INTO historical_scripture_citations VALUES(5,43,17,3,3,'John xvii. 3');
-        INSERT INTO historical_section_identities VALUES(4,'heidelberg-catechism','37',1,1);
+          (5,'edwards-divine-light','doctrine-3',3,8,12,'theologai://documents/edwards-divine-light#section-doctrine-3');
+        INSERT INTO historical_scripture_citations VALUES(5,43,17,3,3,'John xvii. 3',0);
+        INSERT INTO historical_section_identities VALUES
+          (4,'heidelberg-catechism','37',1,1),
+          (5,'boethius-consolation-of-philosophy','book-1-song-1',1,1),
+          (6,'luther-large-catechism','creed',13,1),
+          (7,'edwards-sinners','text',1,1),
+          (8,'edwards-divine-light','doctrine-1',3,2);
         INSERT INTO historical_hierarchy_publications VALUES(1,'summa-theologiae');
         INSERT INTO historical_edition_hierarchy_nodes VALUES
           (1,'article','article:prima.q012.a005',1,1,'body'),
