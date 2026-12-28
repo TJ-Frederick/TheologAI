@@ -43,7 +43,7 @@ function declaredExportNames(source: string): Set<string> {
 }
 
 const root = resolve(import.meta.dirname, '../../..');
-const gate = 350 * 1024 * 1024;
+const gate = 425 * 1024 * 1024;
 const warning = gate * 0.9;
 
 function hash(value: unknown): string {

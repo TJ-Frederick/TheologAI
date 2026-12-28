@@ -2,7 +2,8 @@
 /**
  * Prepare one newly-created preview D1 candidate without touching an existing
  * Worker binding. This is the only operational entrypoint for remote preview
- * migrations + full seed + readiness. It intentionally has no deploy, bind,
+ * migrations + full seed. Verification requires a later UTC day.
+ * It intentionally has no deploy, bind,
  * delete, retry, resume, arbitrary-config, or arbitrary-environment surface.
  */
 
@@ -18,7 +19,6 @@ import {
   type PreviewD1SeedDependencies,
   type PreviewD1SeedExecutor,
 } from './apply-preview-d1-seed.js';
-import { runRemoteD1ReadinessCheck } from './check-remote-d1-readiness.js';
 import { loadAndVerifyD1SeedManifest, type SeedManifest } from './d1-seed-manifest.js';
 import { ensureWranglerLogDirectory, formatWranglerCommandFailure } from './wrangler-command-utils.js';
 
@@ -70,12 +70,6 @@ export interface CandidateConfigFilesystem {
 }
 
 export type CandidatePreparationExecutor = PreviewD1SeedExecutor;
-export type CandidateReadinessRunner = (input: {
-  database: typeof CANDIDATE_BINDING;
-  env: typeof PREVIEW_ENV;
-  configPath: string;
-  root: string;
-}) => void;
 
 export interface PreviewD1CandidatePreparationDependencies {
   root?: string;
@@ -87,7 +81,6 @@ export interface PreviewD1CandidatePreparationDependencies {
     candidateD1Name: string;
     candidateD1Id: string;
   }) => TemporaryCandidateConfig;
-  runReadiness?: CandidateReadinessRunner;
 }
 
 function isCanonicalUuid(value: string): boolean {
@@ -425,14 +418,6 @@ function partialTargetFailure(phase: 'migration' | 'seed', error: unknown): Erro
   );
 }
 
-function postSqlReadinessFailure(error: unknown): Error {
-  return new Error(
-    'Preview candidate preparation stopped because post-seed readiness failed. ' +
-    'Do not bind or deploy this unverified candidate; do not repair or retry it in place.\n' +
-    formatWranglerCommandFailure(error),
-  );
-}
-
 function cleanupFailure(primary: unknown, cleanup: unknown): Error {
   const primaryMessage = primary instanceof Error ? primary.message : formatWranglerCommandFailure(primary);
   return new Error(
@@ -443,13 +428,13 @@ function cleanupFailure(primary: unknown, cleanup: unknown): Error {
 
 /**
  * Fixed sequence: validated inventory -> generated candidate config -> one
- * migration application -> manifest-ordered seed -> read-only readiness.
+ * migration application -> manifest-ordered seed. Stop before verification.
  * Any failure ends the sequence; this function has no recovery action.
  */
 export function preparePreviewD1Candidate(
   options: PreviewD1CandidatePreparationOptions,
   dependencies: PreviewD1CandidatePreparationDependencies = {},
-): void {
+): 'seeded-unverified' {
   if (options.remote !== true) throw new Error('Refusing candidate preparation without remote execution');
   assertCandidateD1Name(options.candidateD1Name, '--candidate-d1-name');
   assertCandidateD1Id(options.candidateD1Id, '--candidate-d1-id');
@@ -535,20 +520,6 @@ export function preparePreviewD1Candidate(
     } catch (error) {
       throw partialTargetFailure('seed', error);
     }
-
-    try {
-      candidateConfig.assertIntact();
-      const readiness = dependencies.runReadiness ?? (input => runRemoteD1ReadinessCheck({
-        database: input.database,
-        env: input.env,
-        configPath: input.configPath,
-        cwd: input.root,
-        wrangler: join(input.root, 'node_modules', 'wrangler', 'bin', 'wrangler.js'),
-      }));
-      readiness({ database: CANDIDATE_BINDING, env: PREVIEW_ENV, configPath: candidateConfig.path, root });
-    } catch (error) {
-      throw postSqlReadinessFailure(error);
-    }
   } catch (error) {
     primaryFailure = error;
   }
@@ -571,10 +542,12 @@ export function preparePreviewD1Candidate(
       'No binding or deployment was performed.\n' + formatWranglerCommandFailure(secondaryCleanupFailure),
     );
   }
+  return 'seeded-unverified';
 }
 
 export function main(argv: readonly string[]): void {
-  preparePreviewD1Candidate(parsePreviewD1CandidatePreparationArguments(argv));
+  const status = preparePreviewD1Candidate(parsePreviewD1CandidatePreparationArguments(argv));
+  console.log(`[d1:preview:candidate:prepare] ${status}. Keep writers paused. Require protected preview proof on a later UTC day before cutover.`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,4 +1,5 @@
 /** Bounded control collector reused from the existing release tooling; only the two corpus targets are selectable. */
+import { D1_CORPUS_CAPACITY_LIMIT_BYTES } from './release-corpus-capacity-policy.js';
 import { createHash } from 'node:crypto';
 import { TARGETS } from './application-release-policy.mjs';
 export const CORPUS_ACCOUNT_ID = '0594ed1e4c9fe35ab7d9f47991e99f3e';
@@ -474,7 +475,7 @@ export async function captureUnboundCorpusControl(dependencies: Dependencies) {
     const before = await inventory(api, dependencies.boundPreview);
     const metadata = row((await api.rest('/accounts/' + CORPUS_ACCOUNT_ID + '/d1/database/' + api.target.databaseId)).result);
     check(metadata.uuid === api.target.databaseId && metadata.name === api.target.databaseName, 'candidate_database_identity_changed');
-    check(count(metadata.file_size) && metadata.file_size <= 367001600, 'candidate_size_unknown_or_over_budget');
+    check(count(metadata.file_size) && metadata.file_size <= D1_CORPUS_CAPACITY_LIMIT_BYTES, 'candidate_size_unknown_or_over_budget');
     const exclusiveUsage = await observeExclusiveUsage(api);
     const after = await inventory(api, dependencies.boundPreview);
     check(hash(before) === hash(after), 'bindings_or_deployments_changed_during_capture');

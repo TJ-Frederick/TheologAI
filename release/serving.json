@@ -10,12 +10,12 @@
   },
   "targets": {
     "preview": {
-      "databaseName": "theologai-preview-20261204-historical-228-a",
-      "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824"
+      "databaseName": "theologai-preview-20261227-pack3-a",
+      "databaseId": "cf95f1af-73a9-436c-a408-37d10ab46e2d"
     },
     "production": {
-      "databaseName": "theologai-preview-20261204-historical-228-a",
-      "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824"
+      "databaseName": "theologai-preview-20261227-pack3-a",
+      "databaseId": "cf95f1af-73a9-436c-a408-37d10ab46e2d"
     }
   },
   "predecessors": {

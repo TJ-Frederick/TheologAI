@@ -352,6 +352,43 @@ describe('remote D1 readiness query', () => {
     expect(failedCalls[1].join('\n')).toContain('WHERE passed IS NOT 1 ORDER BY check_name');
   }, 60_000); // Includes the full local corpus replay under CI coverage instrumentation.
 
+  it('includes only the CTEs consumed by each paced batch', () => {
+    const batches: string[] = [];
+    expect(() => runRemoteD1ReadinessCheck({ database: 'candidate', pacedCandidate: true }, (_file, args) => {
+      const sql = args[args.indexOf('--command') + 1]!;
+      if (!sql.includes('FROM readiness_checks ORDER BY')) throw new Error('end of batches');
+      batches.push(sql);
+      const names = [...sql.matchAll(/^\('([a-z0-9._:-]+)', \(/gm)].map(m => m[1]!).sort();
+      return JSON.stringify([{ success: true, results: names.map(check_name => ({ check_name, passed: 1 })) }]);
+    }, () => {})).toThrow('end of batches');
+
+    for (const sql of batches) {
+      const summary = sql.includes("'usage.summary_");
+      expect(sql.includes('unicode_morphology_expected(')).toBe(sql.includes("'unicode.morphology."));
+      expect(sql.includes('book_usage_expected(')).toBe(sql.includes("'usage.books_"));
+      expect(sql.includes('form_usage_expected(')).toBe(summary || sql.includes("'usage.forms_"));
+      expect(sql.includes('form_counts_expected(')).toBe(summary);
+      expect(/\busage_expected\(/.test(sql)).toBe(summary);
+    }
+    const parity = batches.find(sql => sql.includes('source_pack_fts_backing_content_parity'))!;
+    const db = new Database(':memory:');
+    try {
+      db.exec(`
+        CREATE TABLE historical_edition_sections(edition_id, section_key, heading, content);
+        INSERT INTO historical_edition_sections VALUES ('work', 'one', 'title', 'text');
+        CREATE TABLE historical_edition_sections_fts AS SELECT * FROM historical_edition_sections;
+      `);
+      const check = db.prepare(parity);
+      expect(check.get()).toMatchObject({ passed: 1 });
+      db.exec('UPDATE historical_edition_sections_fts SET rowid = 2');
+      expect(check.get()).toMatchObject({ passed: 0 });
+      db.exec("UPDATE historical_edition_sections_fts SET rowid = 1, content = 'wrong'");
+      expect(check.get()).toMatchObject({ passed: 0 });
+    } finally {
+      db.close();
+    }
+  });
+
   it.skipIf(!generatedDbPath)('reads every candidate check and matches the combined readiness and authority receipts', () => {
     const db = new Database(generatedDbPath!, { readonly: true });
     const run = (paced: boolean) => {

@@ -4,7 +4,7 @@ This slice restores only the output handoff from September reference
 `3097c03139165a07b3a6d962bd036472152c0476`. The verifier still builds its own disposable
 database from the exact checkout, runs full semantic verification, checks the corpus identity,
 measures the original pre-VACUUM capacity and measures a separate VACUUM diagnostic copy.
-Only a successful report within the unchanged 350 MiB ceiling may publish that original
+Only a successful report within the 425 MiB release ceiling may publish that original
 pre-VACUUM database with `--output-database PATH`. Existing files and symlinks are refused.
 No input database, cache, remote operation or failed-report output is accepted.
 

@@ -172,11 +172,10 @@ describe('preview D1 candidate preparation', () => {
     expect(rendered).not.toContain('routes');
   });
 
-  it('uses the generated binding config for migration, each seed file, and readiness in one fail-stop sequence', () => {
+  it('stops unverified after the last seed file without issuing a readiness query', () => {
     const calls: string[][] = [];
     const { config, state } = temporaryConfig();
-    const readiness: Array<Record<string, unknown>> = [];
-    preparePreviewD1Candidate(candidate, {
+    const status = preparePreviewD1Candidate(candidate, {
       root: ROOT,
       loadManifest: () => manifest(),
       createTemporaryConfig: () => config,
@@ -184,7 +183,6 @@ describe('preview D1 candidate preparation', () => {
         calls.push(args);
         return commandResult(args);
       },
-      runReadiness: input => { readiness.push(input); },
     });
 
     expect(calls[0]).toEqual(['d1', 'list', '--json']);
@@ -200,9 +198,8 @@ describe('preview D1 candidate preparation', () => {
       expect(seedCall.slice(0, 6)).toEqual(['d1', 'execute', 'THEOLOGAI_DB', '--remote', '--env', 'preview']);
       expect(seedCall).toContain(config.path);
     }
-    expect(readiness).toEqual([{
-      database: 'THEOLOGAI_DB', env: 'preview', configPath: config.path, root: ROOT,
-    }]);
+    expect(status).toBe('seeded-unverified');
+    expect(calls.at(-1)).toContain('--file');
     expect(state.checks).toBeGreaterThanOrEqual(5);
     expect(state.cleaned).toBe(true);
   });
@@ -230,7 +227,6 @@ describe('preview D1 candidate preparation', () => {
   it('stops after a migration failure without seed or readiness recovery', () => {
     const { config, state } = temporaryConfig();
     const calls: string[][] = [];
-    let readinessCalled = false;
     expect(() => preparePreviewD1Candidate(candidate, {
       root: ROOT,
       loadManifest: () => manifest(),
@@ -241,10 +237,8 @@ describe('preview D1 candidate preparation', () => {
         if (args.includes('--command')) return PRISTINE_RESULT;
         throw new Error('migration failed');
       },
-      runReadiness: () => { readinessCalled = true; },
     })).toThrow(/after target SQL may have begun during migration[\s\S]*Do not retry, resume, repair, bind, or deploy/);
     expect(calls).toHaveLength(3);
-    expect(readinessCalled).toBe(false);
     expect(state.cleaned).toBe(true);
   });
 
@@ -287,7 +281,6 @@ describe('preview D1 candidate preparation', () => {
         ]);
         return '';
       },
-      runReadiness: () => {},
     });
     expect(calls[2]).toEqual([
       'd1', 'migrations', 'apply', 'THEOLOGAI_DB', '--remote', '--env', 'preview', '--config', config.path,
@@ -371,18 +364,6 @@ describe('preview D1 candidate preparation', () => {
       },
     })).toThrow(/after target SQL may have begun during migration[\s\S]*Secondary temporary candidate-config cleanup failure[\s\S]*cleanup failed/);
     expect(calls).toHaveLength(3);
-  });
-
-  it('stops after post-seed readiness failure and leaves no repair route', () => {
-    const { config, state } = temporaryConfig();
-    expect(() => preparePreviewD1Candidate(candidate, {
-      root: ROOT,
-      loadManifest: () => manifest(),
-      createTemporaryConfig: () => config,
-      execute: args => commandResult(args),
-      runReadiness: () => { throw new Error('not ready'); },
-    })).toThrow(/post-seed readiness failed[\s\S]*Do not bind or deploy/);
-    expect(state.cleaned).toBe(true);
   });
 
   it('uses pinned Wrangler 4.114 locally to resolve the generated env.preview binding and absolute migrations directory', () => {

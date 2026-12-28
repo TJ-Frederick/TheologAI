@@ -284,10 +284,9 @@ Before a full remote seed:
    candidate from a fresh Cloudflare inventory by both exact name and UUID,
    generates a temporary non-deployable preview-only Wrangler config pinned to
    that one D1 binding and this repository's migrations directory, then applies
-   migrations, the manifest-ordered seed, and read-only readiness through that
-   same config.
-5. Compare remote table counts with the manifest before deploying application
-   code that depends on the corpus.
+   migrations and the manifest-ordered seed through that same config.
+5. On Free, separate Seed Day and Verify/Ship Day across 00:00 UTC.
+   Require the protected preview proof before any cutover.
 
 ### Fresh-database replacement and cutover
 
@@ -324,10 +323,22 @@ table, migration ledger, index, trigger, view, FTS shadow table, duplicate, or
 extra object causes refusal before migrations. It then creates an owner-only
 temporary config whose only D1 binding is `THEOLOGAI_DB` to the resolved
 candidate; its Worker entrypoint intentionally does not exist and it declares
-neither routes nor Workers.dev exposure. Migration application, every
-manifest-listed seed file, and all readiness/authority queries address that
-binding through the same config. The checked-in `wrangler.toml` remains
-unchanged.
+neither routes nor Workers.dev exposure. The checked-in `wrangler.toml` remains unchanged.
+
+**Seed Day.** The command stops at `seeded-unverified` after the final file.
+Record the completion time in UTC, manifest, candidate identity, size and
+unsampled write count. Keep the candidate unbound and pause all other writers.
+Do not run a remote readiness sweep. Seeding alone can consume shared quota.
+
+**Verify/Ship Day.** After the next 00:00 UTC following the last seed write,
+recheck both assignments, rollback, binding inventory, unsampled write history
+and account headroom. Match seed-day writes to the saved closing count and
+require zero later writes before proof. Check the [425 MiB release gate](RELEASE-CORPUS-CAPACITY.md)
+and capture the canonical migration ledger digest. Stop on gaps or drift.
+Run semantic readiness locally against the frozen source. Use the separately
+authorized [protected preview proof](OPERATOR-CORPUS-PROOF.md) to compare
+the remote schema, ledger, complete table digests, foreign keys and FTS indexes.
+Do not add a standalone remote sweep to either day.
 
 The old `d1:seed:apply-preview` script is now an internal helper rather than an
 operational entrypoint; it refuses a direct remote invocation. Do not recreate
@@ -344,11 +355,12 @@ Failures are intentionally classified differently:
   SQL may have begun. Do not retry, resume, repair, bind, or deploy that
   candidate. Abandon it and begin again only with a new empty D1 target and
   explicit authorization.
-- **Post-seed readiness failure:** the candidate is not ready for binding or
-  deployment. Do not repair or retry it in place; preserve the diagnostics and
-  use a separately approved replacement plan.
+- **Interrupted read-only check after a complete seed.** Preserve the evidence
+  and stop. Retaining the unverified candidate requires explicit owner approval,
+  complete seed and custody evidence, and the full protected proof on a later
+  UTC day. Never repair, retry or resume a partial seed.
 
-After preparation passes, nominate the same D1 name and UUID for both targets
+After the seed and custody checks pass, nominate the same D1 name and UUID for both targets
 in [the serving configuration](../release/serving.json). The protected workflow
 checks live assignments, verifies the corpus on preview and records the accepted
 tree and Worker. Production requires its own grant and environment approval.

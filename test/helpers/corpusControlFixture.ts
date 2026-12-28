@@ -1,7 +1,7 @@
 import { CORPUS_ACCOUNT_ID } from '../../scripts/corpus-release-control.js';
 import { TARGETS as targets, POLICY } from '../../scripts/application-release-policy.mjs';
 const TARGETS={preview:{id:targets.preview.databaseId,name:targets.preview.databaseName},rollback:{id:POLICY.serving().predecessors.production.databaseId}};
-export function corpusControlFixture(now = Date.parse('2026-10-28T12:00:00Z')) {
+export function corpusControlFixture(now = Date.parse('2026-10-28T12:00:00Z'), fileSize = 348463104) {
     let bound = false;
     const version = '11111111-1111-4111-8111-111111111111', deployment = '22222222-2222-4222-8222-222222222222';
     const result = (data: unknown, info?: unknown) => Response.json({ success: true, errors: [], messages: [], result: data, ...(info ? { result_info: info } : {}) });
@@ -9,7 +9,7 @@ export function corpusControlFixture(now = Date.parse('2026-10-28T12:00:00Z')) {
     return { setBound: (value: boolean) => { bound = value; }, api: {
             get: async (path: string) => {
                 if (path.startsWith('/d1/database/'))
-                    return result({ uuid: TARGETS.preview.id, name: TARGETS.preview.name, file_size: 348463104, created_at: '2026-07-28T00:00:00Z' });
+                    return result({ uuid: TARGETS.preview.id, name: TARGETS.preview.name, file_size: fileSize, created_at: '2026-07-28T00:00:00Z' });
                 if (path === '/workers/scripts')
                     return result([{ id: 'theologai' }]);
                 if (path === '/workers/scripts/theologai/settings')
