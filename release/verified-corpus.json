@@ -1,19 +1,19 @@
 {
-  "liveControlReserve": 99989,
+  "liveControlReserve": 60000,
   "releasePolicy": "corpus.v1",
   "schemaVersion": "theologai-fresh-complete-corpus-proof.v1",
   "role": "preview",
   "accountId": "0594ed1e4c9fe35ab7d9f47991e99f3e",
-  "databaseName": "theologai-preview-20261204-historical-228-a",
-  "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824",
-  "sourceCommit": "0f7262dacc9d5ea1a464402fb51948889a5dc524",
-  "sourceTree": "f37283ff5d44560659baf4fb9b7a02fe3fe73338",
-  "corpusIdentity": "d9c0e2d1669ee9b8e7547c30f1655cc24354702c60d108a7412297ac9f52c40c",
+  "databaseName": "theologai-preview-20261227-pack3-a",
+  "databaseId": "cf95f1af-73a9-436c-a408-37d10ab46e2d",
+  "sourceCommit": "850cf553535323bbe93771e6323bfea231ba85e5",
+  "sourceTree": "eae63a5279865820d0568736e1603b733f22b79e",
+  "corpusIdentity": "8415b7e87c40ca50266c181c6467eb74a0827376deb10b490f291bf8733313a4",
   "schema": "0011_historical_passage_index",
-  "startedAt": "2026-12-05T00:36:09.394Z",
-  "completedAt": "2026-12-05T01:16:50.144Z",
-  "sourcePlanSha256": "3a7d16b50fa76c114a157eb702e952079fc7f99408389c3e1617cd81f6446b85",
-  "approvalSha256": "481bf6c4380256845ad5795d713d1a4c12bbe751e9a123a809e75b3a45a128ca",
+  "startedAt": "2026-12-30T02:49:24.371Z",
+  "completedAt": "2026-12-30T03:31:10.387Z",
+  "sourcePlanSha256": "ea6a4de4b39a7c29c2148880d2f3e1c488d45da30553d183fe33cddadc7cd0fd",
+  "approvalSha256": "89e718985313d5e644cc6054d5579e3be741215f2e299b77ae1e8d0cfad7e47c",
   "operationalAssumption": "owner_reserves_target_data_writes_during_proof_not_an_enforced_provider_lease",
   "proof": {
     "method": "fresh_complete_cells_physical_and_rank1_fts.v1",
@@ -23,20 +23,20 @@
         "sha256": "27251a2b645757d89975fa69af5bb163a9a7fba51d0ddedabd9af712e83b9766"
       },
       "document_sections": {
-        "rows": 5929,
-        "sha256": "d25595bd621010355e3b80a3a6f26600d359a7c09f645678ba312d3739f124d0"
+        "rows": 6042,
+        "sha256": "4ea1c5caf3456aeaa9c5f4fb9513e9662650ff5fd83c82092590d028d8dacdb5"
       },
       "documents": {
-        "rows": 41,
-        "sha256": "48e905e733d0dc0ae16f09298e8869d8ef762bfc05312a4724909054383826a8"
+        "rows": 45,
+        "sha256": "9752472cc30a3c3a29cb2170a314785b07c68dd6e7dd8a4218bef4efbbed7b5a"
       },
       "historical_corpus_seal": {
         "rows": 1,
         "sha256": "044db2054455b04e8f4ff2c564106118bfbba8e55c30dd8a87dda5f78de9ed4b"
       },
       "historical_document_delivery_profiles": {
-        "rows": 41,
-        "sha256": "062288f5a4c4d5ddcdab13b9602474b7de4e97fa7a69974f405471d0354b89b1"
+        "rows": 45,
+        "sha256": "86ef33fecda0d3cd4c132d67130ec92ec8f6c4aa592211a062807b9040207f2f"
       },
       "historical_edition_hierarchies": {
         "rows": 1,
@@ -51,48 +51,48 @@
         "sha256": "6fe68022f12f1703783411a9a75a4d81dc5d883437308fc3f018681fd8a9a83c"
       },
       "historical_edition_sections": {
-        "rows": 2875,
-        "sha256": "5bac427dab6f0b515c632b5d77d0e1cf76cfd21aeca28b576488ef381f025367"
+        "rows": 2988,
+        "sha256": "101b0e9538632db2ab6adb68ed4f3b606f7c5b26d833947736d3524510feee64"
       },
       "historical_editions": {
-        "rows": 25,
-        "sha256": "d00e0933e5778ab1818139555989ccd1c18d7d118856a7d8a6f3d30ef73c315c"
+        "rows": 29,
+        "sha256": "528939f89c8603646dbcabc5e2ad8d72b8e8a0b8382317a81d172230d6c7da96"
       },
       "historical_hierarchy_publications": {
         "rows": 1,
         "sha256": "4fee5f93965bba967227964c34e7a6708f58fe85c07e6bc3567b8f891f1480cf"
       },
       "historical_passages": {
-        "rows": 30847,
-        "sha256": "eafc603c7a0675ef5280f8416b4cc8c1f6477ca9276131f9f8c15de8184e1a93"
+        "rows": 30960,
+        "sha256": "8fba2d136815edbee4e8cf94ea6dfba06b1f65d51c2eff78ddf60bda50784c1f"
       },
       "historical_scripture_citations": {
-        "rows": 12173,
-        "sha256": "92eb8e989efd3b50588242139b12f910199a03da625de30f73b366a85ec7b37f"
+        "rows": 12213,
+        "sha256": "2fb83a458ea0b2cbd83fecf4929a560d69706b80ddcd101792e174e100b69abe"
       },
       "historical_section_aliases": {
         "rows": 2821,
         "sha256": "51586ee04ad48eb811567f5351086c13ad44a6170b745448dfc7cffcd29c8d01"
       },
       "historical_section_identities": {
-        "rows": 5929,
-        "sha256": "bec3294a6aa2f8c0f248a08bee68a309d852778abec83c5d4ba355c81eeefc78"
+        "rows": 6042,
+        "sha256": "8443f73d92560d654800fa9db53bdb987b320d1686f5fe973324c6e20bf14e98"
       },
       "historical_sectioned_publications": {
         "rows": 0,
         "sha256": "eb3e63a656becc8f2b8331c8757306b2f120d88b3b9a2896d518607322501393"
       },
       "historical_source_artifacts": {
-        "rows": 53,
-        "sha256": "4c5a531d55cc29dbf24f9588905fddd0f3c6aa6ed72d051405d63235c4b11ade"
+        "rows": 57,
+        "sha256": "91ca180cb55042cde3f5be59b96df9f5fcec5d39a09bd883eb132c8bb93ef74c"
       },
       "historical_source_packs": {
-        "rows": 6,
-        "sha256": "0c5df5bb5d33e71fdd88e4758db035ec63bebfff8bb1cdd3095a177deb38ccc0"
+        "rows": 7,
+        "sha256": "646afcf4fe5ce1cd7724b9a59daaaf101d554683d192ec768df81515240114c3"
       },
       "historical_works": {
-        "rows": 25,
-        "sha256": "b8a96acb641bf52a80ec1519737b0f409cd4afdf2570c6797748515c28c1d207"
+        "rows": 29,
+        "sha256": "6f261072631012216214c4d65f68ed23f46f8143d47e97d43aa4e3fa19ab1656"
       },
       "morph_codes": {
         "rows": 20,
@@ -128,7 +128,7 @@
       },
       "theologai_metadata": {
         "rows": 2,
-        "sha256": "486061aa89ef175acb8b2e7b37bb25a0ce3ef2598fc55d8ed7f04306bccb42e2"
+        "sha256": "d05df4bff40f3b81b4db5be778df19366dc1926b55daaddc9e9770d734c7cd08"
       },
       "ubs_parallel_groups": {
         "rows": 2193,
@@ -184,7 +184,7 @@
       }
     },
     "catalogSha256": "0cc03cc39082781cc885855d0ffdd4f9a745281a9407e5796844a03c5bf07bfc",
-    "ledgerSha256": "e29d7011cff2097292c8ca38d9baa4156153cf2ce240ba3409b837750d118ee6",
+    "ledgerSha256": "9757dc6b23298d38bd3bf8959f396621316d6aeb57d5c405ac4ed2c6ab187710",
     "foreignKeys": {
       "method": "local_clean_raw_schema_plus_all_child_parent_cells",
       "witnessSha256": "210de0b6cc3c66d9de6a0779a35a33e0db9926686f60dc85e5092bd5c2ab7936"
@@ -196,36 +196,36 @@
       "historical_edition_sections_fts",
       "historical_edition_hierarchy_bodies_fts"
     ],
-    "sourceRows": 1679976
+    "sourceRows": 1680489
   },
   "controls": [
     {
       "role": "production",
-      "deploymentId": "82e66187-5fa4-4aa7-b80f-878814426b20",
-      "versionId": "6079270a-99aa-4c47-98d7-623ddaeeb260",
-      "databaseId": "74f456e2-6951-4003-bb6f-91951342bf8f"
+      "deploymentId": "3bc38028-2fcf-40fb-a4e4-0102be40cf8f",
+      "versionId": "70a1f83a-96d2-4d63-8943-12b83033f8c0",
+      "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824"
     },
     {
       "role": "preview",
-      "deploymentId": "9b67c85b-81bf-45c8-b6b3-b1fcd74a47f9",
-      "versionId": "d3f1b4e5-0721-4b3f-92a9-a5c96258a547",
-      "databaseId": "62b871a6-5b4d-4d9b-8f52-301f6c878f48"
+      "deploymentId": "05077614-110b-40c5-ba71-71846a078238",
+      "versionId": "c518ee26-47f8-4c30-84b6-cdc5ecf528d1",
+      "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824"
     },
     {
       "kind": "unbound-corpus",
-      "databaseId": "8201e0c8-c192-4300-8451-bf6caf0f4824",
-      "inventorySha256": "ce5b22fb478b727cce46d86f4759b4bf2e1e9c601885da4177deaba5c0b6fd65"
+      "databaseId": "cf95f1af-73a9-436c-a408-37d10ab46e2d",
+      "inventorySha256": "618a4ea96fb507bc84aa28422959477e6b31e853e0ac3c9a6ea05e9c2b388ac9"
     }
   ],
   "controlsUnchanged": true,
-  "readBudget": 3650000,
+  "readBudget": 3660000,
   "metering": {
-    "rowsRead": 3426984,
+    "rowsRead": 3426874,
     "rowsWritten": 4,
-    "requests": 3439,
+    "requests": 3440,
     "retries": 1,
     "unknownAttempts": 1,
     "integrityCommands": 4
   },
-  "operatorIntegritySha256": "3f9677f87a30e6796506522c44d93636d7284af04603d4508eae3e0c08e74f1c"
+  "operatorIntegritySha256": "b34b16e58ff55dc21c5c11f246b978a317a8e03abd8bc7582931cb066dedbeaa"
 }
