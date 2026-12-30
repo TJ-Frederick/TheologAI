@@ -35,15 +35,29 @@ type Dependencies = {
     api: CorpusControlApi;
     role: 'preview' | 'production';
     now?: () => number;
+    observe?: (event: AnalyticsRefusal) => void;
 };
 const hash = (value: unknown) => createHash('sha256').update(canonicalJson(value)).digest('hex');
+// Only locally constructed codes may cross the journal and CLI boundaries.
+class ControlRefusal extends Error {
+    constructor(readonly code: string) { super(`Corpus control capture refused: ${code}`); }
+}
+export function controlRefusalCode(error: unknown) {
+    return error instanceof ControlRefusal ? error.code : undefined;
+}
 function check(value: unknown, code: string): asserts value {
     if (!value)
-        throw new Error(`Corpus control capture refused: ${code}`);
+        throw new ControlRefusal(code);
 }
 function row(value: unknown): Row {
     check(value !== null && typeof value === 'object' && !Array.isArray(value), 'malformed_object');
     return value as Row;
+}
+export function parseControlJson(text: string): Row {
+    let parsed: unknown;
+    try { parsed = JSON.parse(text); }
+    catch { throw new ControlRefusal('invalid_json'); }
+    return row(parsed);
 }
 function array(value: unknown): unknown[] {
     check(Array.isArray(value), 'malformed_list');
@@ -84,7 +98,7 @@ class ReadOnlyApi {
         check(remaining > 0, 'duration_limit');
         let timeout: ReturnType<typeof setTimeout> | undefined;
         const expired = new Promise<never>((_, reject) => {
-            timeout = setTimeout(() => reject(new Error('bounded_request_timeout')), Math.min(remaining, CORPUS_CONTROL_LIMITS.requestMs));
+            timeout = setTimeout(() => reject(new ControlRefusal('bounded_request_timeout')), Math.min(remaining, CORPUS_CONTROL_LIMITS.requestMs));
         });
         let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
         try {
@@ -112,13 +126,13 @@ class ReadOnlyApi {
                 chunks.push(item.value);
             }
             const text = Buffer.concat(chunks).toString('utf8');
-            const parsed = row(JSON.parse(text));
+            const parsed = parseControlJson(text);
             this.observations.push({ requestSha256: hash({ path, query: query ?? null }), responseSha256: createHash('sha256').update(text).digest('hex') });
             return parsed;
         }
-        catch {
-            // Fetch/JSON errors can contain URLs, response bodies, or authentication headers.
-            throw new Error('Corpus control capture refused: bounded_request_failed');
+        catch (error) {
+            if (error instanceof ControlRefusal) throw error;
+            throw new ControlRefusal('bounded_request_failed');
         }
         finally {
             clearTimeout(timeout);
@@ -169,7 +183,7 @@ class ReadOnlyApi {
             }
             check(items.length === info.per_page, 'short_nonterminal_page');
         }
-        throw new Error('Corpus control capture refused: page_limit');
+        throw new ControlRefusal('page_limit');
     }
     /** Worker versions omit total_pages; derive it from the authoritative count. */
     async versions(path: string): Promise<Row[]> {
@@ -200,7 +214,7 @@ class ReadOnlyApi {
             }
             check(items.length === info.per_page, 'short_version_page');
         }
-        throw new Error('Corpus control capture refused: version_page_limit');
+        throw new ControlRefusal('version_page_limit');
     }
 }
 function workerD1Bindings(value: unknown): string[] {
@@ -432,30 +446,51 @@ export const CORPUS_USAGE_QUERY = `query CorpusReleaseUsage($accountTag: string!
     }
   } }
 }`;
-/** Complete observed database groups; zero observations do not establish zero actual usage. */
+type AnalyticsQuery = 'inventory' | 'aggregate' | 'history';
+type AnalyticsRefusal = { kind: 'analytics-refused'; query: AnalyticsQuery; code: string };
+
+export async function readAnalyticsGroups(query: AnalyticsQuery, request: () => Promise<unknown>,
+    observe?: (event: AnalyticsRefusal) => void) {
+    try {
+        const response = row(await request());
+        check(response.success !== false && (!Object.hasOwn(response, 'errors') || response.errors === null ||
+            (Array.isArray(response.errors) && response.errors.length === 0)), 'graphql_errors');
+        check(!Object.hasOwn(response, 'extensions'), 'graphql_extensions');
+        const accounts = array(row(row(response.data).viewer).accounts);
+        check(accounts.length === 1 && row(accounts[0]).accountTag === CORPUS_ACCOUNT_ID, 'account_usage_scope_changed');
+        const values = array(row(accounts[0])[query === 'inventory' ? 'databases' : 'd1AnalyticsAdaptiveGroups']);
+        check(values.length > 0, 'missing_analytics_groups');
+        if (query === 'aggregate') check(values.length === 1, 'unexpected_aggregate_groups');
+        if (query === 'inventory') check(values.length <= 1000, 'truncated_exclusive_usage_groups');
+        if (query === 'history') check(values.length < 1000, 'truncated_write_history');
+        const groups = values.map(row);
+        for (const group of groups) {
+            check(row(group.avg).sampleInterval === 1, 'sampled_or_unknown_account_usage');
+            const sum = row(group.sum);
+            check(count(sum.rowsWritten) && count(query === 'history' ? sum.writeQueries : sum.rowsRead), 'invalid_account_usage');
+        }
+        return {response, groups};
+    } catch (error) {
+        if (error instanceof ControlRefusal) observe?.({kind:'analytics-refused', query, code:error.code});
+        throw error;
+    }
+}
+
 export async function captureCorpusUsage(dependencies: Dependencies) {
-    return observeExclusiveUsage(new ReadOnlyApi(dependencies));
+    return observeExclusiveUsage(new ReadOnlyApi(dependencies), dependencies.observe);
 }
 /** Shared bounded transport keeps group parsing inside its complete capture budget. */
-async function observeExclusiveUsage(api: ReadOnlyApi) {
+async function observeExclusiveUsage(api: ReadOnlyApi, observe?: Dependencies['observe']) {
     const day = new Date(api.started).toISOString().slice(0, 10);
     const query = { query: CORPUS_USAGE_QUERY, variables: { accountTag: CORPUS_ACCOUNT_ID, start: day, end: day } };
-    const response = await api.request('/graphql', query);
-    check((!Object.hasOwn(response, 'errors') || response.errors === null || (Array.isArray(response.errors) && response.errors.length === 0))
-        && !Object.hasOwn(response, 'extensions'), 'graphql_partial_or_error_response');
-    const accounts = array(row(row(response.data).viewer).accounts);
-    check(accounts.length === 1 && row(accounts[0]).accountTag === CORPUS_ACCOUNT_ID, 'account_usage_scope_changed');
-    const groups = array(row(accounts[0]).databases);
-    check(groups.length <= 1000, 'truncated_exclusive_usage_groups');
+    const {response, groups} = await readAnalyticsGroups('inventory', () => api.request('/graphql', query), observe);
     const candidate = { rowsRead: 0, rowsWritten: 0 };
     const otherDatabases = { rowsRead: 0, rowsWritten: 0 };
     const ids = new Set<string>();
-    for (const value of groups) {
-        const group = row(value);
+    for (const group of groups) {
         const id = uuid(row(group.dimensions).databaseId);
         check(!ids.has(id), 'duplicate_usage_partition_database');
         ids.add(id);
-        check(row(group.avg).sampleInterval === 1, 'sampled_or_unknown_account_usage');
         const sum = row(group.sum);
         check(count(sum.rowsRead) && count(sum.rowsWritten), 'invalid_account_usage');
         const target = id === api.target.databaseId ? candidate : otherDatabases;
@@ -476,7 +511,7 @@ export async function captureUnboundCorpusControl(dependencies: Dependencies) {
     const metadata = row((await api.rest('/accounts/' + CORPUS_ACCOUNT_ID + '/d1/database/' + api.target.databaseId)).result);
     check(metadata.uuid === api.target.databaseId && metadata.name === api.target.databaseName, 'candidate_database_identity_changed');
     check(count(metadata.file_size) && metadata.file_size <= D1_CORPUS_CAPACITY_LIMIT_BYTES, 'candidate_size_unknown_or_over_budget');
-    const exclusiveUsage = await observeExclusiveUsage(api);
+    const exclusiveUsage = await observeExclusiveUsage(api, dependencies.observe);
     const after = await inventory(api, dependencies.boundPreview);
     check(hash(before) === hash(after), 'bindings_or_deployments_changed_during_capture');
     const capturedAt = new Date(api.now()).toISOString();

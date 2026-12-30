@@ -5,7 +5,7 @@ export type CorpusProofAuthorization={package:unknown;sourceCommit:string;source
 import { createHash } from 'node:crypto';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { POLICY, ACCOUNT, TARGETS } from './application-release-policy.mjs';
-import { type BoundPreview, captureUnboundCorpusControl } from './corpus-release-control.js';
+import { type BoundPreview, captureUnboundCorpusControl, parseControlJson, readAnalyticsGroups } from './corpus-release-control.js';
 import {identifyProtectedPreviewToken} from './corpus-token-identity.js';
 import { createCorpusApi } from './corpus-release-api.js';
 import { ALL_FTS, CATALOG_SQL, type ProofQuery, type ProofRow } from './corpus-source-proof.js';
@@ -52,7 +52,7 @@ export function verifyWriteHistory(history: Record<string,unknown>[], start: str
   check(groupCount < 1000 && writes === 4, 'incomplete write history');
   for (const group of history) {
     const day = row(group.dimensions).date;
-    check(typeof day === 'string' && day >= start && day <= end && !seen.has(day)
+    check(typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= start && day <= end && !seen.has(day)
       && row(group.avg).sampleInterval === 1, 'invalid or sampled write history');
     const expected = day === start ? writes : 0;
     check(row(group.sum).rowsWritten === expected && row(group.sum).writeQueries === expected, 'intervening writes');
@@ -144,9 +144,10 @@ export class CorpusProofTransport {
       check(size <= 1_250_000 && this.bytes <= 512 * 1024 * 1024, 'response bytes'); chunks.push(part.value); } }
     finally { await reader.cancel().catch(() => undefined); }
     const text = Buffer.concat(chunks).toString('utf8'); let parsed: unknown;
-    try { parsed = JSON.parse(text); }
-    catch {
+    try { parsed = path === '/graphql' ? parseControlJson(text) : JSON.parse(text); }
+    catch (error) {
       this.event({ kind: 'invalid-json', method, path, httpStatus: response.status, responseSha256: sha(text), bytes: size });
+      if (path === '/graphql') throw error;
       throw Error('Corpus transport refused: invalid JSON response');
     }
     const value = row(parsed);
@@ -170,10 +171,8 @@ export class CorpusProofTransport {
   }
   private async usage(): Promise<void> {
     const query = 'query CorpusProofUsage($account: string!, $day: Date!) { viewer { accounts(filter:{accountTag:$account}) { accountTag d1AnalyticsAdaptiveGroups(limit:2,filter:{date_geq:$day,date_leq:$day}) { sum {rowsRead rowsWritten} avg {sampleInterval} } } } }';
-    const response = await this.request('/graphql', 'POST', { query, variables: { account: ACCOUNT, day: this.day } });
-    check(!response.errors?.length, 'analytics errors'); const accounts = list(row(row(response.data).viewer).accounts);
-    check(accounts.length === 1 && accounts[0]!.accountTag === ACCOUNT, 'analytics scope');
-    const groups = list(accounts[0]!.d1AnalyticsAdaptiveGroups); check(groups.length === 1 && row(groups[0]!.avg).sampleInterval === 1, 'analytics incomplete or sampled');
+    const {groups} = await readAnalyticsGroups('aggregate',
+      () => this.request('/graphql', 'POST', { query, variables: { account: ACCOUNT, day: this.day } }), e => this.event(e));
     const sum = row(groups[0]!.sum); check(count(sum.rowsRead) && count(sum.rowsWritten), 'analytics counters');
     check(Math.max(sum.rowsWritten, this.baselineWrites + this.metering.rowsWritten, this.latestWrites) + (this.grant().diagnosticCommands - this.metering.integrityCommands) <= 80_000, 'insufficient account write headroom');
     this.latestUsage = Math.max(this.latestUsage, sum.rowsRead); this.latestWrites = Math.max(this.latestWrites, sum.rowsWritten); this.lastUsageAt = Date.now();
@@ -204,7 +203,7 @@ export class CorpusProofTransport {
     const started=Date.now();let failedAccess=false;
     const api=createCorpusApi(this.options.role,async()=>{this.grant();return this.options.token;},this.options.fetch??fetch,event=>{this.event(event);const e=event as any;if(e.kind==='corpus-control-http'&&(e.httpStatus===401||e.httpStatus===403))failedAccess=true;});
     let capture:Awaited<ReturnType<typeof captureUnboundCorpusControl>>;
-    try{capture=await captureUnboundCorpusControl({role:this.options.role,api,boundPreview:this.boundPreview});}
+    try{capture=await captureUnboundCorpusControl({role:this.options.role,api,boundPreview:this.boundPreview,observe:e=>this.event(e)});}
     catch(error){
       if(this.options.role==='preview'&&failedAccess){try{this.event({kind:'preview-token-identity',...await identifyProtectedPreviewToken(this.options.token,this.options.fetch??fetch,Math.min(started+120000,Date.now()+30000))});}catch{this.event({kind:'preview-token-identity-unavailable',sqlCalls:0,writes:0});}}
       throw error;
@@ -225,15 +224,15 @@ export class CorpusProofTransport {
         }
       } }
     }`;
-    const result = await this.request('/graphql', 'POST', { query, variables: {tag: ACCOUNT, start, end: this.day} });
-    check(!result.errors?.length, 'write history errors');
-    const accounts = list(row(row(result.data).viewer).accounts);
-    check(accounts.length === 1 && accounts[0]!.accountTag === ACCOUNT, 'write history account');
-    const groups = list(accounts[0]!.d1AnalyticsAdaptiveGroups);
+    const {groups} = await readAnalyticsGroups('history',
+      () => this.request('/graphql', 'POST', { query, variables: {tag: ACCOUNT, start, end: this.day} }), e => this.event(e));
     const databaseId = this.targets[this.options.role].databaseId;
     const history = groups.filter(group => row(group.dimensions).databaseId === databaseId);
     verifyWriteHistory(history, start, this.day, expectedWrites, groups.length);
-    this.event({kind:'verified-write-history', databaseId, start, end:this.day, history});
+    this.event({kind:'verified-write-history', databaseId, start, end:this.day, history:history.map(group => ({
+      dimensions:{databaseId, date:row(group.dimensions).date}, avg:{sampleInterval:1},
+      sum:{rowsWritten:row(group.sum).rowsWritten, writeQueries:row(group.sum).writeQueries},
+    }))});
   }
   async start(): Promise<void> {
     this.event({kind:'phase',label:'candidate-admission'});
