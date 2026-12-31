@@ -2,7 +2,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   buildD1ReadinessDiagnosticSql,
   buildD1ReadinessSql,
@@ -10,7 +10,6 @@ import {
   buildUbsSemanticStoredIntegrityPredicates,
   classicTextSectionReadinessPredicate,
   MAX_D1_READINESS_SQL_BYTES,
-  runRemoteD1ReadinessCheck,
 } from '../../../scripts/check-remote-d1-readiness.js';
 import type { BiblicalLanguageUnicodeCorrectionLedger } from '../../../scripts/biblical-language-unicode-correction.js';
 import { createUbsSemanticStorageContract } from '../../../scripts/ubs-semantics/storageContract.js';
@@ -18,108 +17,10 @@ import {
   assertUbsSemanticStoredArtifactIdentity,
   assertUbsSemanticStoredContract,
 } from '../../../scripts/ubs-semantics/storageReconstruction.js';
-import { buildHistoricalTransform8ExpectedAuthority } from '../../../scripts/historical-transform8-authority-audit.js';
-import { buildHistoricalTransform9ExpectedAuthority } from '../../../scripts/historical-transform9-authority-audit.js';
 import { CLASSIC_TEXT_LIMITS } from '../../../src/kernel/classicTextContract.js';
 
-import {loadActiveAquinasHierarchy} from '../../../scripts/active-aquinas-hierarchy.js';
-import {materializeHistoricalHierarchy} from '../../../scripts/historical-hierarchy.js';
-import {loadActiveAquinasHierarchyPublication,materializeHistoricalHierarchyPublication} from '../../../scripts/historical-hierarchy-publication.js';
-import {buildAquinasAuthorityQueryPlan} from '../../../scripts/aquinas-authority-audit.js';
 
 const generatedDbPath = process.env.THEOLOGAI_TEST_DATABASE_PATH?.trim();
-
-function remoteAuthorityExecutor(): {
-  calls: string[][];
-  execute: (_file: string, args: readonly string[], options: { stdio: 'inherit' | 'pipe' }) => string | undefined;
-  close: () => void;
-} {
-  const expected = buildHistoricalTransform8ExpectedAuthority(process.cwd());
-  const transform9 = buildHistoricalTransform9ExpectedAuthority(process.cwd());
-  const db = new Database(':memory:');
-  db.exec(`CREATE TABLE historical_document_delivery_profiles (
-      document_id TEXT, work_id TEXT, edition_id TEXT, immutable_corpus_identity TEXT,
-      section_package_identity TEXT, delivery_mode TEXT, section_count INTEGER,
-      landing_max_bytes INTEGER, browse_page_size INTEGER, cursor_version INTEGER,
-      provenance_json TEXT, rights_json TEXT
-    );
-    CREATE TABLE historical_section_identities (
-      document_id TEXT, section_key TEXT, source_ordinal INTEGER, document_section_id INTEGER
-    );
-    CREATE TABLE historical_section_aliases (
-      document_id TEXT, legacy_section_id TEXT, section_key TEXT, source_ordinal INTEGER
-    );
-    CREATE TABLE document_sections (
-      id INTEGER PRIMARY KEY, document_id TEXT, section_number TEXT, title TEXT, content TEXT, topics TEXT
-    );
-    CREATE TABLE sections_fts (title TEXT, content TEXT, topics TEXT);
-    CREATE TABLE historical_source_packs (pack_id TEXT, revision TEXT, schema_version TEXT, manifest_sha256 TEXT, source_path TEXT);
-    CREATE TABLE historical_works (work_id TEXT, title TEXT, creator_metadata_status TEXT, creators_json TEXT);
-    CREATE TABLE historical_editions (edition_id TEXT, work_id TEXT, pack_id TEXT, language TEXT, contributor_groups_json TEXT, publication TEXT, version TEXT, provenance_status TEXT, provenance_uncertainty TEXT, provenance_reviewed_at TEXT, underlying_work_rights_json TEXT, exact_artifact_rights_json TEXT, normalized_text_rights_json TEXT);
-    CREATE TABLE historical_source_artifacts (artifact_id TEXT, edition_id TEXT, role TEXT, locator TEXT, pin_kind TEXT, pin_value TEXT, sha256 TEXT, bytes INTEGER, acquired_at TEXT);
-    CREATE TABLE documents (id TEXT, title TEXT, type TEXT, date TEXT, metadata TEXT);
-    CREATE TABLE historical_edition_sections (edition_id TEXT, section_key TEXT, source_ordinal INTEGER, display_label TEXT, heading TEXT, content TEXT);
-    CREATE TABLE historical_edition_sections_fts (edition_id TEXT, section_key TEXT, heading TEXT, content TEXT);`);
-  const insertProfile = db.prepare(`INSERT INTO historical_document_delivery_profiles VALUES
-    (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-  for (const row of expected.profiles) {
-    insertProfile.run(row.documentId, row.workId, row.editionId, row.immutableCorpusIdentity,
-      row.sectionPackageIdentity, row.deliveryMode, row.sectionCount, row.landingMaxBytes,
-      row.browsePageSize, row.cursorVersion, row.provenanceJson, row.rightsJson);
-  }
-  const insertIdentity = db.prepare('INSERT INTO historical_section_identities VALUES (?, ?, ?, ?)');
-  for (const row of expected.identities) {
-    insertIdentity.run(row.documentId, row.sectionKey, row.sourceOrdinal, row.documentSectionId);
-  }
-  const insertAlias = db.prepare('INSERT INTO historical_section_aliases VALUES (?, ?, ?, ?)');
-  for (const row of expected.aliases) insertAlias.run(row.documentId, row.legacySectionId, row.sectionKey, row.sourceOrdinal);
-  const insertSection = db.prepare('INSERT INTO document_sections VALUES (?, ?, ?, ?, ?, ?)');
-  const insertFts = db.prepare('INSERT INTO sections_fts(rowid, title, content, topics) VALUES (?, ?, ?, ?)');
-  for (const row of expected.bodyFtsSample) {
-    const identity = expected.identities.find(candidate => candidate.documentId === row.documentId
-      && candidate.sectionKey === row.sectionKey && candidate.sourceOrdinal === row.sourceOrdinal)!;
-    insertSection.run(identity.documentSectionId, row.documentId, row.legacySectionId, row.title, row.content, row.topics);
-    insertFts.run(identity.documentSectionId, row.ftsTitle, row.ftsContent, row.ftsTopics);
-  }
-  const insert = (sql: string, values: readonly unknown[]) => db.prepare(sql).run(...values);
-  for (const row of transform9.packs) insert('INSERT INTO historical_source_packs VALUES (?, ?, ?, ?, ?)', [row.packId, row.revision, row.schemaVersion, row.manifestSha256, row.sourcePath]);
-  for (const row of transform9.works) insert('INSERT INTO historical_works VALUES (?, ?, ?, ?)', [row.workId, row.title, row.creatorMetadataStatus, row.creatorsJson]);
-  for (const row of transform9.editions) insert('INSERT INTO historical_editions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [row.editionId, row.workId, row.packId, row.language, row.contributorGroupsJson, row.publication, row.version, row.provenanceStatus, row.provenanceUncertainty, row.provenanceReviewedAt, row.underlyingWorkRightsJson, row.exactArtifactRightsJson, row.normalizedTextRightsJson]);
-  for (const row of transform9.artifacts) insert('INSERT INTO historical_source_artifacts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [row.artifactId, row.editionId, row.role, row.locator, row.pinKind, row.pinValue, row.sha256, row.bytes, row.acquiredAt]);
-  for (const row of transform9.documents) insert('INSERT INTO documents VALUES (?, ?, ?, ?, ?)', [row.documentId, row.title, row.type, row.date, row.metadata]);
-  for (const row of transform9.profiles) insert('INSERT INTO historical_document_delivery_profiles VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [row.documentId, row.workId, row.editionId, row.immutableCorpusIdentity, row.sectionPackageIdentity, row.deliveryMode, row.sectionCount, row.landingMaxBytes, row.browsePageSize, row.cursorVersion, row.provenanceJson, row.rightsJson]);
-  for (const row of transform9.sections) insert('INSERT INTO historical_edition_sections VALUES (?, ?, ?, ?, ?, ?)', [row.editionId, row.sectionKey, row.sourceOrdinal, row.displayLabel, row.heading, row.content]);
-  const sectionsByKey = new Map(transform9.sections.map(section => [section.editionId + '/' + section.sectionKey, section]));
-  for (const row of transform9.projections) {
-    const section = sectionsByKey.get(row.editionId + '/' + row.sectionKey)!;
-    insert('INSERT INTO historical_section_identities VALUES (?, ?, ?, ?)', [row.documentId, row.sectionKey, row.sourceOrdinal, row.documentSectionId]);
-    insert('INSERT INTO document_sections VALUES (?, ?, ?, ?, ?, ?)', [row.documentSectionId, row.documentId, row.sectionKey, section.heading, section.content, '[]']);
-    insert('INSERT INTO historical_edition_sections_fts VALUES (?, ?, ?, ?)', [row.editionId, row.sectionKey, section.heading, section.content]);
-    insert('INSERT INTO sections_fts(rowid, title, content, topics) VALUES (?, ?, ?, ?)', [row.documentSectionId, section.heading, section.content, '[]']);
-  }
-  db.exec('CREATE UNIQUE INDEX pack_key ON historical_source_packs(pack_id); CREATE UNIQUE INDEX work_key ON historical_works(work_id); CREATE UNIQUE INDEX edition_key ON historical_editions(edition_id);');
-  const hierarchy=loadActiveAquinasHierarchy({read:path=>readFileSync(join(process.cwd(),path))});
-  // Replay the real hierarchy/publication schema without replacing the serial page parser.
-  const manifest=JSON.parse(readFileSync('data/data-manifest.json','utf8'));
-  const schema=new Database(':memory:');
-  for(const migration of manifest.materializations.d1.migrations)schema.exec(readFileSync(migration.path,'utf8'));
-  for(const name of ['historical_edition_hierarchies','historical_edition_hierarchy_bodies','historical_edition_hierarchy_nodes','historical_hierarchy_publications'])db.exec((schema.prepare('SELECT sql FROM sqlite_master WHERE name=?').get(name) as {sql:string}).sql);
-  db.exec((schema.prepare("SELECT sql FROM sqlite_master WHERE name='historical_edition_hierarchy_bodies_fts'").get() as {sql:string}).sql);
-  schema.close();
-  materializeHistoricalHierarchy(db,hierarchy);
-  materializeHistoricalHierarchyPublication(db,loadActiveAquinasHierarchyPublication(hierarchy),hierarchy);
-  const calls: string[][] = [];
-  return {
-    calls,
-    execute: (_file, args, options) => {
-      calls.push([...args]);
-      if (options.stdio === 'inherit') return undefined;
-      const sql = args[args.indexOf('--command') + 1]!;
-      return JSON.stringify([{ success: true, results: db.prepare(sql).all() }]);
-    },
-    close: () => db.close(),
-  };
-}
 
 describe('remote D1 readiness query', () => {
   it('builds a read-only exact-count and index gate', () => {
@@ -306,71 +207,11 @@ describe('remote D1 readiness query', () => {
     }
   });
 
-  it('runs primary readiness, then bounded authority pages, and requests diagnostics only after failure', () => {
-    const remote = remoteAuthorityExecutor();
-    try {
-      const receipt = runRemoteD1ReadinessCheck({
-        database: 'preview', env: 'preview', wrangler: '/tmp/wrangler',
-        configPath: '/tmp/generated-candidate/wrangler.candidate.toml',
-      }, remote.execute);
-      expect(receipt).toMatchObject({
-        schemaVersion: 'theologai-remote-d1-readiness-receipt.v1',
-        database: 'preview', environment: 'preview',
-        readiness: { result: 'passed' }, authority: { result: 'passed' },
-      });
-      for (const component of [receipt.readiness, receipt.authority]) {
-        expect(component.identitySha256).toMatch(/^[a-f0-9]{64}$/);
-        expect(component.resultSha256).toMatch(/^[a-f0-9]{64}$/);
-      }
-      expect(JSON.stringify(receipt)).not.toMatch(/(?:sql|resources|diagnostic|content)/i);
-      expect(remote.calls).toHaveLength(454 + buildAquinasAuthorityQueryPlan(process.cwd()).length); // all serial source-authority pages
-      expect(remote.calls[0]).toContain('--json');
-      expect(remote.calls[0]).toContain('--env');
-      expect(remote.calls.every(call => call.includes('/tmp/generated-candidate/wrangler.candidate.toml'))).toBe(true);
-      expect(remote.calls[0].join('\n')).toContain('WHERE passed IS 1');
-      expect(remote.calls.slice(1).every(call => call.join('\n').includes('LIMIT 256') || call.join('\n').includes('LIMIT 64') || call.join('\n').includes('LIMIT 32') || call.join('\n').includes('LIMIT 8') || /LIMIT (1|4)$/.test(call[call.indexOf('--command')+1]!))).toBe(true);
-      expect(remote.calls.slice(1).every(call => call.join('\n').includes('--remote'))).toBe(true);
-    } finally {
-      remote.close();
-    }
-
-    const primaryError = new Error('primary failed');
-    const failedCalls: string[][] = [];
-    const stderr = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-    try {
-      expect(() => runRemoteD1ReadinessCheck(
-        { database: 'preview', wrangler: '/tmp/wrangler' },
-        (_file, args) => {
-          failedCalls.push([...args]);
-          if (failedCalls.length === 1) throw primaryError;
-        },
-      )).toThrow(primaryError);
-    } finally {
-      stderr.mockRestore();
-    }
-    expect(failedCalls).toHaveLength(2);
-    expect(failedCalls[1].join('\n')).toContain('WHERE passed IS NOT 1 ORDER BY check_name');
-  }, 60_000); // Includes the full local corpus replay under CI coverage instrumentation.
-
-  it('includes only the CTEs consumed by each paced batch', () => {
-    const batches: string[] = [];
-    expect(() => runRemoteD1ReadinessCheck({ database: 'candidate', pacedCandidate: true }, (_file, args) => {
-      const sql = args[args.indexOf('--command') + 1]!;
-      if (!sql.includes('FROM readiness_checks ORDER BY')) throw new Error('end of batches');
-      batches.push(sql);
-      const names = [...sql.matchAll(/^\('([a-z0-9._:-]+)', \(/gm)].map(m => m[1]!).sort();
-      return JSON.stringify([{ success: true, results: names.map(check_name => ({ check_name, passed: 1 })) }]);
-    }, () => {})).toThrow('end of batches');
-
-    for (const sql of batches) {
-      const summary = sql.includes("'usage.summary_");
-      expect(sql.includes('unicode_morphology_expected(')).toBe(sql.includes("'unicode.morphology."));
-      expect(sql.includes('book_usage_expected(')).toBe(sql.includes("'usage.books_"));
-      expect(sql.includes('form_usage_expected(')).toBe(summary || sql.includes("'usage.forms_"));
-      expect(sql.includes('form_counts_expected(')).toBe(summary);
-      expect(/\busage_expected\(/.test(sql)).toBe(summary);
-    }
-    const parity = batches.find(sql => sql.includes('source_pack_fts_backing_content_parity'))!;
+  it('detects mismatched source pack FTS rowids and contents', () => {
+    const parity = buildD1ReadinessDiagnosticSql(
+      JSON.parse(readFileSync('data/data-manifest.json', 'utf8')).expectedCounts,
+      undefined, undefined, ['historical.transform9.source_pack_fts_backing_content_parity'],
+    );
     const db = new Database(':memory:');
     try {
       db.exec(`
@@ -379,7 +220,7 @@ describe('remote D1 readiness query', () => {
         CREATE TABLE historical_edition_sections_fts AS SELECT * FROM historical_edition_sections;
       `);
       const check = db.prepare(parity);
-      expect(check.get()).toMatchObject({ passed: 1 });
+      expect(check.get()).toBeUndefined();
       db.exec('UPDATE historical_edition_sections_fts SET rowid = 2');
       expect(check.get()).toMatchObject({ passed: 0 });
       db.exec("UPDATE historical_edition_sections_fts SET rowid = 1, content = 'wrong'");
@@ -388,62 +229,6 @@ describe('remote D1 readiness query', () => {
       db.close();
     }
   });
-
-  it.skipIf(!generatedDbPath)('reads every candidate check and matches the combined readiness and authority receipts', () => {
-    const db = new Database(generatedDbPath!, { readonly: true });
-    const run = (paced: boolean) => {
-      const checks: string[] = [];
-      const pause = vi.fn();
-      let authorityPages = 0;
-      const receipt = runRemoteD1ReadinessCheck({ database: 'candidate', ...(paced && { pacedCandidate: true }) },
-        (_file, args) => {
-          const sql = args[args.indexOf('--command') + 1]!;
-          const rows = db.prepare(sql).all() as Array<{ check_name?: string }>;
-          if (rows[0]?.check_name) checks.push(...rows.map(row => row.check_name!));
-          else if (!sql.includes('AS readiness;')) authorityPages++;
-          return JSON.stringify([{ success: true, results: rows }]);
-        }, pause);
-      return { receipt, checks, pause, authorityPages };
-    };
-    try {
-      const combined = run(false);
-      const candidate = run(true);
-      expect(candidate.receipt).toEqual(combined.receipt);
-      expect(candidate.authorityPages).toBe(combined.authorityPages);
-      const inventory = buildD1ReadinessSql(JSON.parse(readFileSync('data/data-manifest.json', 'utf8')).expectedCounts);
-      const ids = [...inventory.matchAll(/^\('([a-z0-9._:-]+)', \(/gm)].map(match => match[1]);
-      expect(candidate.checks.sort()).toEqual(ids.sort());
-      expect(candidate.pause.mock.calls[0]).toEqual([12_000]);
-      expect(candidate.pause.mock.calls.at(-1)).toEqual([1_500]);
-    } finally {
-      db.close();
-    }
-  }, 60_000);
-
-  it.each(['provider failure', 'missing row', 'wrong check', 'failed predicate'])(
-    'stops paced production readiness on the first %s without issuing diagnostics', failure => {
-      const pause = vi.fn();
-      let requests = 0;
-      const run = () => runRemoteD1ReadinessCheck({ database: 'candidate', pacedCandidate: true }, (_file, args) => {
-        requests++;
-        const sql = args[args.indexOf('--command') + 1]!;
-        if (requests === 1) {
-          expect(sql).toContain("'integrity.quick_check'");
-          return JSON.stringify([{ success: true, results: [{ check_name: 'integrity.quick_check', passed: 1 }] }]);
-        }
-        expect(sql).toContain("'integrity.foreign_keys'");
-        if (failure === 'provider failure') throw new Error('provider failure');
-        const rows = failure === 'missing row' ? [] : [{
-          check_name: failure === 'wrong check' ? 'integrity.quick_check' : 'integrity.foreign_keys',
-          passed: failure === 'failed predicate' ? 0 : 1,
-        }];
-        return JSON.stringify([{ success: true, results: rows }]);
-      }, pause);
-      expect(run).toThrow(/provider failure|readiness batch|readiness check failed/);
-      expect(requests).toBe(2);
-      expect(pause.mock.calls).toEqual([[12_000], [12_000]]);
-    },
-  );
 
   it('rejects unsafe manifest identifiers', () => {
     expect(() => buildD1ReadinessSql({ 'documents; DROP TABLE documents': 17 }))

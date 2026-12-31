@@ -5,12 +5,7 @@
     "rootDir": "."
   },
   "files": [
-    "scripts/prepare-production-d1-candidate.ts",
     "scripts/check-remote-d1-readiness.ts",
-    "scripts/preview-release-reconciliation.ts",
-    "scripts/production-release-reconciliation.ts",
-    "scripts/verify-preview-worker-deployment.ts",
-    "scripts/verify-production-worker-deployment.ts",
     "scripts/replay-historical-spine-source-packs.ts",
     "scripts/release-corpus-capacity-policy.ts",
     "scripts/release-corpus-capacity.ts",
@@ -18,13 +13,8 @@
     "scripts/macula-gate1.ts",
     "scripts/verify-database.ts",
     "scripts/ccel-live-preview-canary.ts",
-    "scripts/production-rollback-rehearsal.ts",
-    "scripts/application-corpus-check.ts",
-    "scripts/norton-aquinas-live.ts",
-    "scripts/norton-aquinas-preparation.ts",
-    "scripts/operator-corpus-proof.ts",
-    "scripts/operator-proof-once.ts",
-    ".github/scripts/verify-release-operation.ts",
-    "scripts/release-acceptance.ts"
+    "scripts/release-acceptance.ts",
+    "scripts/check-release-markers.ts",
+    "scripts/prepare-preview-d1-candidate.ts"
   ]
 }

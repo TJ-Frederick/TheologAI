@@ -33,11 +33,22 @@ const predecessor = '123e4567-e89b-42d3-a456-426614174000';
 const canary = '123e4567-e89b-42d3-a456-426614174001';
 const production = '123e4567-e89b-42d3-a456-426614174002';
 const deployment = '223e4567-e89b-42d3-a456-426614174000';
-const config = readFileSync(new URL('../../../wrangler.toml', import.meta.url), 'utf8');
+const currentConfig = readFileSync(new URL('../../../wrangler.toml', import.meta.url), 'utf8');
+// This paused canary requires two isolated databases. Exercise its original
+// bindings as a fixture, and ensure it cannot run against the shared corpus.
+const config = currentConfig
+  .replace(/^database_name = .*$/m, 'database_name = "theologai-production-20260811-schema0009-a"')
+  .replace(/^database_id = .*$/m, 'database_id = "9bc79346-338b-439e-a2a5-424f4418eb21"')
+  .replace(/(\[\[env.preview.d1_databases\]\][\s\S]*?)database_name = .*$/m, '$1database_name = "theologai-preview-20260811-schema0009-a"')
+  .replace(/(\[\[env.preview.d1_databases\]\][\s\S]*?)database_id = .*$/m, '$1database_id = "74f456e2-6951-4003-bb6f-91951342bf8f"');
+it('rejects the current shared D1 for an isolated CCEL canary', () => {
+  expect(() => assertCommittedConfig(currentConfig)).toThrow(/D1/);
+});
+
 const workflow = readFileSync(new URL('../../../.github/workflows/ccel-live-preview-canary.yml', import.meta.url), 'utf8');
 const canarySource = readFileSync(new URL('../../../scripts/ccel-live-preview-canary.ts', import.meta.url), 'utf8');
 const emergencyWorkflow = readFileSync(new URL('../../../.github/workflows/restore-ccel-live-preview-canary.yml', import.meta.url), 'utf8');
-const prWorkflow = readFileSync(new URL('../../../.github/workflows/pr.yml', import.meta.url), 'utf8');
+const deployWorkflow = readFileSync(new URL('../../../.github/workflows/deploy.yml', import.meta.url), 'utf8');
 const canaryTransaction = readFileSync(new URL('../../../docs/CCEL-LIVE-PREVIEW-CANARY-TRANSACTION.md', import.meta.url), 'utf8');
 const operatorProvisioning = readFileSync(new URL('../../../docs/CCEL-OPERATOR-SECRET-PROVISIONING.md', import.meta.url), 'utf8');
 const liveBindingShapes = JSON.parse(readFileSync(
@@ -104,7 +115,7 @@ function deployments(versionId: string) {
 }
 
 describe('CCEL live preview canary transaction', () => {
-  it('holds the tracked configuration at production 000 and preview 100, then renders only ephemeral preview 111', () => {
+  it('holds the isolated canary configuration at production 000 and preview 100, then renders only ephemeral preview 111', () => {
     expect(() => assertCommittedConfig(config)).not.toThrow();
     const candidate = renderCanaryPreviewConfig(config);
     expect(candidate).toContain('THEOLOGAI_ENABLE_CCEL_LIVE_SEARCH = "true"');
@@ -494,7 +505,7 @@ describe('CCEL live preview canary transaction', () => {
     expect(emergencyWorkflow).toContain('secrets.CCEL_CANARY_ACCOUNT_WIDE_WORKERS_WRITE_ACK');
     expect(emergencyWorkflow).toContain('validate-emergency-inputs');
     expect(emergencyWorkflow).toContain('validate-restore-result');
-    for (const source of [prWorkflow, workflow, emergencyWorkflow]) {
+    for (const source of [deployWorkflow, workflow, emergencyWorkflow]) {
       expect(source).toContain('group: theologai-shared-preview-mutation');
       expect(source).toContain('cancel-in-progress: false');
       expect(source).not.toContain('theologai-shared-preview-deploy-and-audit');

@@ -1,12 +1,8 @@
-#!/usr/bin/env tsx
-/** Read-only remote D1 compatibility gate used only inside approved deploy jobs. */
-
+/** Local SQLite and Workerd integrity predicates for the exported D1 corpus. */
 import { passageCorpusExpectations } from './passage-corpus-expectations.js';
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { genesisOneOneLemmaReadinessPredicate, johnOneOneReadinessPredicate } from './data-integrity.js';
 import { computeD1CorpusIdentity, parseDataManifest, verifyD1Migrations } from './d1-corpus-identity.js';
 import { UBS_PARALLEL_PASSAGE_ARTIFACT_IDENTITY, UBS_PARALLEL_PASSAGE_PROVENANCE } from '../src/kernel/ubsParallelSource.js';
@@ -24,20 +20,9 @@ import {
   type UbsSemanticStorageAudit,
 } from './ubs-semantics/storageContract.js';
 import {
-  auditHistoricalTransform8Authority,
-  parseHistoricalTransform8D1Page,
-  type HistoricalTransform8AuthorityAuditResult,
-} from './historical-transform8-authority-audit.js';
-import {
-  auditHistoricalTransform9Authority,
-  parseHistoricalTransform9D1Page,
-  type HistoricalTransform9AuthorityAuditResult,
-} from './historical-transform9-authority-audit.js';
-import {
   AQUINAS_HIERARCHY_EXPECTED,
 } from './historical-hierarchy.js';
 import { REVIEWED_SOURCE_PACK_RELEASE } from './historical-source-packs.js';
-import { auditAquinasAuthority, buildAquinasAuthorityQueryPlan, type AquinasAuthorityAuditResult } from './aquinas-authority-audit.js';
 import { TRANSFORM12_STORAGE_CONTRACT } from './transform12-candidate-c-storage.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -130,44 +115,6 @@ interface D1ReadinessQueryContract {
 export function classicTextSectionReadinessPredicate(): string {
   return `(SELECT COUNT(*) FROM document_sections WHERE typeof(id) != 'integer' OR id < 0 OR id > ${Number.MAX_SAFE_INTEGER} OR typeof(document_id) != 'text' OR length(document_id) NOT BETWEEN 1 AND ${CLASSIC_TEXT_LIMITS.documentIdCharacters} OR document_id NOT GLOB '[A-Za-z0-9]*' OR document_id GLOB '*[^A-Za-z0-9._-]*' OR document_id IN ('.','..') OR typeof(section_number) != 'text' OR length(section_number) NOT BETWEEN 1 AND ${CLASSIC_TEXT_LIMITS.sectionNumberCharacters} OR section_number NOT GLOB '[A-Za-z0-9]*' OR section_number GLOB '*[^A-Za-z0-9._:-]*' OR section_number IN ('.','..') OR length('theologai://documents/' || document_id || '#section-' || section_number) > ${CLASSIC_TEXT_LIMITS.resourceUriCharacters} OR typeof(title) != 'text' OR length(title) > ${CLASSIC_TEXT_LIMITS.sectionTitleCharacters} OR typeof(content) != 'text' OR CASE WHEN topics IS NULL OR topics = '' THEN 0 WHEN typeof(topics) != 'text' THEN 1 WHEN json_valid(topics) != 1 THEN 1 WHEN json_type(topics) != 'array' THEN 1 WHEN EXISTS (SELECT 1 FROM json_each(topics) WHERE type != 'text') THEN 1 ELSE 0 END) = 0`;
 }
-
-interface RemoteD1ReadinessOptions {
-  database: string;
-  env?: string;
-  wrangler?: string;
-  cwd?: string;
-  /**
-   * Candidate preparation supplies a generated, candidate-only config here.
-   * The public CLI intentionally has no --config option; checked-in release
-   * workflows continue to use their reviewed configuration.
-   */
-  configPath?: string;
-  pacedCandidate?: true;
-}
-
-interface ReadinessReceiptComponent {
-  identitySha256: string;
-  result: 'passed';
-  resultSha256: string;
-}
-
-/**
- * Minimal, publishable result of a successful remote gate. It deliberately
- * excludes SQL, Wrangler JSON, diagnostics, request metadata, and source text.
- */
-export interface RemoteD1ReadinessReceipt {
-  schemaVersion: 'theologai-remote-d1-readiness-receipt.v1';
-  database: string;
-  environment: string | null;
-  readiness: ReadinessReceiptComponent;
-  authority: ReadinessReceiptComponent;
-}
-
-type ReadinessCommandExecutor = (
-  file: string,
-  args: readonly string[],
-  options: { cwd: string; stdio: 'inherit' | 'pipe'; encoding?: 'utf8' },
-) => unknown;
 
 function sqlLiteral(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
@@ -671,169 +618,4 @@ function assertD1ReadinessSqlByteBound(kind: 'primary' | 'diagnostic', sql: stri
     throw new Error(`D1 readiness ${kind} SQL exceeds ${MAX_D1_READINESS_SQL_BYTES} bytes: ${bytes}`);
   }
   return sql;
-}
-
-function parseArguments(argv: string[]): { database: string; env?: string; output?: string; printOnly: boolean } {
-  let database: string | undefined;
-  let env: string | undefined;
-  let output: string | undefined;
-  let printOnly = false;
-  for (let index = 0; index < argv.length; index++) {
-    const argument = argv[index];
-    if (argument === '--database') database = argv[++index];
-    else if (argument === '--env') env = argv[++index];
-    else if (argument === '--output') output = argv[++index];
-    else if (argument === '--print') printOnly = true;
-    else throw new Error(`Unknown argument: ${argument}`);
-  }
-  if (!database || database.startsWith('--')) throw new Error('--database is required');
-  if (env?.startsWith('--')) throw new Error('--env requires a value');
-  if (output?.startsWith('--')) throw new Error('--output requires a path');
-  if (printOnly && output) throw new Error('--print and --output cannot be combined');
-  return { database, env, output, printOnly };
-}
-
-function sha256(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
-}
-
-function receiptComponent(identity: unknown): ReadinessReceiptComponent {
-  const identitySha256 = sha256(JSON.stringify(identity));
-  const result = 'passed' as const;
-  return { identitySha256, result, resultSha256: sha256(JSON.stringify({ identitySha256, result })) };
-}
-
-export function createRemoteD1ReadinessReceipt(input: {
-  database: string;
-  env?: string;
-  transform8: HistoricalTransform8AuthorityAuditResult;
-  transform9: HistoricalTransform9AuthorityAuditResult;
-  aquinas: AquinasAuthorityAuditResult;
-}): RemoteD1ReadinessReceipt {
-  return {
-    schemaVersion: 'theologai-remote-d1-readiness-receipt.v1',
-    database: input.database,
-    environment: input.env ?? null,
-    readiness: receiptComponent({
-      kind: 'd1-readiness.v1', schemaVersion: MANIFEST.schemaVersion,
-      corpusIdentity: D1_CORPUS_IDENTITY,
-      checkCount: buildD1ReadinessQueryContract(MANIFEST.expectedCounts).checks.length,
-    }),
-    authority: receiptComponent({
-      kind: 'historical-source-authority.v2',
-      transform8: {
-        attestationSha256: input.transform8.attestationSha256,
-        profilesSha256: input.transform8.profilesSha256,
-        identitiesSha256: input.transform8.identitiesSha256,
-        aliasesSha256: input.transform8.aliasesSha256,
-        bodyFtsSampleSha256: input.transform8.bodyFtsSampleSha256,
-      },
-      transform9: input.transform9.hashes,
-      aquinas: input.aquinas,
-    }),
-  };
-}
-
-function writeReadinessReceipt(path: string, receipt: RemoteD1ReadinessReceipt): void {
-  writeFileSync(path, `${JSON.stringify(receipt, null, 2)}\n`, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
-}
-
-// Schema-column probes only inspect table metadata. Keep scans and integrity checks
-// in separate D1 requests so one expensive predicate cannot exhaust another's CPU.
-function runCandidateReadinessBatches(read: (sql: string) => unknown): void {
-  const contract = buildD1ReadinessQueryContract(MANIFEST.expectedCounts);
-  let offset = 0;
-  while (offset < contract.checks.length) {
-    const start = offset++;
-    while (offset < contract.checks.length && offset - start < 16
-      && contract.checks[start]!.id.startsWith('schema.columns.')
-      && contract.checks[offset]!.id.startsWith('schema.columns.')) offset++;
-    const checks = contract.checks.slice(start, offset);
-    const sql = assertD1ReadinessSqlByteBound('primary', [
-      buildD1ReadinessChecksCte({ ...contract, checks }),
-      'SELECT check_name, passed FROM readiness_checks ORDER BY check_name;',
-    ].join('\n'));
-    const expected = checks.map(check => check.id).sort();
-    const page = parseHistoricalTransform8D1Page(String(read(sql)));
-    if (page.rows.length !== expected.length) throw new Error(`Incomplete readiness batch at ${checks[0]!.id}`);
-    for (const [index, result] of page.rows.entries()) {
-      const row = result as { check_name?: unknown; passed?: unknown } | null;
-      if (row?.check_name !== expected[index] || row?.passed !== 1) {
-        throw new Error(`D1 readiness check failed: ${expected[index]}`);
-      }
-    }
-  }
-}
-
-export function runRemoteD1ReadinessCheck(
-  options: RemoteD1ReadinessOptions,
-  execute: ReadinessCommandExecutor = execFileSync,
-  pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); },
-): RemoteD1ReadinessReceipt {
-  const wrangler = options.wrangler ?? join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
-  const cwd = options.cwd ?? ROOT;
-  // The final seed file rebuilds full-text indexes on this same D1.
-  let nextDelayMs = 12_000;
-  const executeSql = (sql: string, capture = false, delayAfterMs = 1_500): unknown => {
-    if (options.pacedCandidate) {
-      pause(nextDelayMs);
-      nextDelayMs = delayAfterMs;
-    }
-    const args = [wrangler, 'd1', 'execute', options.database, '--remote', '--command', sql, '--json'];
-    if (options.env) args.push('--env', options.env);
-    if (options.configPath) args.push('--config', options.configPath);
-    return execute(process.execPath, args, capture ? { cwd, stdio: 'pipe', encoding: 'utf8' } : { cwd, stdio: 'inherit' });
-  };
-
-  try {
-    if (options.pacedCandidate) runCandidateReadinessBatches(sql => executeSql(sql, true, 12_000));
-    else executeSql(buildD1ReadinessSql(MANIFEST.expectedCounts));
-    const audit = auditHistoricalTransform8Authority(ROOT, sql => {
-      const result = executeSql(sql, true);
-      return parseHistoricalTransform8D1Page(
-        typeof result === 'string' ? result : Buffer.isBuffer(result) ? result.toString('utf8') : String(result),
-      );
-    });
-    process.stderr.write(`Transform-8 D1 authority audit passed (${audit.pages.profiles}/${audit.pages.identities}/${audit.pages.aliases} pages).\n`);
-    const transform9Audit = auditHistoricalTransform9Authority(ROOT, sql => {
-      const result = executeSql(sql, true);
-      return parseHistoricalTransform9D1Page(
-        typeof result === 'string' ? result : Buffer.isBuffer(result) ? result.toString('utf8') : String(result),
-      );
-    });
-    process.stderr.write(`Transform-9 D1 authority audit passed (${transform9Audit.pages.packs}/${transform9Audit.pages.works}/${transform9Audit.pages.editions}/${transform9Audit.pages.artifacts}/${transform9Audit.pages.documents}/${transform9Audit.pages.profiles}/${transform9Audit.pages.sections}/${transform9Audit.pages.projections} pages).\n`);
-    const aquinasPlan = buildAquinasAuthorityQueryPlan(ROOT);
-    const aquinas = auditAquinasAuthority(sql => {
-      const result = executeSql(sql, true);
-      return parseHistoricalTransform8D1Page(typeof result === 'string' ? result : Buffer.isBuffer(result) ? result.toString('utf8') : String(result));
-    }, aquinasPlan);
-    return createRemoteD1ReadinessReceipt({
-      database: options.database, env: options.env, transform8: audit, transform9: transform9Audit, aquinas,
-    });
-  } catch (primaryError) {
-    if (options.pacedCandidate) throw primaryError;
-    process.stderr.write('Primary D1 readiness gate failed; requesting failed-check diagnostics.\n');
-    try {
-      executeSql(buildD1ReadinessDiagnosticSql(MANIFEST.expectedCounts));
-    } catch {
-      process.stderr.write('D1 readiness diagnostics could not be retrieved.\n');
-    }
-    throw primaryError;
-  }
-}
-
-function main(): void {
-  const { database, env, output, printOnly } = parseArguments(process.argv.slice(2));
-  const sql = buildD1ReadinessSql(MANIFEST.expectedCounts);
-  if (printOnly) {
-    process.stdout.write(`${sql}\n`);
-    return;
-  }
-
-  const receipt = runRemoteD1ReadinessCheck({ database, env });
-  if (output) writeReadinessReceipt(output, receipt);
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main();
 }

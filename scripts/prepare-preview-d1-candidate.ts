@@ -12,7 +12,6 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { POLICY } from './application-release-policy.mjs';
 import { parse as parseToml } from 'smol-toml';
 import {
   applyPreviewD1Seed,
@@ -193,45 +192,23 @@ export function parseUniqueD1Inventory(
   return matches[0]!;
 }
 
-export function assertUnreservedCandidate(options: {candidateD1Name: string; candidateD1Id: string}): void {
-  const {targets, predecessors} = POLICY.serving();
-  for (const db of [...Object.values(targets), ...Object.values(predecessors)]) {
-    if (db.databaseId === options.candidateD1Id || db.databaseName === options.candidateD1Name) {
-      throw new Error('Refusing import into a release or rollback database');
+// Check both configured targets before any remote call. The pristine-schema
+// check below also protects every populated database, including rollback.
+export function assertUnreservedCandidate(
+  options: {candidateD1Name: string; candidateD1Id: string}, root = ROOT,
+): void {
+  const config = parseToml(readFileSync(join(root, 'wrangler.toml'), 'utf8')) as {
+    d1_databases?: unknown; env?: {preview?: {d1_databases?: unknown}};
+  };
+  for (const databases of [config.d1_databases, config.env?.preview?.d1_databases]) {
+    const db = Array.isArray(databases) && databases.length === 1 && databases[0];
+    if (db?.binding !== CANDIDATE_BINDING || typeof db.database_name !== 'string'
+        || !db.database_name || typeof db.database_id !== 'string' || !isCanonicalUuid(db.database_id)) {
+      throw new Error('Expected one canonical D1 binding for production and preview');
     }
-  }
-}
-
-function assertCandidateIsNotCheckedInPreview(root: string, options: PreviewD1CandidatePreparationOptions): void {
-  const configPath = join(root, 'wrangler.toml');
-  let parsed: unknown;
-  try {
-    parsed = parseToml(readFileSync(configPath, 'utf8')) as unknown;
-  } catch (error) {
-    throw new Error(`Unable to inspect checked-in preview binding: ${formatWranglerCommandFailure(error)}`);
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Checked-in Wrangler config must be an object');
-  }
-  const rootConfig = parsed as Record<string, unknown>;
-  const env = rootConfig.env;
-  if (!env || typeof env !== 'object' || Array.isArray(env)) throw new Error('Checked-in Wrangler config lacks env.preview');
-  const preview = (env as Record<string, unknown>).preview;
-  if (!preview || typeof preview !== 'object' || Array.isArray(preview)) throw new Error('Checked-in Wrangler config lacks env.preview');
-  const databases = (preview as Record<string, unknown>).d1_databases;
-  if (!Array.isArray(databases) || databases.length !== 1) {
-    throw new Error('Checked-in Wrangler config must expose exactly one preview D1 binding');
-  }
-  const database = databases[0];
-  if (!database || typeof database !== 'object' || Array.isArray(database)) throw new Error('Checked-in preview D1 binding is invalid');
-  const binding = database as Record<string, unknown>;
-  if (binding.binding !== CANDIDATE_BINDING || typeof binding.database_name !== 'string'
-    || typeof binding.database_id !== 'string' || !isCanonicalUuid(binding.database_id)) {
-    throw new Error('Checked-in preview D1 binding is not canonical');
-  }
-  if (binding.database_name === options.candidateD1Name
-    || binding.database_id === options.candidateD1Id) {
-    throw new Error('Candidate must not equal the checked-in preview D1 binding');
+    if (db.database_name === options.candidateD1Name || db.database_id === options.candidateD1Id) {
+      throw new Error('Refusing import into a configured database');
+    }
   }
 }
 
@@ -448,8 +425,7 @@ export function preparePreviewD1Candidate(
   const loadManifest = dependencies.loadManifest ?? loadAndVerifyD1SeedManifest;
   let manifest: SeedManifest;
   try {
-    assertCandidateIsNotCheckedInPreview(root, options);
-    assertUnreservedCandidate(options);
+    assertUnreservedCandidate(options, root);
     manifest = loadManifest(root, seedRoot);
   } catch (error) {
     throw preSqlFailure('local candidate/manifest validation', error);
