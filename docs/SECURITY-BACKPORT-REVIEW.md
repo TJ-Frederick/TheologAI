@@ -108,7 +108,7 @@ FTS-only route is retired. Its existing protected stage now accepts the complete
 operator proof before the ordinary preview deployment and live tests. The same
 receipt consumer is wired behind the existing production gate so this exact tree
 can later be released without another source change. This does not dispatch or
-approve production. See [the bounded handoff](OPERATOR-CORPUS-PROOF.md).
+approve production. See [the bounded handoff](https://github.com/TJ-Frederick/TheologAI/blob/445b06f350ae683c3befc924eb3ac278e1342814/docs/OPERATOR-CORPUS-PROOF.md).
 
 SEC-06 stays paused, permissions are unchanged, and production remains unapproved.
 

@@ -400,8 +400,6 @@ describe('migration-free historical section-key plan', () => {
     const lineage = action.runs.steps.find(step => step.name === 'Verify historical section-key lineage')!;
     expect(lineage.env?.PREVIOUS_MAIN_SHA).toBe('${{ steps.context.outputs.baseline }}');
     expect(lineage.run).toContain('git show "$PREVIOUS_MAIN_SHA:data/historical-section-key-plan.json"');
-    const validationWorkflow = readFileSync('.github/workflows/validate.yml', 'utf8');
-    expect(validationWorkflow).toContain('data-lineage-before: ${{ inputs.data-lineage-before }}');
     expect(prWorkflow).toContain('fetch-depth: 0');
     expect(prWorkflow).toContain('ref: ${{ github.sha }}');
   });

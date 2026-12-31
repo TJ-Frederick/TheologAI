@@ -1,5 +1,4 @@
 /** Source-bound prebuilt Worker handoff. Never imports or executes the bundle. */
-import { readReleaseConfiguration } from './release-promotion.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -49,18 +48,6 @@ export function verifyManifest(root, directory, target, expectedHash) {
   if (JSON.stringify(Object.keys(manifest).sort()) !== JSON.stringify([...Object.keys(expected), 'files'].sort())) {
     throw new Error('Unexpected release manifest fields');
   }
-  // GitHub gives the preview and merged commits different IDs even when their trees match.
-  // The protected handoff separately verifies both commits belong to the same merged PR.
-  if (target !== 'coordinator' && manifest.sourceCommit !== expected.sourceCommit) {
-    let producerTree;
-    if (/^[0-9a-f]{40}$/.test(manifest.sourceCommit)) {
-      try { producerTree = git(root, manifest.sourceCommit + '^{tree}'); } catch { /* Unknown producer. */ }
-    }
-    if (producerTree !== expected.sourceTree) {
-      throw new Error('Release artifact sourceCommit mismatch');
-    }
-    expected.sourceCommit = manifest.sourceCommit;
-  }
   for (const [key, value] of Object.entries(expected)) {
     if (manifest[key] !== value) throw new Error(`Release artifact ${key} mismatch`);
   }
@@ -90,13 +77,13 @@ export async function renderDeploymentConfig(root, directory, target, expectedHa
   delete selected.env;
   delete selected.$schema;
   if (target !== 'coordinator') {
-    const candidate = readReleaseConfiguration(root).targets[target];
-    if (selected.d1_databases?.length !== 1 || selected.d1_databases[0].binding !== 'THEOLOGAI_DB') {
-      throw new Error('Release requires exactly one THEOLOGAI_DB binding');
+    const [db] = selected.d1_databases ?? [];
+    if (selected.d1_databases?.length !== 1 || db.binding !== 'THEOLOGAI_DB' || !db.database_id || !db.database_name ||
+        db.database_id !== source.d1_databases?.[0]?.database_id || db.database_name !== source.d1_databases?.[0]?.database_name ||
+        db.database_id !== source.env?.preview?.d1_databases?.[0]?.database_id ||
+        db.database_name !== source.env?.preview?.d1_databases?.[0]?.database_name) {
+      throw new Error('Preview and production must both select the same THEOLOGAI_DB');
     }
-    selected.d1_databases[0] = {
-      ...selected.d1_databases[0], database_name: candidate.databaseName, database_id: candidate.databaseId,
-    };
   }
   selected.main = resolve(directory, entry);
   selected.no_bundle = true;

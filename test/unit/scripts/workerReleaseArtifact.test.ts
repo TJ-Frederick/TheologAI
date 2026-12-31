@@ -1,3 +1,4 @@
+import { parse } from 'smol-toml';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -21,13 +22,13 @@ describe('source-bound prebuilt Worker handoff', () => {
   it.each(['production', 'preview'] as const)('renders an upload-only config selecting the reviewed %s candidate', async role => {
     const { directory, digest } = fixture();
     const output = join(directory, 'upload.json');
-    const target = JSON.parse(readFileSync(join(root, 'release/serving.json'), 'utf8')).targets[role];
+    const [target] = parse(readFileSync(join(root, 'wrangler.toml'), 'utf8')).d1_databases as Array<Record<string, string>>;
     await renderDeploymentConfig(root, directory, role, digest, output);
     const config = JSON.parse(readFileSync(output, 'utf8'));
     expect(config).toMatchObject({
       name: role === 'production' ? 'theologai' : 'theologai-preview',
       main: join(directory, 'worker.js'), no_bundle: true, find_additional_modules: false,
-      d1_databases: [{ binding: 'THEOLOGAI_DB', database_id: target.databaseId, database_name: target.databaseName }],
+      d1_databases: [{ binding: 'THEOLOGAI_DB', database_id: target!.database_id, database_name: target!.database_name }],
     });
     expect(config.env).toBeUndefined();
     expect(config.build).toBeUndefined();

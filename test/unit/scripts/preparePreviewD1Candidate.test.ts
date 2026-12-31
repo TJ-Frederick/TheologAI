@@ -1,3 +1,4 @@
+import {parse as parseToml} from 'smol-toml';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,9 +31,13 @@ const candidate: PreviewD1CandidatePreparationOptions = {
 };
 
 it('rejects a serving corpus by name or UUID before import', () => {
-  const {targets} = JSON.parse(readFileSync(join(ROOT, 'release/serving.json'), 'utf8'));
-  expect(() => assertUnreservedCandidate({...candidate, candidateD1Name:targets.production.databaseName})).toThrow('release or rollback');
-  expect(() => assertUnreservedCandidate({...candidate, candidateD1Id:targets.production.databaseId})).toThrow('release or rollback');
+  const config = parseToml(readFileSync(join(ROOT, 'wrangler.toml'), 'utf8')) as unknown as {
+    d1_databases: Record<string,string>[]; env: {preview: {d1_databases: Record<string,string>[]}};
+  };
+  for (const db of [...config.d1_databases, ...config.env.preview.d1_databases]) {
+    expect(() => assertUnreservedCandidate({...candidate, candidateD1Name:db.database_name})).toThrow('configured database');
+    expect(() => assertUnreservedCandidate({...candidate, candidateD1Id:db.database_id})).toThrow('configured database');
+  }
 });
 
 const PRISTINE_RESULT = JSON.stringify([{ success: true, results: [] }]);
