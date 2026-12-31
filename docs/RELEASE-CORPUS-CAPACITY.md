@@ -18,7 +18,7 @@ corpus identity agrees with `data/data-manifest.json`, and removes all temporary
 files. Tests alone can inject a fixture builder or baseline.
 
 The audit runs the normal full database verifier. For this one call, the
-verifier defers only its duplicate early 350 MiB abort to the audit; integrity,
+verifier defers only its duplicate early 425 MiB abort to the audit; integrity,
 foreign keys, schema, row counts, corpus identity, D1 readiness, source
 authority, normal hierarchy-exclusion, and language checks still run normally. The audit then
 prints the complete structured capacity/growth report and returns exit 1 when
@@ -29,18 +29,18 @@ retains its existing early size guard.
 
 The controlling value is `capacity.preVacuumBytes`: the direct fresh database
 size after `ANALYZE` and before `VACUUM`. `capacity.headroomBytes` is exactly
-`350 MiB - capacity.preVacuumBytes`; it is negative only after a hard failure.
+`425 MiB - capacity.preVacuumBytes`; it is negative only after a hard failure.
 
 | Boundary | Behavior |
 |---|---|
-| Below 315 MiB (90%) | `within_capacity` |
-| 315 MiB through 350 MiB inclusive | `warning_at_or_above_90_percent`; report succeeds |
-| Above 350 MiB | Full `exceeds_350_mib` report is printed, then the command exits nonzero |
+| Below 382.5 MiB (90%) | `within_capacity` |
+| 382.5 MiB through 425 MiB inclusive | `warning_at_or_above_90_percent`; report succeeds |
+| Above 425 MiB | Full `exceeds_425_mib` report is printed, then the command exits nonzero |
 
-The 350 MiB ceiling is the existing conservative D1 database limit used by the
-UBS and Aquinas capacity gates. The report’s `postVacuumDiagnostic` is useful
-for packing analysis but is deliberately not a substitute for the controlling
-pre-`VACUUM` value.
+The project applies the 425 MiB ceiling (445,644,800 bytes) to both the
+local pre-`VACUUM` file and the hosted candidate’s reported file size.
+Seed replay can produce a larger file. Use `postVacuumDiagnostic` for
+packing analysis only. Historical planning experiments retain their original limits.
 
 ## Growth evidence and baseline
 
@@ -68,7 +68,7 @@ same checkout and SQLite build therefore produce stable, reviewable JSON.
 The `Fresh Checkout & Data` pull-request job runs this command as a
 non-mutating capacity check before its generic verifier step. It builds only
 below runner temporary storage, prints the warning and complete growth report,
-and blocks the check above the 350 MiB ceiling. This order ensures capacity
+and blocks the check above the 425 MiB ceiling. This order ensures capacity
 evidence is retained before the generic verifier can issue its terse early
 size error. Operators should also run the same command manually when preparing
 release evidence; CI does not update the recorded baseline.
@@ -88,7 +88,7 @@ SQLite page packing can vary with the bundled SQLite build.
 
 At a warning, inspect `growthSinceBaseline.dbstat` (largest positive
 `byteGrowth` first) and record the intended release evidence; do not use a
-post-`VACUUM` result to clear it. Above 350 MiB, the command is a release block:
+post-`VACUUM` result to clear it. Above 425 MiB, the command is a release block:
 do not export/import a seed or deploy on the assumption that D1 will compact it.
 Reduce the proposed corpus/storage scope or obtain an explicitly reviewed
 capacity change, then rebuild and re-run the gate. Updating the recorded

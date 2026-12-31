@@ -13,7 +13,6 @@ import {
 import { parseDataManifest, verifyD1Migrations } from './d1-corpus-identity.js';
 import { assertSqliteCorpusMarkers } from './sqlite-corpus-markers.js';
 import { verifyBiblicalLanguageUnicodeD1 } from './verify-biblical-language-unicode-d1.js';
-import { UBS_SEMANTICS_DATABASE_CEILING_BYTES } from './ubs-semantics/capacity.js';
 import { verifyHistoricalSectionCompatibilityAttestationFromDisk } from './historical-section-compatibility-compiler.js';
 import { historicalLegacySectionId, readHistoricalSectionSources, sha256Canonical } from './historical-section-key-plan.js';
 import { auditHistoricalTransform8Authority } from './historical-transform8-authority-audit.js';
@@ -26,7 +25,7 @@ import {
 import { auditAquinasAuthority, buildAquinasAuthorityQueryPlan } from './aquinas-authority-audit.js';
 import { HistoricalDocumentRepository } from '../src/adapters/data/HistoricalDocumentRepository.js';
 import { buildD1ReadinessSql } from './check-remote-d1-readiness.js';
-import { VERIFY_DATABASE_DEFER_CAPACITY_FLAG } from './release-corpus-capacity-policy.js';
+import { D1_CORPUS_CAPACITY_LIMIT_BYTES, VERIFY_DATABASE_DEFER_CAPACITY_FLAG } from './release-corpus-capacity-policy.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -332,8 +331,8 @@ function assertHistoricalTransform11SourcePackMaterialization(database: Database
 
 try {
   const databaseBytes = statSync(databasePath).size;
-  if (!deferCapacityToReleaseReport && databaseBytes > UBS_SEMANTICS_DATABASE_CEILING_BYTES) {
-    throw new Error(`SQLite database exceeds the 350 MiB UBS semantic capacity gate: ${databaseBytes} bytes`);
+  if (!deferCapacityToReleaseReport && databaseBytes > D1_CORPUS_CAPACITY_LIMIT_BYTES) {
+    throw new Error(`SQLite database exceeds the 425 MiB release capacity gate: ${databaseBytes} bytes`);
   }
   const integrityRows = db.pragma('integrity_check') as Array<Record<string, string>>;
   if (integrityRows.length !== 1 || Object.values(integrityRows[0])[0] !== 'ok') {

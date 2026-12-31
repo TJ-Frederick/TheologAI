@@ -120,10 +120,10 @@ export interface MorphologyUnicodeReadinessContract {
 interface D1ReadinessCheck {
   id: string;
   predicate: string;
+  ctes?: string[];
 }
 
 interface D1ReadinessQueryContract {
-  ctes: string[];
   checks: D1ReadinessCheck[];
 }
 
@@ -412,8 +412,9 @@ function buildD1ReadinessQueryContract(
       predicate: `(SELECT COUNT(*) FROM historical_edition_sections es JOIN historical_editions e ON e.edition_id = es.edition_id JOIN historical_document_delivery_profiles p ON p.edition_id = es.edition_id JOIN historical_section_identities i ON i.document_id = p.document_id AND i.section_key = es.section_key AND i.source_ordinal = es.source_ordinal JOIN document_sections ds ON ds.id = i.document_section_id AND ds.document_id = p.document_id WHERE e.pack_id IN (${release.packIds.map(sqlLiteral).join(', ')}) AND ds.content = es.content AND ds.title = es.heading AND ds.section_number = es.section_key) = ${release.counts.sections}`,
     },
     {
+      // Migration 0009 maps external content by rowid. Avoid scanning the FTS table per section.
       id: 'historical.transform9.source_pack_fts_backing_content_parity',
-      predicate: `(SELECT COUNT(*) FROM historical_edition_sections_fts) = (SELECT COUNT(*) FROM historical_edition_sections) AND (SELECT COUNT(*) FROM historical_edition_sections s WHERE NOT EXISTS (SELECT 1 FROM historical_edition_sections_fts f WHERE f.edition_id = s.edition_id AND f.section_key = s.section_key AND f.heading IS s.heading AND f.content IS s.content)) = 0`,
+      predicate: `(SELECT COUNT(*) FROM historical_edition_sections_fts) = (SELECT COUNT(*) FROM historical_edition_sections) AND (SELECT COUNT(*) FROM historical_edition_sections s WHERE NOT EXISTS (SELECT 1 FROM historical_edition_sections_fts f WHERE f.rowid = s.rowid AND f.edition_id = s.edition_id AND f.section_key = s.section_key AND f.heading IS s.heading AND f.content IS s.content)) = 0`,
     },
     {
       id: 'historical.transform9.source_pack_authority',
@@ -524,28 +525,31 @@ function buildD1ReadinessQueryContract(
     ];
   });
   const morphologyUnicodeContract = buildMorphologyUnicodeReadinessContract(UNICODE_CORRECTION.morphology);
-  const usageFoundationCtes = `usage_expected(strongs_key,token_count,verse_count,book_count) AS (
+  const usage = `usage_expected(strongs_key,token_count,verse_count,book_count) AS (
     SELECT strongs_number, COUNT(*), COUNT(DISTINCT printf('%d:%d:%d', book_order, chapter, verse)), COUNT(DISTINCT book_order)
     FROM morphology WHERE strongs_number IS NOT NULL AND strongs_number != '' GROUP BY strongs_number
-  ), book_usage_expected(strongs_key,book,book_order,token_count,verse_count) AS (
+  )`;
+  const bookUsage = `book_usage_expected(strongs_key,book,book_order,token_count,verse_count) AS (
     SELECT strongs_number, book, book_order, COUNT(*), COUNT(DISTINCT printf('%d:%d:%d', book_order, chapter, verse))
     FROM morphology WHERE strongs_number IS NOT NULL AND strongs_number != '' GROUP BY strongs_number, book, book_order
-  ), form_usage_expected(strongs_key,form_text,token_count,verse_count,first_key) AS (
+  )`;
+  const formUsage = `form_usage_expected(strongs_key,form_text,token_count,verse_count,first_key) AS (
     SELECT strongs_number, word_text, COUNT(*), COUNT(DISTINCT printf('%d:%d:%d', book_order, chapter, verse)),
            MIN(printf('%02d:%05d:%05d:%05d', book_order, chapter, verse, position))
     FROM morphology WHERE strongs_number IS NOT NULL AND strongs_number != '' GROUP BY strongs_number, word_text
-  ), form_counts_expected(strongs_key,form_count) AS (
+  )`;
+  const formCounts = `form_counts_expected(strongs_key,form_count) AS (
     SELECT strongs_key, COUNT(*) FROM form_usage_expected GROUP BY strongs_key
   )`;
   const usageFoundationChecks: D1ReadinessCheck[] = [
     { id: 'usage.book_order_range', predicate: `(SELECT COUNT(*) FROM morphology WHERE book_order NOT BETWEEN 1 AND 66) = 0` },
     { id: 'usage.book_order_canonical', predicate: `(SELECT COUNT(*) FROM morphology WHERE book_order != ${CANONICAL_BOOK_ORDER_SQL}) = 0` },
-    { id: 'usage.summary_missing', predicate: `(SELECT COUNT(*) FROM (SELECT expected.strongs_key, expected.token_count, expected.verse_count, expected.book_count, forms.form_count FROM usage_expected expected JOIN form_counts_expected forms USING (strongs_key) EXCEPT SELECT strongs_key, token_count, verse_count, book_count, form_count FROM strongs_usage_stats)) = 0` },
-    { id: 'usage.summary_extra', predicate: `(SELECT COUNT(*) FROM (SELECT strongs_key, token_count, verse_count, book_count, form_count FROM strongs_usage_stats EXCEPT SELECT expected.strongs_key, expected.token_count, expected.verse_count, expected.book_count, forms.form_count FROM usage_expected expected JOIN form_counts_expected forms USING (strongs_key))) = 0` },
-    { id: 'usage.books_missing', predicate: `(SELECT COUNT(*) FROM (SELECT * FROM book_usage_expected EXCEPT SELECT strongs_key, book, book_order, token_count, verse_count FROM strongs_book_stats)) = 0` },
-    { id: 'usage.books_extra', predicate: `(SELECT COUNT(*) FROM (SELECT strongs_key, book, book_order, token_count, verse_count FROM strongs_book_stats EXCEPT SELECT * FROM book_usage_expected)) = 0` },
-    { id: 'usage.forms_missing', predicate: `(SELECT COUNT(*) FROM (SELECT strongs_key, form_text, token_count, verse_count, first_key FROM form_usage_expected EXCEPT SELECT strongs_key, form_text, token_count, verse_count, printf('%02d:%05d:%05d:%05d', first_book_order, first_chapter, first_verse, first_position) FROM strongs_form_stats)) = 0` },
-    { id: 'usage.forms_extra', predicate: `(SELECT COUNT(*) FROM (SELECT strongs_key, form_text, token_count, verse_count, printf('%02d:%05d:%05d:%05d', first_book_order, first_chapter, first_verse, first_position) FROM strongs_form_stats EXCEPT SELECT strongs_key, form_text, token_count, verse_count, first_key FROM form_usage_expected)) = 0` },
+    { id: 'usage.summary_missing', ctes: [usage, formUsage, formCounts], predicate: `(SELECT COUNT(*) FROM (SELECT expected.strongs_key, expected.token_count, expected.verse_count, expected.book_count, forms.form_count FROM usage_expected expected JOIN form_counts_expected forms USING (strongs_key) EXCEPT SELECT strongs_key, token_count, verse_count, book_count, form_count FROM strongs_usage_stats)) = 0` },
+    { id: 'usage.summary_extra', ctes: [usage, formUsage, formCounts], predicate: `(SELECT COUNT(*) FROM (SELECT strongs_key, token_count, verse_count, book_count, form_count FROM strongs_usage_stats EXCEPT SELECT expected.strongs_key, expected.token_count, expected.verse_count, expected.book_count, forms.form_count FROM usage_expected expected JOIN form_counts_expected forms USING (strongs_key))) = 0` },
+    { id: 'usage.books_missing', ctes: [bookUsage], predicate: `(SELECT COUNT(*) FROM (SELECT * FROM book_usage_expected EXCEPT SELECT strongs_key, book, book_order, token_count, verse_count FROM strongs_book_stats)) = 0` },
+    { id: 'usage.books_extra', ctes: [bookUsage], predicate: `(SELECT COUNT(*) FROM (SELECT strongs_key, book, book_order, token_count, verse_count FROM strongs_book_stats EXCEPT SELECT * FROM book_usage_expected)) = 0` },
+    { id: 'usage.forms_missing', ctes: [formUsage], predicate: `(SELECT COUNT(*) FROM (SELECT strongs_key, form_text, token_count, verse_count, first_key FROM form_usage_expected EXCEPT SELECT strongs_key, form_text, token_count, verse_count, printf('%02d:%05d:%05d:%05d', first_book_order, first_chapter, first_verse, first_position) FROM strongs_form_stats)) = 0` },
+    { id: 'usage.forms_extra', ctes: [formUsage], predicate: `(SELECT COUNT(*) FROM (SELECT strongs_key, form_text, token_count, verse_count, printf('%02d:%05d:%05d:%05d', first_book_order, first_chapter, first_verse, first_position) FROM strongs_form_stats EXCEPT SELECT strongs_key, form_text, token_count, verse_count, first_key FROM form_usage_expected)) = 0` },
     { id: 'usage.form_first_occurrence', predicate: `(SELECT COUNT(*) FROM strongs_form_stats form WHERE NOT EXISTS (SELECT 1 FROM morphology token WHERE token.strongs_number = form.strongs_key AND token.word_text = form.form_text AND token.book = form.first_book AND token.book_order = form.first_book_order AND token.chapter = form.first_chapter AND token.verse = form.first_verse AND token.position = form.first_position)) = 0` },
   ];
   const unicodeAbsenceChecks = [
@@ -573,6 +577,7 @@ function buildD1ReadinessQueryContract(
     ...morphologyUnicodeContract.checks.map((predicate, index): D1ReadinessCheck => ({
       id: ['unicode.morphology.expected_count', 'unicode.morphology.locators', 'unicode.morphology.values'][index]!,
       predicate,
+      ctes: [morphologyUnicodeContract.cte],
     })),
     ...usageFoundationChecks,
     ...unicodeAbsenceChecks,
@@ -586,17 +591,16 @@ function buildD1ReadinessQueryContract(
     }
     ids.add(check.id);
   }
-  return {
-    ctes: [morphologyUnicodeContract.cte, usageFoundationCtes],
-    checks,
-  };
+  return { checks };
 }
 
 function buildD1ReadinessChecksCte(contract: D1ReadinessQueryContract): string {
   const values = contract.checks.map(check =>
     `(${sqlLiteral(check.id)}, (${check.predicate}))`
   ).join(',\n');
-  return `WITH ${contract.ctes.join(',\n')},\nreadiness_checks(check_name, passed) AS (VALUES\n${values}\n)`;
+  const ctes = new Set(contract.checks.flatMap(check => check.ctes ?? []));
+  ctes.add(`readiness_checks(check_name, passed) AS (VALUES\n${values}\n)`);
+  return `WITH ${[...ctes].join(',\n')}`;
 }
 
 /**

@@ -79,7 +79,9 @@ describe('release-wide SQLite/D1 corpus capacity report', () => {
     }
   });
 
-  it('uses the documented 90% warning and inclusive 350 MiB hard ceiling', () => {
+  it('uses the documented 90% warning and inclusive 425 MiB hard ceiling', () => {
+    expect(D1_CORPUS_CAPACITY_LIMIT_BYTES).toBe(445_644_800);
+    expect(D1_CORPUS_CAPACITY_WARNING_BYTES).toBe(401_080_320);
     expect(assessCorpusCapacity(D1_CORPUS_CAPACITY_WARNING_BYTES - 1)).toMatchObject({
       status: 'within_capacity', warning: false, withinLimit: true,
     });
@@ -88,9 +90,9 @@ describe('release-wide SQLite/D1 corpus capacity report', () => {
     });
     expect(assertCorpusCapacity(D1_CORPUS_CAPACITY_LIMIT_BYTES)).toMatchObject({ withinLimit: true });
     expect(assessCorpusCapacity(D1_CORPUS_CAPACITY_LIMIT_BYTES + 1)).toMatchObject({
-      status: 'exceeds_350_mib', warning: true, withinLimit: false, headroomBytes: -1,
+      status: 'exceeds_425_mib', warning: true, withinLimit: false, headroomBytes: -1,
     });
-    expect(() => assertCorpusCapacity(D1_CORPUS_CAPACITY_LIMIT_BYTES + 1)).toThrow('350 MiB');
+    expect(() => assertCorpusCapacity(D1_CORPUS_CAPACITY_LIMIT_BYTES + 1)).toThrow('425 MiB');
   });
 
   it('includes new and removed dbstat objects with zero-sided growth, largest growth first', () => {
@@ -154,7 +156,7 @@ describe('release-wide SQLite/D1 corpus capacity report', () => {
     ]));
     const report = buildReleaseCorpusCapacityReport('a'.repeat(64), current, current, prior);
     expect(report.capacity).toMatchObject({
-      status: 'exceeds_350_mib', preVacuumBytes: overLimitBytes, withinLimit: false,
+      status: 'exceeds_425_mib', preVacuumBytes: overLimitBytes, withinLimit: false,
     });
     expect(report.growthSinceBaseline.dbstat).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(report))).toMatchObject({ baseline: { id: 'fixture' } });
@@ -194,7 +196,7 @@ describe('release-wide SQLite/D1 corpus capacity report', () => {
       const exitCode = emitReleaseCorpusCapacityReport(report, value => { stdout += value; });
       expect(JSON.parse(stdout)).toMatchObject({
         schemaVersion: 'theologai-release-corpus-capacity-report.v1',
-        capacity: { status: 'exceeds_350_mib', withinLimit: false },
+        capacity: { status: 'exceeds_425_mib', withinLimit: false },
         growthSinceBaseline: { dbstat: [expect.objectContaining({ name: 'all_pages' })] },
       });
       expect(exitCode).toBe(1);

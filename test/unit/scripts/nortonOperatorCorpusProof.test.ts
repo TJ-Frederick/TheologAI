@@ -9,7 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {createOperatorChallenge,requireOperatorChallenge,operatorApproval,promotedReceipt,verifyOperatorEnvelope,verifyOperatorIntegrity,composeReadProof,readLiveOperatorMetadata,readLiveOperatorMetadataAsync,requireLiveOperatorGate,requireLiveOperatorGateParallel,admitOperatorBudget,spentOperatorBudget,OPERATOR_PROOF as APPLICATION_OPERATOR_PROOF} from '../../../scripts/operator-corpus-proof.js';
 import {verifiedCorpus} from '../../../scripts/operator-corpus-proof.js';
 import {verifyWriteHistory} from '../../../scripts/corpus-proof-transport.js';
-import {ACCOUNT,TARGETS} from '../../../scripts/application-release-policy.mjs';
+import {ACCOUNT,POLICY,TARGETS} from '../../../scripts/application-release-policy.mjs';
 const CORPUS = 'e'.repeat(64), SCHEMA = 'fixture';
 import {ALL_FTS} from '../../../scripts/corpus-source-proof.js';
 const sha=(v:string)=>createHash('sha256').update(v).digest('hex');
@@ -86,8 +86,20 @@ it('promotes only the accepted preview proof under independent zero-SQL producti
 });
 
 describe('retained corpus verification', () => {
-  it('checks durable evidence against the new plan and a separate bounded grant', () => {
+  it('allows reuse only for the pinned database, even when another candidate is selected', ({ onTestFinished }) => {
     const proof = JSON.parse(readFileSync('release/verified-corpus.json','utf8'));
+    // Model the historical preview, then a replacement, keeping the real receipt pin throughout.
+    const serving = POLICY.serving();
+    const original = { ...TARGETS.preview };
+    const grantPolicy = createRequire(import.meta.url)('../../../.github/scripts/corpus-policy.cjs') as typeof POLICY;
+    const policy = vi.spyOn(grantPolicy, 'serving').mockReturnValue({
+      ...serving, targets: { ...serving.targets, preview: TARGETS.preview },
+    });
+    onTestFinished(() => {
+      policy.mockRestore();
+      Object.assign(TARGETS.preview, original);
+    });
+    Object.assign(TARGETS.preview, { databaseId: proof.databaseId, databaseName: proof.databaseName });
     const plan = {classification:{schema:proof.schema,sourceCommit:'a'.repeat(40)},corpusIdentity:proof.corpusIdentity,
       expected:{digests:proof.proof.tables,foreignKeyWitnessSha256:proof.proof.foreignKeys.witnessSha256}};
     const ledger = proof.proof.ledgerSha256;
@@ -96,11 +108,16 @@ describe('retained corpus verification', () => {
     expect(() => verifiedCorpus({...plan,classification:{schema:'different'}},ledger)).toThrow('source');
     expect(() => verifiedCorpus({...plan,corpusIdentity:'0'.repeat(64)},ledger)).toThrow('source');
     expect(() => verifiedCorpus({...plan,expected:{...plan.expected,digests:{}}},ledger)).toThrow('table digests');
-    const grant = corpusGrant({boundPreview:true, now:start, overrides:{scope:'reuse-verified-corpus',
+    const reuseGrant = () => corpusGrant({boundPreview:true, now:start, overrides:{scope:'reuse-verified-corpus',
       diagnosticCommands:0,maxWrites:0,reservedReads:10000,hardReadCap:10000}}).package.authorization;
+    const grant = reuseGrant();
     expect(authority.requireAuthorization(grant,{},start)).toEqual(grant);
     for (const change of [{role:'production'},{maxWrites:1},{reservedReads:10001},{diagnosticCommands:4}])
       expect(() => authority.requireAuthorization({...grant,...change},{},start)).toThrow();
+
+    Object.assign(TARGETS.preview, { databaseId: '123e4567-e89b-42d3-a456-426614174099', databaseName: 'fixture-replacement' });
+    expect(() => verifiedCorpus(plan,ledger)).toThrow('Verified corpus receipt differs');
+    expect(() => authority.requireAuthorization(reuseGrant(),{},start)).toThrow('verified corpus must already serve preview');
   });
 
   it('requires the witnessed diagnostics and rejects later writes, sampling and gaps in provenance', () => {

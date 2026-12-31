@@ -491,8 +491,10 @@ it('records and consumes a passing protected receipt, refusing a different tree,
   f.write('audit.json', JSON.stringify(focused));
   record('focused.json');
   expect(JSON.parse(f.run('verify','corpus',sha,'focused.json',tree))).toMatchObject({
-    checks:24, corpusProfile:hostedCorpusProfile,
+    checks:28, corpusProfile:'historical-research-focused.v2',
   });
+  f.write('audit.json', JSON.stringify({ ...focused, profile: 'historical-research-focused.v1' }));
+  expect(() => record('stale-profile.json')).toThrow();
   focused.checks[0]!.id = 'unexpected-check';
   f.write('audit.json', JSON.stringify(focused));
   expect(() => record('missing-focused-probe.json')).toThrow();

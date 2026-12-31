@@ -3,7 +3,7 @@
 **Proposal** — Keep one database for the next bounded expansion to roughly 50 flat
 works. Prototype one copy per edition body in the coordinated schema change, subject
 to the checks below. Matched rebuilds save 19.61 MiB. Even that leaves a warning
-above 90% of the project ceiling. If the next commitment is 100 average works,
+above 90% of the original ceiling. If the next commitment is 100 average works,
 plan the two-domain split first. Defer a syntax binding until real aligned data,
 access patterns and account capacity justify it.
 
@@ -21,8 +21,8 @@ and deletes its temporary directory on completion. Only use trusted builds becau
 it replays embedded DDL. Results below are local SQLite files before VACUUM.
 No hosted resources were inspected. [D1 Free limits](https://developers.cloudflare.com/d1/platform/limits/)
 list 500 MB per database, 5 GB per account and 10 databases. Budget 500,000,000
-and 5,000,000,000 bytes conservatively. The project gate is 367,001,600 bytes.
-Apply it separately to each hypothetical file for comparison only.
+and 5,000,000,000 bytes conservatively. The table preserves the original 350 MiB
+comparison. The [active release gate](RELEASE-CORPUS-CAPACITY.md) is 425 MiB.
 
 | File | Bytes | MiB | Spare MiB to 350 MiB | to 500 MB | to 500 MiB (sensitivity) |
 | --- | ---: | ---: | ---: | ---: | ---: |

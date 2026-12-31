@@ -11,7 +11,7 @@ import Database from 'better-sqlite3';
 import { ACCOUNT, POLICY, TARGETS, verifyCorpusEvidence, verifyFreshCorpusReceipt } from './application-release-policy.mjs';
 import {selectReleaseProofPolicy,requireSameReleasePolicy} from '../.github/scripts/release-proof-policy.mjs';
 import { runFreshApplicationCorpusCheck } from './application-corpus-check.js';
-import { captureCorpusUsage } from './corpus-release-control.js';
+import { captureCorpusUsage, controlRefusalCode } from './corpus-release-control.js';
 import { createCorpusApi } from './corpus-release-api.js';
 import { CorpusProofTransport, type ProtectedCorpusAdmission } from './corpus-proof-transport.js';
 
@@ -536,7 +536,8 @@ async function main() {
     const envelope = verifyCutoverEnvelope(readJson(resolve(evidence, 'operator-proof-envelope.json'), 256_000),
       c, plan, readFileSync(resolve(evidence, 'corpus-readiness.json.events.jsonl')));
     const api = createCorpusApi('production', async () => process.env.CLOUDFLARE_API_TOKEN!);
-    const usage = await captureCorpusUsage({role:'production', api});
+    const usage = await captureCorpusUsage({role:'production', api, observe:event =>
+      appendFileSync(resolve(evidence,'promotion-control.events.jsonl'), JSON.stringify(event)+'\n')});
     check(usage.windowStart === c.accountReadCeilingDay + 'T00:00:00.000Z'
       && usage.candidate.rowsWritten === envelope.receipt.candidateWrites, 'writes since preview verification');
     check(Math.max(c.admission.rowsRead, usage.candidate.rowsRead + usage.otherDatabases.rowsRead)
@@ -640,8 +641,12 @@ async function main() {
   }
   throw Error('Operator corpus proof requires init-ledger, challenge, complete or run');
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) main().catch(error=>{
+export function operatorFailureReason(error: unknown): string {
   // Only our constant admission reasons are printable; provider errors stay private.
-  const reason=error instanceof Error && error.message.length<=180 && /^(?:Operator corpus proof|Corpus transport|Application corpus check|Application release) refused: [a-zA-Z0-9 /_-]+$/.test(error.message) ? error.message : 'Operator corpus proof stopped; inspect sanitized evidence and cumulative ledger.';
-  process.stderr.write(reason+'\n');process.exitCode=1;
+  const code = controlRefusalCode(error);
+  if (code) return `Corpus control capture refused: ${code}`;
+  return error instanceof Error && error.message.length<=180 && /^(?:Operator corpus proof|Corpus transport|Application corpus check|Application release) refused: [a-zA-Z0-9 /_-]+$/.test(error.message) ? error.message : 'Operator corpus proof stopped; inspect sanitized evidence and cumulative ledger.';
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) main().catch(error=>{
+  process.stderr.write(operatorFailureReason(error)+'\n');process.exitCode=1;
 });

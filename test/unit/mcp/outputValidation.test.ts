@@ -87,10 +87,9 @@ afterEach(async () => {
 });
 
 describe('MCP structured output validation', () => {
-  it('keeps the classic-text schema compact after moving cross-field search algebra to semantic validation', () => {
+  it('keeps the classic-text schema compact for the tools/list response budget', () => {
     const bytes = new TextEncoder().encode(JSON.stringify(classicTextsOutputSchema)).byteLength;
-    expect(bytes).toBeGreaterThan(15_000);
-    expect(bytes).toBeLessThanOrEqual(24_576);
+    expect(bytes).toBeLessThanOrEqual(12 * 1024);
   });
 
   it.each([
@@ -507,6 +506,9 @@ describe('MCP structured output validation', () => {
     const validate = validatorFor(classicTextsOutputSchema);
     const validation = validate(structuredContent);
     expect(validation.valid, validation.errorMessage).toBe(true);
+    const catena = { reference: 'John 17:3', hits: [], more: false };
+    expect(validate({ ...structuredContent, catena }).valid).toBe(false);
+    expect(validate({ ...structuredContent, mode: 'catena' }).valid).toBe(false);
     expect(validateClassicTextsOutputSemantics(structuredContent)).toBe(false);
     const client = await connect([{
       name: `classic_semantic_${_label.replaceAll(' ', '_')}`,

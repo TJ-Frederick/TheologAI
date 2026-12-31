@@ -360,34 +360,87 @@ export async function auditCorpusRelease(options: {
                             check(uri, 'search_locator_missing');
                             return uri;
                         };
-                        const scopedSearch = (id: string, work: string, text: string) => probe(id, () =>
+                        const search = (id: string, work: string | undefined, text: string, limit = 8) => probe(id, () =>
                             client.callTool({ name: 'primary_source_search', arguments: { queries: [{
-                                id: 'scope', work, text, match: 'all_terms', limit: 8,
+                                id: 'scope', ...(work ? { work } : {}), text, match: 'all_terms', limit,
                                 ...(preview ? { searchDepth: 'standard' } : { providers: ['local'] }),
                             }] } }));
-                        const passage = async (id: string, work: string, ref: string) => {
-                            const source = db.prepare(`SELECT p.source_uri AS uri, substr(d.content, p.start_character, p.characters) AS text
+                        const passage = async (id: string, work: string, ref: string, continuationId?: string) => {
+                            const source = db.prepare(`SELECT p.source_uri AS uri, i.section_key AS sectionKey,
+                                    i.source_ordinal AS sourceOrdinal, substr(d.content, p.start_character, p.characters) AS text
                                 FROM historical_passages p JOIN document_sections d ON d.id = p.section_id
-                                WHERE p.work = ? AND p.ref = ?`).get(work, ref) as {uri: string; text: string} | undefined;
+                                JOIN historical_section_identities i ON i.document_section_id=d.id AND i.document_id=p.work
+                                WHERE p.work = ? AND p.ref = ?`).get(work, ref) as
+                                {uri: string; sectionKey: string; sourceOrdinal: number; text: string} | undefined;
                             check(source && source.text.length > 0, 'source_passage_missing');
-                            const result = await probe(id, () => client.callTool({name: 'classic_text_lookup', arguments: {work, ref}}));
-                            const [hit] = result.structuredContent?.passage?.passages ?? [];
-                            check(hit?.ref === ref && hit.sourceUri === source.uri && hit.text === source.text, 'historical_passage_mismatch');
-                            return source.uri;
+                            const points = Array.from(source.text);
+                            const read = async (probeId: string, offset: number, revision?: string) => {
+                                const result = await probe(probeId, () => client.callTool({name: 'classic_text_lookup',
+                                    arguments: {work, ref, ...(offset ? {offset, revision} : {})}}));
+                                const [hit] = result.structuredContent?.passage?.passages ?? [];
+                                const end = Math.min(offset + 8192, points.length);
+                                check(hit?.work === work && hit.ref === ref && hit.sourceUri === source.uri &&
+                                    hit.characters === points.length && hit.offset === offset && hit.endOffset === end &&
+                                    hit.text === points.slice(offset, end).join(''), 'historical_passage_mismatch');
+                                return hit;
+                            };
+                            const first = await read(id, 0);
+                            if (continuationId) {
+                                const corpus = db.prepare("SELECT value FROM theologai_metadata WHERE key='corpus_manifest_sha256'").pluck().get();
+                                check(typeof corpus === 'string' && points.length > 8192 && points.length <= 16384 &&
+                                    first.nextOffset === 8192 && first.revision === hash([corpus, work, ref, source.uri, points.length]),
+                                    'passage_revision_mismatch');
+                                const last = await read(continuationId, first.nextOffset, first.revision);
+                                check(last.revision === first.revision && last.nextOffset === undefined, 'passage_continuation_mismatch');
+                            } else {
+                                check(points.length <= 8192 && first.nextOffset === undefined, 'unexpected_continuation');
+                            }
+                            return source;
                         };
-                        await passage('westminster-paragraph', 'westminster-confession', '3.6');
-                        await passage('trent-canon', 'council-of-trent', 'VI.c9');
-                        await exactBody('formula-body', await passage('formula-page', 'formula-of-concord', 'page-532'));
-                        await exactBody('bondage-body', await passage('bondage-page', 'luther-bondage-of-the-will', 'page-3'));
+                        const light = 'edwards-divine-light';
+                        await passage('boethius-song', 'boethius-consolation-of-philosophy', 'book-1-song-1');
+                        await passage('large-catechism-creed', 'luther-large-catechism', 'creed');
+                        await passage('edwards-sinners', 'edwards-sinners', 'text');
+                        const flat = await passage('edwards-divine-light', light, 'doctrine-1', 'edwards-continuation');
 
-                        const vocabulary = await scopedSearch('vocabulary-search', 'heidelberg-catechism', 'penal substitution');
+                        // John 17:3 occurs in several works, but only once in this sermon.
+                        const scripture = 'John 17:3';
+                        const citations = db.prepare(`SELECT p.ref, p.source_uri AS uri, c.printed,
+                                substr(substr(d.content, p.start_character, p.characters), max(0, c.position - 160) + 1, 500) AS excerpt
+                            FROM historical_scripture_citations c JOIN historical_passages p ON p.id=c.passage_id
+                            JOIN document_sections d ON d.id=p.section_id
+                            WHERE p.work=? AND c.book=43 AND c.chapter=17 AND c.first_verse<=3 AND c.last_verse>=3`)
+                            .all(light) as {ref: string; uri: string; printed: string; excerpt: string}[];
+                        const [citation] = citations;
+                        const filtered = await probe('filtered-citation', () => client.callTool({
+                            name: 'classic_text_lookup', arguments: { scripture, work: light },
+                        }));
+                        const catena = filtered.structuredContent?.catena;
+                        const hit = catena?.hits?.[0];
+                        check(citations.length === 1 && citation && catena?.reference === scripture && catena.more === false &&
+                            catena.hits?.length === 1 && hit?.work === light && hit.excerpt === citation.excerpt &&
+                            hit.ref === citation.ref && hit.sourceUri === citation.uri && hit.printed === citation.printed &&
+                            hit.passageUri === 'theologai://passages/' + light + '/' + citation.ref, 'filtered_citation_mismatch');
+
+                        const mixed = await search('unified-search', undefined, 'divine light', 2);
+                        const hits = mixed.structuredContent?.queries?.[0]?.providers?.[0]?.hits;
+                        const section = hits?.[0]?.locator;
+                        const node = hits?.[1]?.locator;
+                        check(hits?.length === 2 && section?.kind === 'mcp_resource' && section.uri === flat.uri &&
+                            section.documentId === light && section.sectionKey === flat.sectionKey && section.sourceOrdinal === flat.sourceOrdinal &&
+                            node?.kind === 'local_node' && node.reader === 'historical_hierarchy_lookup' &&
+                            node.documentId === aquinas.public_slug && node.nodeKey === 'article:prima.q012.a005' &&
+                            node.uri === 'theologai://documents/' + node.documentId + '#node-' + node.nodeKey, 'unified_search_mismatch');
+                        await exactBody('unified-node-body', node.uri);
+
+                        const vocabulary = await search('vocabulary-search', 'heidelberg-catechism', 'penal substitution');
                         const provider = vocabulary.structuredContent?.queries?.[0]?.providers?.find((p: {provider: string}) => p.provider === 'local');
                         const answer = 'theologai://documents/heidelberg-catechism#section-37';
                         check(provider?.notices?.some((n: string) => n.includes('bore wrath')) && uris(provider.hits).includes(answer),
                             'vocabulary_expansion_or_citation_missing');
                         await exactBody('vocabulary-body', answer);
 
-                        const wesleySearch = await scopedSearch('search:' + wesley, wesley, wesleyFixture.query);
+                        const wesleySearch = await search('search:' + wesley, wesley, wesleyFixture.query);
                         const wesleyUri = locator(wesleySearch.structuredContent, 'theologai://documents/' + wesley + '#section-');
                         check(wesleyUri === wesleyFixture.primarySearch.resourceUri, 'wesley_known_sermon_missing');
                         await exactBody('primary-search-body:' + wesley, wesleyUri);

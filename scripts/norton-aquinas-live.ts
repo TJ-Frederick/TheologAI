@@ -84,7 +84,7 @@ export async function runCorpusLive(input: CorpusLiveInput) {
     const active = controls.find(value => value.role === input.role);
     check(active && active.deploymentId === cutover.observedActiveDeploymentId && active.versionId === cutover.observedActiveVersionId
       && active.databaseId === cutover.candidateD1.databaseId, 'confirmed serving assignment changed');
-    const usage = await captureCorpusUsage({ role: input.role, api });
+    const usage = await captureCorpusUsage({ role: input.role, api, observe: event });
     // The owner grants continuous exclusive custody. Analytics corroborate it,
     // but have no ingestion watermark and cannot alone attest to custody.
     check(usage.windowStart === challenge.accountReadCeilingDay + 'T00:00:00.000Z'

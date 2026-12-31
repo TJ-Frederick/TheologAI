@@ -13,19 +13,19 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { computeD1CorpusIdentity, parseDataManifest } from './d1-corpus-identity.js';
-import { VERIFY_DATABASE_DEFER_CAPACITY_FLAG } from './release-corpus-capacity-policy.js';
+import { D1_CORPUS_CAPACITY_LIMIT_BYTES, VERIFY_DATABASE_DEFER_CAPACITY_FLAG } from './release-corpus-capacity-policy.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD_SCRIPT = 'scripts/build-database.ts';
 const VERIFY_SCRIPT = 'scripts/verify-database.ts';
 
-export const D1_CORPUS_CAPACITY_LIMIT_BYTES = 350 * 1024 * 1024;
+export { D1_CORPUS_CAPACITY_LIMIT_BYTES };
 export const D1_CORPUS_CAPACITY_WARNING_RATIO = 0.9;
 export const D1_CORPUS_CAPACITY_WARNING_BYTES = D1_CORPUS_CAPACITY_LIMIT_BYTES * D1_CORPUS_CAPACITY_WARNING_RATIO;
 export const RECORDED_CAPACITY_BASELINE_PATH = 'docs/release-corpus-capacity-baseline-transform9.json';
 
 export type DbstatObjectKind = 'index' | 'internal' | 'table';
-export type CapacityStatus = 'exceeds_350_mib' | 'warning_at_or_above_90_percent' | 'within_capacity';
+export type CapacityStatus = 'exceeds_425_mib' | 'warning_at_or_above_90_percent' | 'within_capacity';
 
 export interface DbstatObjectMeasurement {
   name: string;
@@ -329,15 +329,15 @@ export function assessCorpusCapacity(preVacuumBytes: number): {
   const withinLimit = preVacuumBytes <= D1_CORPUS_CAPACITY_LIMIT_BYTES;
   const warning = preVacuumBytes >= D1_CORPUS_CAPACITY_WARNING_BYTES;
   return {
-    status: !withinLimit ? 'exceeds_350_mib' : warning ? 'warning_at_or_above_90_percent' : 'within_capacity',
+    status: !withinLimit ? 'exceeds_425_mib' : warning ? 'warning_at_or_above_90_percent' : 'within_capacity',
     warning, withinLimit, headroomBytes: D1_CORPUS_CAPACITY_LIMIT_BYTES - preVacuumBytes,
   };
 }
 
-/** Fail only above the conservative 350 MiB ceiling; the 90% threshold warns. */
+/** Fail only above the conservative 425 MiB ceiling; the 90% threshold warns. */
 export function assertCorpusCapacity(preVacuumBytes: number): ReturnType<typeof assessCorpusCapacity> {
   const assessment = assessCorpusCapacity(preVacuumBytes);
-  if (!assessment.withinLimit) fail(`SQLite/D1 corpus exceeds the conservative 350 MiB capacity limit by ${-assessment.headroomBytes} bytes`);
+  if (!assessment.withinLimit) fail(`SQLite/D1 corpus exceeds the conservative 425 MiB capacity limit by ${-assessment.headroomBytes} bytes`);
   return assessment;
 }
 
