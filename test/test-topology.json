@@ -10,8 +10,8 @@
     "conformance": 1
   },
   "current": {
-    "totalTestTypeScript": 282,
-    "activeVitest": 205,
+    "totalTestTypeScript": 283,
+    "activeVitest": 206,
     "support": 22,
     "manual": 4,
     "legacyOrphan": 50,
@@ -133,6 +133,7 @@
       "test/unit/scripts/ccelCoordinatorOperator.test.ts",
       "test/unit/scripts/ccelLivePreviewCanary.test.ts",
       "test/unit/scripts/ccelOperatorSecretRelease.test.ts",
+      "test/unit/scripts/checkReleaseMarkers.test.ts",
       "test/unit/scripts/checkRemoteD1Readiness.test.ts",
       "test/unit/scripts/corpusLiveFailure.test.ts",
       "test/unit/scripts/corpusLiveSdkFailure.test.ts",

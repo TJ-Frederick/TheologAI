@@ -78,10 +78,11 @@ jobs:
         run: |
           config="$RUNNER_TEMP/upload.json"
           echo '{}' > "$RUNNER_TEMP/preserve-secrets.json"
-          node_modules/.bin/wrangler deploy --config "$config" --no-bundle --env-file /dev/null \
-            --secrets-file "$RUNNER_TEMP/preserve-secrets.json" --tag "$GITHUB_SHA" | tee "$RUNNER_TEMP/upload.log"
-          version="$(sed -nE 's/^Current Version ID: ([0-9a-f-]{36})$/\1/p' "$RUNNER_TEMP/upload.log")"
-          test -n "$version"
+          WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/upload.ndjson" \
+            node_modules/.bin/wrangler deploy --config "$config" --no-bundle --env-file /dev/null \
+              --secrets-file "$RUNNER_TEMP/preserve-secrets.json" --tag "$GITHUB_SHA"
+          version="$(jq -ser 'map(select(.type == "deploy")) | select(length == 1) |
+            .[0].version_id | strings | select(test("^[0-9a-f-]{36}$"))' "$RUNNER_TEMP/upload.ndjson")"
           node_modules/.bin/wrangler deployments list --config "$config" --json > "$RUNNER_TEMP/routes.json"
           jq -er --arg v "$version" 'sort_by(.created_on) | last |
             select(.versions | length == 1) | select(.versions[0].version_id == $v and .versions[0].percentage == 100) |
