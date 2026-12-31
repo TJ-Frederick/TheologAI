@@ -212,7 +212,7 @@ review.
 ### 3B.0 closure — C1 + C2 complete
 
 The C1 closure implementation added the protected, read-only production
-rollback rehearsal in [the rollback runbook](PRODUCTION-ROLLBACK-REHEARSAL.md).
+rollback rehearsal in [the rollback runbook](https://github.com/TJ-Frederick/TheologAI/blob/445b06f350ae683c3befc924eb3ac278e1342814/docs/PRODUCTION-ROLLBACK-REHEARSAL.md).
 It is workflow-dispatch-only from `main`, uses the `production` environment
 and `deploy-production` concurrency group, pins the PR #108 source/tree and
 Worker/D1 target, and records only sanitized hashes. C2 reconciled the

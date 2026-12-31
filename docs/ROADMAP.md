@@ -11,17 +11,23 @@ The successor program after PR #122 is defined in
 [Phase 3B](./PHASE-3B-PLAN.md); earlier uses of "Phase 3" below are historical
 names for already-shipped work.
 
+## Pack 3 and Wave 2A shipped — December 31, 2026
+
+The 45-work catalog and Aquinas hierarchy share discovery. Long passages
+support continuation and Scripture citation lookup supports filters.
+[Current release](CURRENT-RELEASE.md) · [Deployment guide](DEPLOYMENT.md)
+
 ## Historical research shipped — December 8, 2026
 
 The historical reader, `verify-historical-claim` prompt, Scripture citation lookup,
 five additional editions, Westminster and Trent references, and zero-hit
 vocabulary expansion shipped together. Both environments passed 24 live checks
-across the two MCP protocol versions. [Release record](CURRENT-RELEASE.md)
+across the two MCP protocol versions. [Release record](https://github.com/TJ-Frederick/TheologAI/blob/445b06f350ae683c3befc924eb3ac278e1342814/docs/CURRENT-RELEASE.md)
 
 The release reused December 4 verification for all 41 tables. Preview confirmed
 the catalog, migration ledger and corpus markers in 346 row reads. Production
 promoted the same database with zero additional proof queries. Live checks had
-their own read allowance. [Deployment procedure](ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md)
+their own read allowance. [Deployment procedure](DEPLOYMENT.md)
 
 ## Historical research evaluation
 
@@ -66,14 +72,14 @@ For attribution, one unblinded reader graded answers from the top five exact-sou
 
 ## Delivery status — November 26, 2026
 
-- **Production reliability complete:** [PR #172](https://github.com/TJ-Frederick/TheologAI/pull/172), merged as `701ab6295f033105ec306f7878a85e294cba0f6d`, passed the separately approved production release. [Completion and accounting](ci-reliability/PRODUCTION-COMPLETE-2026-11-03.md) records the proof and live audits. [CURRENT-RELEASE](CURRENT-RELEASE.md) alone owns the dated assignment.
+- **Production reliability complete:** [PR #172](https://github.com/TJ-Frederick/TheologAI/pull/172), merged as `701ab6295f033105ec306f7878a85e294cba0f6d`, passed the separately approved production release. [Completion and accounting](ci-reliability/PRODUCTION-COMPLETE-2026-11-03.md) records the proof and live audits. [CURRENT-RELEASE](https://github.com/TJ-Frederick/TheologAI/blob/445b06f350ae683c3befc924eb3ac278e1342814/docs/CURRENT-RELEASE.md) alone owns the dated assignment.
 - **Security complete within scope:** SEC-01–05 shipped through PR #170; SEC-06 remains open and paused. The section below preserves the remaining risks and approval boundaries.
 - **Test maintenance merged:** [PR #174](https://github.com/TJ-Frederick/TheologAI/pull/174), merged as `4ef5d42e3a04c3b425586a4c39498a3ae8c05a6b`, strengthened retained coverage and retired obsolete draft tests. All five required checks passed; this test/docs change did not deploy. [Validation record](TEST-MAINTENANCE.md).
-- **September improvements are deferred, not a pending integrated release:** the corpus-preserving security reconciliation `527d33d596b6f8ee5dcacb2e76771f18b19f47da` restored the deployed September 1 application baseline and recorded newer work in [the deferred-path inventory](../release/deferred-main-paths.json). Earlier merge ancestry does not establish that those improvements remain implemented. See the [open-PR assessment](#open-pr-assessment).
+- **September improvements are deferred, not a pending integrated release:** the corpus-preserving security reconciliation `527d33d596b6f8ee5dcacb2e76771f18b19f47da` restored the deployed September 1 application baseline and recorded newer work in [the deferred-path inventory](https://github.com/TJ-Frederick/TheologAI/blob/445b06f350ae683c3befc924eb3ac278e1342814/release/deferred-main-paths.json). Earlier merge ancestry does not establish that those improvements remain implemented. See the [open-PR assessment](#open-pr-assessment).
 
 ## Simplification pass closeout
 
-The November simplification pass is complete. The [release snapshot](CURRENT-RELEASE.md)
+The November simplification pass is complete. The [release snapshot](https://github.com/TJ-Frederick/TheologAI/blob/445b06f350ae683c3befc924eb3ac278e1342814/docs/CURRENT-RELEASE.md)
 records the verified application releases and their protected preview and
 production evidence.
 
@@ -81,7 +87,6 @@ production evidence.
 - Query and setup reductions shipped for Strong’s fallback, catalog and morphology reads, historical search ranking, the Worker’s bundled legacy parallel index, and single-segment UBS lookahead. [PR #188](https://github.com/TJ-Frederick/TheologAI/pull/188) · [PR #195](https://github.com/TJ-Frederick/TheologAI/pull/195) · [PR #199](https://github.com/TJ-Frederick/TheologAI/pull/199) · [PR #208](https://github.com/TJ-Frederick/TheologAI/pull/208) · [PR #209](https://github.com/TJ-Frederick/TheologAI/pull/209) · [PR #218](https://github.com/TJ-Frederick/TheologAI/pull/218)
 - The public original-language study v3 cutover superseded the earlier draft. Three runtime cursor families now share encoding while retaining their own validation rules. Internal study results distinguish a selected token from disambiguation candidates. [PR #214](https://github.com/TJ-Frederick/TheologAI/pull/214) · [PR #217](https://github.com/TJ-Frederick/TheologAI/pull/217) · [PR #221](https://github.com/TJ-Frederick/TheologAI/pull/221)
 - Node HTTP and stdio E2E share a verified SQLite fixture. The reviewed corpus tooling batch validates and stages seed output and removes unreachable preparation-resume logic. Both tooling changes merged after full CI without a deployment or hosted D1 quota use. [PR #203](https://github.com/TJ-Frederick/TheologAI/pull/203) · [PR #216](https://github.com/TJ-Frederick/TheologAI/pull/216)
-- Preview and promotion use the accepted production baseline for release classification. Promotion verifies the exact preview-tested artifact and tree. The deployment procedure retains separate preview, production, and corpus authorization. [Deployment procedure](ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md)
 - The final application release reuses validators for three immutable built-in schema snapshots. Regression tests confirm nested edits to mutable schemas still select a new validator. Local Workerd benchmarks measured 6–25% lower warm median request latency across the tested workloads. First-handshake medians on fresh local workers were approximately 0.5–1 ms higher in a small sample. [PR #223 and benchmark results](https://github.com/TJ-Frederick/TheologAI/pull/223)
 
 ## Next work
@@ -760,24 +765,6 @@ provider corpus SHA-256 without treating it as edition provenance. Scalar
 absence remains an actionable chapter-oriented tool error with no structured
 content, while malformed or contradictory provider evidence fails closed.
 
-## Release gates
-
-1. Classify the cumulative change against accepted production. Run the required
-   CI checks and verify the exact candidate tree.
-2. For an application update, keep the serving database. For changed data or
-   schema, prepare one isolated D1 and verify it fully on preview. An existing
-   verified preview candidate can use the bounded continuity check when its
-   contents, schema, ledger, identity and write history are established.
-3. Authorize preview with `deploy-preview` on the ready PR, approve the protected
-   environment and verify the hosted Worker. Preserve the accepted tree at merge.
-4. Promote the accepted bundle and database under separate production approval.
-   Verify both MCP protocol versions and final routing. Retain the previous
-   production Worker and D1 as the matched rollback pair.
-
-The [deployment procedure](ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md) defines
-the checks and the [operator runbook](OPERATOR-CORPUS-PROOF.md) covers proof
-reuse, custody and cumulative budgets.
-
 ## Historical planning and completed milestones
 
 The following planning snapshot is retained as dated evidence. Its present-tense
@@ -946,7 +933,7 @@ Historical rollback records do not authorize a rollback.
 - Continue modern MCP output improvements tool by tool when a stable structured
   contract materially helps agents, retaining backward-compatible Markdown.
 - **Phase 3B.0 closure (C1 + C2) is complete.** The protected, read-only
-  [production rollback rehearsal](PRODUCTION-ROLLBACK-REHEARSAL.md) for the
+  [production rollback rehearsal](https://github.com/TJ-Frederick/TheologAI/blob/445b06f350ae683c3befc924eb3ac278e1342814/docs/PRODUCTION-ROLLBACK-REHEARSAL.md) for the
   fixed PR #108 matched pair passed as run `33274529784`, attempt `1`, from
   `main` at `833c0b1`, with `deployment:false`, no GitHub deployment, all exit
   statuses zero, and `trafficMutation=false`, `d1Mutation=false`,

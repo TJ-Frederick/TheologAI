@@ -48,18 +48,6 @@ export function verifyManifest(root, directory, target, expectedHash) {
   if (JSON.stringify(Object.keys(manifest).sort()) !== JSON.stringify([...Object.keys(expected), 'files'].sort())) {
     throw new Error('Unexpected release manifest fields');
   }
-  // GitHub gives the preview and merged commits different IDs even when their trees match.
-  // The protected handoff separately verifies both commits belong to the same merged PR.
-  if (target !== 'coordinator' && manifest.sourceCommit !== expected.sourceCommit) {
-    let producerTree;
-    if (/^[0-9a-f]{40}$/.test(manifest.sourceCommit)) {
-      try { producerTree = git(root, manifest.sourceCommit + '^{tree}'); } catch { /* Unknown producer. */ }
-    }
-    if (producerTree !== expected.sourceTree) {
-      throw new Error('Release artifact sourceCommit mismatch');
-    }
-    expected.sourceCommit = manifest.sourceCommit;
-  }
   for (const [key, value] of Object.entries(expected)) {
     if (manifest[key] !== value) throw new Error(`Release artifact ${key} mismatch`);
   }

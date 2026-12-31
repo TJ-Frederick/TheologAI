@@ -27,7 +27,7 @@ jobs:
         id: bundle
         run: |
           npm run typecheck:worker
-          npx --no-install wrangler deploy --dry-run --env-file /dev/null --outdir "$RUNNER_TEMP/bundle"
+          npx --no-install wrangler deploy --dry-run --env="" --env-file /dev/null --outdir "$RUNNER_TEMP/bundle"
           digest="$(node scripts/worker-release-artifact.mjs create preview "$RUNNER_TEMP/bundle")"
           echo "manifest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

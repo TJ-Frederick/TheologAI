@@ -30,7 +30,17 @@ const stagedId = '223e4567-e89b-42d3-a456-426614174000';
 const otherId = '523e4567-e89b-42d3-a456-426614174000';
 const sha = 'a'.repeat(40);
 const account = 'b'.repeat(32);
-const workerConfig = readFileSync(new URL('../../../wrangler.toml', import.meta.url), 'utf8');
+const currentConfig = readFileSync(new URL('../../../wrangler.toml', import.meta.url), 'utf8');
+// The paused secret workflow still requires two isolated D1 targets.
+const workerConfig = currentConfig
+  .replace(/^database_name = .*$/m, 'database_name = "theologai-production-20260811-schema0009-a"')
+  .replace(/^database_id = .*$/m, 'database_id = "9bc79346-338b-439e-a2a5-424f4418eb21"')
+  .replace(/(\[\[env.preview.d1_databases\]\][\s\S]*?)database_name = .*$/m, '$1database_name = "theologai-preview-20260811-schema0009-a"')
+  .replace(/(\[\[env.preview.d1_databases\]\][\s\S]*?)database_id = .*$/m, '$1database_id = "74f456e2-6951-4003-bb6f-91951342bf8f"');
+it('refuses to stage a CCEL secret against the shared corpus', () => {
+  expect(() => assertWorkerConfig(currentConfig)).toThrow('D1 binding mismatch');
+});
+
 const releaseConfig = readFileSync(new URL('../../../wrangler.release.toml', import.meta.url), 'utf8');
 
 function fixture(name: string): unknown {

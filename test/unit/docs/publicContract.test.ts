@@ -32,10 +32,7 @@ const releaseAuthorityDocuments = {
   'docs/CUSTOM-DOMAIN-MIGRATION.md': ['operations-runbook', 'docs/CURRENT-RELEASE.md'],
   'docs/D1-DATA-WORKFLOW.md': ['data-runbook', 'docs/CURRENT-RELEASE.md'],
   'docs/PHASE-3B-PLAN.md': ['delivery-plan', 'docs/CURRENT-RELEASE.md'],
-  'docs/PREVIEW-RELEASE-RECONCILIATION.md': ['historical-reconciliation', 'docs/CURRENT-RELEASE.md'],
   'docs/PRIMARY-SOURCE-CATALOG-SCOPE.md': ['catalog-history', 'docs/CURRENT-RELEASE.md'],
-  'docs/PRODUCTION-RELEASE-RECONCILIATION.md': ['historical-reconciliation', 'docs/CURRENT-RELEASE.md'],
-  'docs/PRODUCTION-ROLLBACK-REHEARSAL.md': ['rollback-rehearsal-runbook', 'docs/CURRENT-RELEASE.md'],
   'docs/ROADMAP.md': ['delivery-roadmap', 'docs/CURRENT-RELEASE.md'],
   'docs/TRANSFORM11-HISTORICAL-SPINE-ACTIVATION.md': ['historical-activation', 'docs/CURRENT-RELEASE.md'],
   'docs/UBS-HEBREW-V0.9.2-DERIVED-NOTICE.md': ['historical-rights-notice', 'docs/CURRENT-RELEASE.md'],
@@ -91,7 +88,7 @@ describe('published project contract', () => {
 
     const current = prose(documents[entries.findIndex(([path]) => path === 'docs/CURRENT-RELEASE.md')]);
     expect(current).toContain("repository's sole present-tense release identity authority");
-    expect(current).toContain('The gate artifact is not one of the seven release artifacts.');
+    expect(current).toContain('[Deployment instructions](DEPLOYMENT.md)');
     expect(current).toContain('Rollback requires a separate owner decision');
   });
 
@@ -257,7 +254,7 @@ describe('published project contract', () => {
     expect(workerConfig.slice(previewStart)).toContain('THEOLOGAI_ENABLE_CCEL_LIVE_SEARCH = "false"');
     expect(workerConfig.slice(previewStart)).toContain('THEOLOGAI_ENABLE_CCEL_COORDINATOR = "false"');
     expect(operations).toContain('[current release snapshot](CURRENT-RELEASE.md)');
-    expect(operations).toContain('## Historical PR #122 live baseline');
+    expect(operations).toContain('[deployment procedure](DEPLOYMENT.md)');
     expect(operations).not.toContain("today's [current release snapshot](CURRENT-RELEASE.md)");
   });
 
@@ -338,20 +335,6 @@ describe('published project contract', () => {
     expect(secret).toContain('while unbound; the preview candidate bound, deployed, and audited; then the production candidate bound, deployed, and audited; then a read-only environment-isolation verification');
     expect(canary).toContain('The gate remains `unrecorded` and inert');
     expect(canaryScript).toContain("state: 'unrecorded'");
-  });
-
-  it('preserves production control before and after preview deployment and audits', async () => {
-    const [workflow, reconciliation] = await Promise.all([
-      readProjectFile('.github/workflows/pr.yml'),
-      readProjectProse('docs/PREVIEW-RELEASE-RECONCILIATION.md'),
-    ]);
-    const driver = await readProjectFile('.github/scripts/release-workers.sh');
-    expect(workflow).toContain('release-workers.sh finish preview');
-    expect(driver).toContain('control predecessor');
-    expect(driver).toContain('control final');
-    expect(driver).toContain('verify-control');
-    expect(reconciliation).toContain('checked-in production name/UUID and a fresh read-only D1 inventory');
-    expect(reconciliation).toContain('again after every fixed preview audit and the final preview Worker identity check');
   });
 
   it('documents the current IP-only public rate limit', async () => {

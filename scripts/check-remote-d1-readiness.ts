@@ -2,7 +2,7 @@
 import { passageCorpusExpectations } from './passage-corpus-expectations.js';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { genesisOneOneLemmaReadinessPredicate, johnOneOneReadinessPredicate } from './data-integrity.js';
 import { computeD1CorpusIdentity, parseDataManifest, verifyD1Migrations } from './d1-corpus-identity.js';
 import { UBS_PARALLEL_PASSAGE_ARTIFACT_IDENTITY, UBS_PARALLEL_PASSAGE_PROVENANCE } from '../src/kernel/ubsParallelSource.js';
@@ -618,4 +618,9 @@ function assertD1ReadinessSqlByteBound(kind: 'primary' | 'diagnostic', sql: stri
     throw new Error(`D1 readiness ${kind} SQL exceeds ${MAX_D1_READINESS_SQL_BYTES} bytes: ${bytes}`);
   }
   return sql;
+}
+
+// Paused CCEL operations must never treat this library as a successful remote check.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  throw new Error('Remote D1 readiness CLI retired. This module only supports local verification.');
 }
