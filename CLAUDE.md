@@ -13,7 +13,7 @@ The local candidate provides twelve tools, seven prompts, eight Bible translatio
 
 ## Working Agreements
 
-- Read the root `README.md` and the architecture sections relevant to the task. For release work, read `docs/CURRENT-RELEASE.md` and the [deployment procedure](docs/ci-reliability/SIMPLER-DEPLOYMENT-PLAN.md); dated identities below do not establish current state.
+- Read the root `README.md` and the architecture sections relevant to the task. For release work, read `docs/CURRENT-RELEASE.md` and the [deployment procedure](docs/DEPLOYMENT.md); dated identities below do not establish current state.
 - Tyler owns product behavior/design, spending, publishing, and production decisions. The current task owner handles technical implementation and verification within the authorized scope, including routine corrections.
 - Infer the quality bar from the task; ask one focused question when an unresolved tradeoff would materially change the work.
 - Trace persistent failures to their first incorrect step and revisit assumptions before adding more tuning, release machinery, or safeguards. Explain what each diagnostic or experiment establishes.
@@ -31,11 +31,21 @@ The local candidate provides twelve tools, seven prompts, eight Bible translatio
 - Test shared behavior on contrasting examples, including synthetic works or unfamiliar passages. Where identity should be irrelevant, change identifiers, titles and creators while keeping structure fixed. Check equivalent navigation and retrieval after accounting for changed metadata, locators and legitimate ranking differences.
 - Treat known failures as regression cases. Never tune production branches, boosts or synonyms to benchmark answers. Keep blind questions and rubrics outside implementation workspaces. Evaluate tool behavior separately from agent workflows, including discovery without supplied answers. Label self-review and independent grading separately.
 
-## Security release and remaining scope
+## Release simplicity and security
 
-SEC-01–05 are resolved in production through PR #170 / run 41256928054. [Findings and remaining risks](docs/SECURITY-REVIEW-2026-10-22.md), [remediation](docs/RELEASE-SECURITY-REMEDIATION.md) and [completed evidence](docs/security/SEC01-05-PRODUCTION-COMPLETE-2026-11-01.md) record the exact closure. Keep SEC-06 open and paused; preserve the existing Cloudflare account, permissions, bindings and approval process. The local candidate uses 45 flat works plus the Aquinas hierarchy on schema 0011. Preview and production normally read the same verified D1. Keep application updates on the serving database. For a corpus change, prepare one isolated replacement, verify it on preview, and promote the exact accepted database and bundle under separate production approval. Retain the previous production Worker and database together for rollback. Follow the [operator instructions](docs/OPERATOR-CORPUS-PROOF.md) for proof reuse and custody. Broader v9/CCEL work remains deferred.
+TheologAI is a free hobby project maintained by one owner. Minimize operator work.
+Get explicit owner approval before adding release gates, attestation systems,
+proof frameworks, approval layers, workflows or release-specific exceptions.
+When a release fails, first ask which requirement can be removed. Prefer standard
+platform controls and a retained rollback pair. Keep product tests, provenance,
+dependency audits and credential isolation intact.
 
-The public rate-limit key is domain-separated IP only, independent of User-Agent; public limiter failures remain fail-open and counts remain location-local. Keep the strict audit gate and its exact dev-only Zod exception/November 22 UTC expiry. Verify complete private Git history, required baseline objects and the exact approved merge/tree before dispatching a release. Preserve cumulative proof budgets and original workspaces; use [CURRENT-RELEASE](docs/CURRENT-RELEASE.md) for assignment identity and require a separate owner decision for rollback.
+Use the manual main workflow in [DEPLOYMENT.md](docs/DEPLOYMENT.md). Build once
+without deployment credentials and promote the Preview-tested bundle. Keep the
+prior Worker and D1 together. Rollback needs an owner decision.
+[SEC-01–05](docs/security/SEC01-05-PRODUCTION-COMPLETE-2026-11-01.md) remain
+resolved. SEC-06 is paused. Preserve existing account permissions, environment
+protections and the domain-separated IP-only public rate-limit policy.
 
 ## Quick Start
 
@@ -210,76 +220,3 @@ npm run build:stepbible:lexicons # STEPBible lexicons → src/data/
 ```
 
 The SQLite database (`data/theologai.db`) is a derived artifact. Cross-references, Strong's, morphology, and historical documents are all queried via FTS5-indexed SQLite.
-
-## Historical release-state evidence
-
-The PR #108 record below is dated historical release evidence, not current
-today. It merged as source commit
-`8da99fd0a161b90a4bd90ab29bde1abf796b3bf6`. At the canonical endpoint
-`https://mcp.theologai.xyz/mcp`, protected workflow `30496350408` proved the
-same sole 100% Cloudflare production assignment before and after testing:
-deployment `3d7489d9-7b48-4ad0-bdc6-95ffbda53bd8`, Worker
-`291f3292-3fa9-44fc-bf6f-b68fd2f4cef6` (#98), and D1
-`theologai-production-20260729-transform11-a`
-(`53211f50-a893-4b4c-be1e-bc625a595dc7`). The historical core passed 8/8,
-Transform-11 spine passed 10/10, `original_language_study` v2 passed 11/11,
-primary-source edge stabilization matched on attempt 4 and remained stable,
-and the independent post-release review returned `SHIP`.
-
-PR #101 is the matched rollback record—not the active production binding:
-deployment `71b76d24-bf5f-490e-adc4-31cf63fb046e`, Worker
-`bae58cd3-cad7-4663-879d-408accf061b0` (#96), and D1
-`theologai-production-20260728-hierarchy-a`
-(`f93c3b02-a0bd-4ca1-9697-8ecb4bcf9395`).
-
-The stateless `original_language_study` v2 production audit passed 11/11 cases
-in 14 exchanges (initialization, initialized notification, `tools/list`, and
-11 calls), capped at 180 seconds end-to-end, 30 seconds per request, 256 KiB
-per response, and 1 MiB aggregate. Fixture SHA-256:
-`dabe124580904c411f11484d2c25fbd30452201f6c6f8927c94c0f3f294204a7`. Stored
-evidence is sanitized metadata and hashes only; it does not retain tool output
-or source text.
-
-PR #72 is the matched rollback record—not the active production binding:
-merge `72a8ee5eef9b909a373b085d1a4f193484ddfe8a`, deployment
-`a4697fd1-deda-4dae-a16c-635454218bc8`, Worker
-`762485da-9e02-46a0-9777-e0d8743b9dbf`, and D1
-`theologai-production-20260715-a`
-(`c6535a4a-1953-4279-b277-7368445fc61a`). The production `workers.dev`
-endpoint still redirects ordinary requests to the canonical custom domain; the
-documented abusive-poller tuple is rejected and the preview legacy endpoint
-remains direct.
-
-> **PR96 broad MCP smoke — PASS:** Completed in 8.834 seconds. Sanitized
-> `production-mcp-smoke-audit.json` evidence SHA-256:
-> `f33680b7f9f0f2dfbc0df427bcf43d62fb07254d899a9b59a22d483d776a2e26`.
-> It verified 26 MCP operations across 27 HTTP exchanges and 293,466 aggregate
-> MCP response bytes, stateless with no retries or redirects. Pre/post identity
-> was unchanged: deployment `2d10d693-958e-47a6-ae24-81647679c2f6`, Worker
-> `7a3f5078-37bc-453e-bac7-a0743afd508a` (#88), and D1
-> `theologai-production-20260723-a` (`3f7faa0e-689f-47aa-a601-dc662db9a6cf`).
-
-> **PR96 deployment/audit tail — PASS_WITH_OBSERVATION_LIMITATIONS:** Two
-> post-smoke unfiltered JSON Wrangler 4.107.0 tails were pinned to Worker
-> `7a3f5078-37bc-453e-bac7-a0743afd508a` (#88) at requested sampling `0.999999`.
-> Attempt 1: `2026-07-24T13:03:40Z`–`13:34:06Z`, raw 0600 5,634,265 bytes,
-> SHA-256 `819ab5dbbca47719edb5a9292e41c54cd6c15d21488640023ad7e148a609617b`,
-> 1,324 events. Attempt 2: `13:36:32Z`–`13:56:16Z`, raw 0600 3,603,881 bytes,
-> SHA-256 `a56d25424fdeca4207e9039d0efeec5ee0d272d04fd924f0caa1d8bebd3f83f8`,
-> 848 events. Combined command time was 50m10s; observed event-span 49m29.544s.
-> Two automatic reconnect warnings and a maximum uninterrupted segment of about
-> 19m12s mean this is neither a continuous 30-minute observation nor an
-> exhaustive/global request count. Wrangler tail authoritatively cannot provide
-> a request total: 2,172 observed events = 2,167 ok + 5 separately classified
-> client cancellations; 0 observed 5xx, 0 429, 0 exceptions, 0 error logs, 0
-> truncated events, and 0 unexpected release errors. Raw captures are private
-> and unpublished because they contain request metadata. Final authoritative
-> identity after each: source `ac4b5ed774302fbfc86bf846b6ee77a07beed456`, tree
-> `adf08edbf6bfcb14b9613354b2b8fb9f62ec8c16`, deployment
-> `2d10d693-958e-47a6-ae24-81647679c2f6`, Worker #88 above, D1
-> `theologai-production-20260723-a` (`3f7faa0e-689f-47aa-a601-dc662db9a6cf`),
-> sole 100%; identity SHA-256
-> `a6959d24fb7f50a9848fe2d011f425894718471b8a0609e7833780a291721a44`.
-
-The catalog retains Norton’s CC0 1561 transcription and includes Calvin on Romans, Augustine on grace and free will, the Formula of Concord, and three Luther works, Boethius and two Edwards sermons in the 45-work flat catalog. Aquinas is a separate active hierarchy with 3,184 direct bodies and 3,185 nodes in four authored parts through Tertia Q90, excluding the traditional Supplement. [CURRENT-RELEASE](docs/CURRENT-RELEASE.md) records the verified serving assignments.
-`package.json` is private: npm distribution is unsupported.

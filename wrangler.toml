@@ -41,11 +41,8 @@ script_name = "theologai-ccel-coordinator"
 # For multi-environment setups, use [env.staging] / [env.production] sections.
 [[d1_databases]]
 binding = "THEOLOGAI_DB"
-# Prepared schema-0009 candidate. This declaration selects the
-# release target only; the protected production workflow must prove the active
-# Worker binding before audits establish any live-state claim.
-database_name = "theologai-production-20260811-schema0009-a"
-database_id = "9bc79346-338b-439e-a2a5-424f4418eb21"
+database_name = "theologai-preview-20261227-pack3-a"
+database_id = "cf95f1af-73a9-436c-a408-37d10ab46e2d"
 migrations_dir = "migrations"
 
 # Anonymous abuse control. Counters are intentionally local to each Cloudflare
@@ -74,10 +71,8 @@ period = 60
 # BASE_RPC_URL = "https://mainnet.base.org"
 # RADIUS_RPC_URL = "https://rpc.radiustech.xyz"
 
-# ── Preview environment (deployed by CI on PRs) ──
-# Uses a separate, pre-seeded D1 database. Prepare and validate replacements
-# according to docs/D1-DATA-WORKFLOW.md before changing this binding. Worker
-# deployment does not migrate or seed D1.
+# Preview and production read the same immutable corpus. Update both targets
+# together after seeding a replacement. Deployments never migrate or seed D1.
 
 [env.preview]
 name = "theologai-preview"
@@ -108,11 +103,8 @@ script_name = "theologai-ccel-coordinator"
 
 [[env.preview.d1_databases]]
 binding = "THEOLOGAI_DB"
-# Prepared schema-0009 Candidate-C preview target. This checked-in declaration
-# is not a remote binding change; protected preview deployment must prove the
-# active Worker binds this exact D1 before it may run release audits.
-database_name = "theologai-preview-20260811-schema0009-a"
-database_id = "74f456e2-6951-4003-bb6f-91951342bf8f"
+database_name = "theologai-preview-20261227-pack3-a"
+database_id = "cf95f1af-73a9-436c-a408-37d10ab46e2d"
 migrations_dir = "migrations"
 
 # Preview uses a distinct namespace so load tests and PR validation cannot
